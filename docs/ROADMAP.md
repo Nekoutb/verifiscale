@@ -445,7 +445,7 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-03 | Rewritten from the *Specification & Migration Plan*: **single `verifiscale` module**, capabilities, menu and tab structure, phases aligned to the spec's user stories |
 
 ### References
-- *VerifiScale on Odoo 19 — Specification & Migration Plan* (repo root PDF)
+- *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))
 - [Odoo 19.0 ORM changelog](https://www.odoo.com/documentation/19.0/developer/reference/backend/orm/changelog.html)
 - [Odoo 19.0 developer documentation](https://www.odoo.com/documentation/19.0/developer.html)
 - [Odoo 19.0 source install](https://www.odoo.com/documentation/19.0/administration/on_premise/source.html)
