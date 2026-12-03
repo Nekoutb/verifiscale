@@ -1,0 +1,35 @@
+[MASTER]
+load-plugins=pylint_odoo
+score=n
+
+[ODOOLINT]
+readme-template-url="https://github.com/OCA/maintainer-tools/blob/master/template/module/README.rst"
+manifest-required-authors=VeriFiscale
+manifest-required-keys=license
+valid-odoo-versions=19.0
+
+[MESSAGES CONTROL]
+disable=all
+enable=anomalous-backslash-in-string,
+    api-one-deprecated,
+    assignment-from-none,
+    attribute-deprecated,
+    dangerous-default-value,
+    development-status-allowed,
+    duplicate-key,
+    duplicate-xml-record-id,
+    eval-referenced,
+    license-allowed,
+    manifest-deprecated-key,
+    manifest-required-key,
+    manifest-version-format,
+    method-required-super,
+    pointless-statement,
+    print-used,
+    redundant-keyword-arg,
+    reimported,
+    sql-injection,
+    translation-required,
+    unreachable,
+    use-vim-comment,
+    xml-syntax-error

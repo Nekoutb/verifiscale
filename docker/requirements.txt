@@ -1,0 +1,2 @@
+# Extra Python packages for the verifiscale module (none yet).
+# openpyxl, requests and Pillow already ship with the odoo:19.0 image.

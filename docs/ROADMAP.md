@@ -298,7 +298,7 @@ All business models have a `company_id` and a global multi-company rule. The sha
 | Python | 3.12 (Odoo 19 minimum: 3.10) |
 | PostgreSQL | 16 (Odoo 19 minimum: 13) |
 | Frontend | OWL 2 (only the mapping preview and reconciliation grids are custom) |
-| Lint | pre-commit: ruff, pylint-odoo, prettier |
+| Lint | pre-commit: ruff (lint + format), pylint-odoo, standard hooks |
 | Version | `19.0.X.Y.Z`, bumped on every schema change, with a migration script per version |
 | Language | ⏳ English source with `fr.po` (spec default) **or** French as the source (Q10) |
 | Locale | XAF currency, DD/MM/YYYY |
@@ -315,7 +315,9 @@ All business models have a `company_id` and a global multi-company rule. The sha
 | `<group>` in search views without `expand`/`string` | `<group expand="0" string="…">` |
 | `group_ids` on `res.users` | `groups_id` |
 | Cron with progress notification and batch commits for long jobs | Long HTTP requests |
-| Privilege + groups pattern for roles | Unrelated flat groups |
+| Privilege + groups pattern for roles (`res.groups.privilege`, `privilege_id`, `user_ids`) | Unrelated flat groups, `users=` on groups |
+| Window actions with `target` `current`/`new`/`fullscreen`/`main` | `target="inline"` (removed in 19, install fails) |
+| `odoo i18n export -l fr_FR …` CLI | `--i18n-export` (old flag) |
 
 ---
 
@@ -324,10 +326,12 @@ All business models have a `company_id` and a global multi-company rule. The sha
 | Service | Image | Notes |
 |---------|-------|-------|
 | `db` | `postgres:16` | volume `pgdata` |
-| `odoo` | `FROM odoo:19.0` | `./addons:/mnt/extra-addons`, `--dev=all` in development, ports 8069/8072 |
+| `odoo` | `FROM odoo:19.0` | `./addons:/mnt/extra-addons`, `--dev=reload,xml,qweb`, ports 8069/8072, DB manager disabled (`list_db = False`) |
 | `pgadmin` *(optional profile)* | `dpage/pgadmin4` | port 5050 |
 
-Secrets go only in `.env`, never committed. The repo holds a `.env.example` with placeholders.
+Secrets go only in `.env`, never committed. The repo holds a `.env.example` with placeholders. The helper `scripts/dev.ps1` wraps the commands below (`up`, `install`, `upgrade`, `test`, `i18n`, `shell`, `logs`, `reset`) and creates `.env` with a random password on first use.
+
+> Git Bash users: prefix commands that contain `/verifiscale` with `MSYS_NO_PATHCONV=1`, otherwise the path is rewritten and Odoo reports "Invalid tag".  PowerShell is unaffected.
 
 Start the stack:
 ```powershell
@@ -355,9 +359,9 @@ docker compose run --rm odoo odoo -d verifiscale_test -i verifiscale --test-enab
 
 Everything is built in the **same module**. Each phase adds menus, tabs and models. Legend: ☐ to do · ◐ in progress · ☑ done · ⏳ waiting on a decision or input
 
-### Phase 0 — Foundations · S
-- ☐ Docker stack, `.env.example`, `.gitignore`, pre-commit, GitHub Actions (fresh install + upgrade + tests)
-- ☐ `verifiscale` skeleton: manifest, app menu root, empty menus from §3, privilege + 4 groups, `fr.po`
+### Phase 0 — Foundations · S · ☑ done 2026-12-03
+- ☑ Docker stack, `.env.example`, `.gitignore`, pre-commit, GitHub Actions (fresh install + upgrade + tests)
+- ☑ `verifiscale` skeleton: manifest, app menu root, empty menus from §3, privilege + 4 groups, `fr.po`
 - **Done when:** the app installs on an empty Odoo 19 CE database without warnings and CI is green.
 
 ### Phase 1 — Core: tenancy, taxpayers, cases · M
@@ -443,6 +447,7 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 |------|--------|
 | 2026-12-03 | First roadmap (multi-module draft) |
 | 2026-12-03 | Rewritten from the *Specification & Migration Plan*: **single `verifiscale` module**, capabilities, menu and tab structure, phases aligned to the spec's user stories |
+| 2026-12-03 | **Phase 0 done:** Docker stack (Odoo 19 + Postgres 16), pre-commit (ruff, pylint-odoo), CI (lint, fresh install + tests, upgrade), `verifiscale` 19.0.0.1.0 with privilege + 4 roles, menu skeleton, settings app block, fr.po, 3 passing tests |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))

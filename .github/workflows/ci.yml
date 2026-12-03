@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pre-commit/action@v3.0.1
+
+  test:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-only-password
+      MODULES: verifiscale
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare .env
+        run: |
+          cp .env.example .env
+          sed -i "s/change-me/${POSTGRES_PASSWORD}/g" .env
+      - name: Build image and start database
+        run: |
+          docker compose build odoo
+          docker compose up -d db
+      - name: Fresh install with tests
+        run: |
+          docker compose run --rm odoo odoo -d ci_test -i "$MODULES" \
+            --test-enable --test-tags "/$MODULES" --stop-after-init 2>&1 | tee install.log
+          ! grep -E " (ERROR|CRITICAL) " install.log
+      - name: Upgrade
+        run: |
+          docker compose run --rm odoo odoo -d ci_test -u "$MODULES" \
+            --stop-after-init 2>&1 | tee upgrade.log
+          ! grep -E " (ERROR|CRITICAL) " upgrade.log

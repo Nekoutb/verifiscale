@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu skeleton from docs/ROADMAP.md §3. Odoo hides a menu that has no
+         action and no visible child, so empty sections stay hidden until the
+         phase that fills them adds their sub-menus. -->
+    <menuitem id="menu_verifiscale_root"
+              name="VeriFiscale"
+              web_icon="verifiscale,static/description/icon.png"
+              groups="group_verifiscale_auditor"
+              sequence="40"/>
+
+    <menuitem id="menu_verifiscale_dashboard" name="Dashboard"
+              parent="menu_verifiscale_root" sequence="10"/>
+    <menuitem id="menu_verifiscale_cases" name="Cases"
+              parent="menu_verifiscale_root" sequence="20"/>
+    <menuitem id="menu_verifiscale_taxpayers" name="Taxpayers"
+              parent="menu_verifiscale_root" sequence="30"/>
+    <menuitem id="menu_verifiscale_data" name="Data"
+              parent="menu_verifiscale_root" sequence="40"/>
+    <menuitem id="menu_verifiscale_is" name="IS Analyses"
+              parent="menu_verifiscale_root" sequence="50"/>
+    <menuitem id="menu_verifiscale_returns" name="Returns &amp; Reconciliations"
+              parent="menu_verifiscale_root" sequence="60"/>
+    <menuitem id="menu_verifiscale_reports" name="Reports"
+              parent="menu_verifiscale_root" sequence="70"/>
+
+    <menuitem id="menu_verifiscale_config" name="Configuration"
+              parent="menu_verifiscale_root" sequence="100"
+              groups="group_verifiscale_admin"/>
+    <menuitem id="menu_verifiscale_config_settings" name="Settings"
+              parent="menu_verifiscale_config" sequence="10"
+              action="action_verifiscale_config_settings"
+              groups="base.group_system"/>
+</odoo>

@@ -1,0 +1,25 @@
+{
+    "name": "VeriFiscale",
+    "version": "19.0.0.1.0",
+    "summary": "Fiscal audit for Cameroon: taxpayers, audit cases, "
+    "accounting imports, legal controls (CGI, SYSCOHADA, LPF)",
+    "description": """
+VeriFiscale
+===========
+Fiscal-audit application for Cameroon (CGI 2025, SYSCOHADA Révisé, LPF).
+Manages taxpayers and audit cases, imports accounting files or reads the
+same-instance General Ledger when allowed, and runs legal controls that
+return findings with a legal reference and an estimated impact in XAF.
+""",
+    "category": "Accounting/Fiscal Audit",
+    "author": "VeriFiscale",
+    "license": "LGPL-3",
+    "depends": ["base", "mail", "web"],
+    "data": [
+        "security/verifiscale_security.xml",
+        "views/res_config_settings_views.xml",
+        "views/verifiscale_menus.xml",
+    ],
+    "application": True,
+    "installable": True,
+}
