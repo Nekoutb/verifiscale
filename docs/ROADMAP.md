@@ -1,506 +1,451 @@
 # VeriFiscale — Development Roadmap
 
-> **Status:** Planning · **Target platform:** Odoo 19.0 Community Edition · **First jurisdiction:** Cameroon
-> This is the main planning document. Update it whenever a phase starts, finishes or changes scope (see the [Progress log](#13-progress-log)).
+> **Status:** Planning · **Platform:** Odoo 19.0 Community · **Jurisdiction:** Cameroon (CGI 2025, SYSCOHADA Révisé, LPF)
+> **Shape:** **one installable module** — `verifiscale` — organised into menus, sub-menus and form tabs.
+> Source of the requirements: *VerifiScale on Odoo 19 — Specification & Migration Plan* (3 Dec 2026). This roadmap keeps only the **technical capabilities** from that spec. Migration, environments and go-live are out of scope here.
+> Update the [Progress log](#12-progress-log) whenever a phase starts or finishes.
 
 ---
 
 ## Table of contents
-1. [Vision & scope](#1-vision--scope)
-2. [Tech stack & versions](#2-tech-stack--versions)
-3. [Repository layout](#3-repository-layout)
-4. [Architecture](#4-architecture)
-5. [Data model (draft)](#5-data-model-draft)
-6. [Security model](#6-security-model)
-7. [Integration contracts](#7-integration-contracts)
-8. [Coding conventions (Odoo 19)](#8-coding-conventions-odoo-19)
+1. [What VeriFiscale must do](#1-what-verifiscale-must-do)
+2. [Single-module design](#2-single-module-design)
+3. [Menu & screen structure](#3-menu--screen-structure)
+4. [Functional capabilities in detail](#4-functional-capabilities-in-detail)
+5. [Data model](#5-data-model)
+6. [Security & isolation](#6-security--isolation)
+7. [Integrations](#7-integrations)
+8. [Tech stack & Odoo 19 conventions](#8-tech-stack--odoo-19-conventions)
 9. [Docker & dev workflow](#9-docker--dev-workflow)
-10. [Phased roadmap](#10-phased-roadmap)
-11. [Testing strategy](#11-testing-strategy)
-12. [Risks & open questions](#12-risks--open-questions)
-13. [Progress log](#13-progress-log)
+10. [Phased build plan](#10-phased-build-plan)
+11. [Testing strategy & open technical questions](#11-testing-strategy--open-technical-questions)
+12. [Progress log](#12-progress-log)
 
 ---
 
-## 1. Vision & scope
+## 1. What VeriFiscale must do
 
-**VeriFiscale** is a fiscal verification application built on Odoo 19 Community. It **collects financial and tax data**, **normalises** it, and **checks it against tax rules**, starting with the **Cameroon tax code** (Code Général des Impôts, DGI and the SYSCOHADA framework). It then produces audit results, anomalies and reports.
+VeriFiscale is a **fiscal-audit tool**. It manages **taxpayers** and **audit cases**, imports their **accounting files**, and runs **legal controls**. Each control returns **findings** that carry an **article reference**, **evidence** and an **estimated impact in XAF**.
 
-### Operating modes
-| Mode | Description |
-|------|-------------|
-| **Standalone** | VeriFiscale runs on its own Odoo instance, without the Accounting app. Data arrives through the **REST API** or **file uploads** (CSV/XLSX). |
-| **Same-instance** | VeriFiscale is installed alongside Odoo Accounting. If an authorised person **allows** it, it reads the **General Ledger** directly in read-only mode. |
-| **Remote Odoo** *(later)* | VeriFiscale pulls ledger data from *another* Odoo instance over RPC. |
+| Capability | Summary |
+|------------|---------|
+| **Taxpayers** | NIU (unique per company), raison sociale, regime, sector, RCCM, capital, contacts |
+| **Audit cases** | One taxpayer × one or more fiscal years; case type **VGC, VP, CSP, CI, CT, EF**; status **Planification → … → Clos**; risk level; the **five LPF procedure dates**; reference `CAS-YYYY-NNNN` |
+| **Data import** | **26 file kinds**. The trial balance, general ledger and fixed-asset register go through a **column-mapping preview**, a **balance check** and a **confirm step**. AI-assisted column and PDF reading is optional. |
+| **Controls** | Categories **A** (SYSCOHADA integrity), **B** (valuation & SIG), **C** (IS), **D** (TVA), **H** (LPF procedure). The catalogue has **143 controls**. v1 matches what is built today. |
+| **IS analyses** | Cash payments ≥ 100,000 XAF (Art. 7 bis), petit matériel, shareholder interest (BEAC rate), donations, insurance premiums, personnel charges, depreciation, provisions, shareholder and sundry accounts. The auditor can **override each line** with a reason, and the amount to add back is recomputed. |
+| **Returns** | Monthly returns per tax type, payment proofs, IS instalments, DMM PDFs (AI-read or entered by hand) |
+| **Reconciliations** | Trial balance vs ledger, suppliers (401), customers (411), inventory, bank, IS instalments, TVA. They can be refreshed after a new upload. |
+| **Supplier invoices** | Bulk reading (AI optional) plus content and form checks (**CGI art. 150, LPF L 8 bis**) |
+| **Reports** | Consolidated findings per case (PDF), donations CSV export |
+| **Reference data** | Insurer and donee registries, **daily BEAC rates** |
+| **Users & roles** | Auditeur ⊂ Superviseur ⊂ Chef de brigade ⊂ Administrateur VerifiScale; brigades; email invitations |
+| **Audit trail** | Change tracking on cases and verdicts, plus an **append-only audit log** |
+| **Same-instance ledger** *(project-owner decision)* | When VeriFiscale runs on the same Odoo as the taxpayer's accounting and this is **allowed**, it can read the General Ledger as an alternative to uploaded files |
 
-### In scope (v1)
-- Intake: API, file upload, and the same-instance General Ledger reader.
-- Staging, normalisation and traceability of every imported record.
-- A configurable rule engine, with Cameroon rules as a separate module.
-- Results, anomalies, dashboards, and PDF/XLSX exports.
-- Multi-company support, role-based access and a full audit trail.
+### Weaknesses of the current app that must **not** come back (hard requirements)
+1. **Partial organisation isolation.** Every record must be isolated by company through record rules, including when it is opened by ID or link or exported.
+2. **Audit log never written.** The log must be written by the server and be append-only (no edit, no delete).
+3. **Forced password change only checked in the browser.** Use Odoo's server-side authentication only.
+4. **Trivial default superadmin password in the repository.** No credentials in the repo; use `.env` and secrets.
+5. **Temporary password sent by email.** Invitations use the **Odoo signup link**, so no password is ever sent.
+6. **Non-revocable 4-hour browser token.** Use Odoo sessions, which can be revoked.
 
-### Out of scope (v1)
-- Filing directly with DGI e-services (revisit once the DGI exposes a usable API).
-- Writing to or correcting Odoo accounting data. VeriFiscale **never modifies** the ledger.
-- Payroll and social contributions (CNPS). These may become a separate module later.
-- Odoo Enterprise-only features.
-
-### Waiting on the tax code document
-The detailed rules and the final data model depend on the Cameroon tax code document the project owner will provide. Every place that depends on it is marked **⏳ TAX-CODE** in this file.
-
----
-
-## 2. Tech stack & versions
-
-| Component | Version / choice | Notes |
-|-----------|------------------|-------|
-| Odoo | **19.0 Community** | Official Docker image `odoo:19.0` |
-| Python | **3.12** (Odoo 19 minimum: 3.10) | Supplied by the image |
-| PostgreSQL | **16** (Odoo 19 minimum: 13) | `postgres:16` image |
-| Containers | Docker + Docker Compose v2 | Same setup for dev and CI |
-| Frontend | OWL 2, ES modules | Only for custom widgets and dashboards |
-| Lint / format | `pre-commit`, `ruff`, `pylint-odoo`, `prettier` (XML/JS) | Run locally and in CI |
-| Tests | `odoo-bin --test-enable --test-tags` | Run inside the container |
-| Spreadsheet parsing | `openpyxl` (XLSX), stdlib `csv` | `openpyxl` already ships with Odoo |
-| CI | GitHub Actions | Lint, then install, then test |
+### Out of scope for v1
+Catalogue controls not built today (categories **E, G, I** and the missing C and D codes), DGI API connections (taxpayer file, e-invoicing, DSV), penalty calculation for the cash-payment control, Enterprise features, a mobile app, website pages, and the data migration from verifiscale.com.
 
 ---
 
-## 3. Repository layout
+## 2. Single-module design
 
-Target tree (built progressively; Phase 0 creates the skeleton):
+> The spec proposed five modules (`elite_verifiscale`, `_is`, `_returns`, `_ai`, `_import`). **Decision: one module, `verifiscale`.** The spec's module boundaries become **menus and tabs** instead. Optional behaviour (AI reading, same-instance ledger access) is switched on in **Settings** rather than by installing extra modules.
+
+| Spec's proposed module | Where it lives in the single module |
+|------------------------|-------------------------------------|
+| `elite_verifiscale` (core) | Menus *Dossiers*, *Contribuables*, *Contrôles*, *Configuration* |
+| `elite_verifiscale_is` | Menu *Analyses IS* + the **IS** tab on the case form |
+| `elite_verifiscale_returns` | Menu *Déclarations & Rapprochements* + the **Déclarations** and **Rapprochements** tabs |
+| `elite_verifiscale_ai` | Setting "Enable AI-assisted reading" + API key. With it off, the manual or non-AI readers are used. |
+| `elite_verifiscale_import` (legacy data importer) | Out of scope (migration) |
+
+### Optional dependency on `account`
+Reading the same-instance General Ledger needs `account.move.line`. To keep **one** module that still installs on a database **without** Accounting:
+- `verifiscale` depends only on `base`, `mail` and `web`.
+- The ledger reader looks the model up at runtime (`'account.move.line' in self.env`) and is hidden and blocked unless Accounting is installed **and** the company setting allows it.
+- It has **no** declared dependency on `account`, never writes to `account.*`, and only uses `search_read`/`read_group` as a user who already has access to the ledger.
+
+### Internal code layout (inside the one module)
 
 ```
-VeriFiscale/
-├── docker/
-│   ├── Dockerfile              # FROM odoo:19.0 + extra pip deps
-│   ├── odoo.conf               # addons_path, db filter, workers, etc.
-│   └── entrypoint.sh           # optional: wait-for-db, auto-update in dev
-├── docker-compose.yml          # services: odoo, db (+ optional pgadmin)
-├── .env.example                # DB credentials, ports, admin password (no secrets committed)
-├── addons/
-│   ├── verifiscale_base/       # core models, security groups, menus, settings
-│   ├── verifiscale_import/     # CSV/XLSX upload wizard, mapping templates, staging
-│   ├── verifiscale_api/        # REST API controllers, API key auth, idempotency, audit
-│   ├── verifiscale_account/    # OPTIONAL bridge: reads same-instance General Ledger
-│   ├── verifiscale_rules/      # generic rule engine: rules, runs, results, anomalies
-│   ├── verifiscale_cm/         # Cameroon tax rules & reference data  ⏳ TAX-CODE
-│   └── verifiscale_reporting/  # QWeb PDF reports, XLSX exports, dashboards
-├── docs/
-│   ├── ROADMAP.md              # this file
-│   ├── ARCHITECTURE.md         # (Phase 1) deeper design notes
-│   ├── CONVENTIONS.md          # (Phase 0) coding rules extracted from §8
-│   ├── DATA_MODEL.md           # (Phase 1) authoritative field-level model
-│   └── API.md                  # (Phase 3) API reference + OpenAPI spec
-├── scripts/                    # dev helpers (init db, run tests, lint)
-├── .github/workflows/          # CI pipelines
-├── .pre-commit-config.yaml
-└── README.md
+addons/verifiscale/
+├── __manifest__.py              # 19.0.1.0.0, depends: base, mail, web
+├── __init__.py
+├── models/                      # one file per model (see §5)
+├── engine/                      # PURE PYTHON — no Odoo imports
+│   ├── rates.py                 #   all tax rates & thresholds in one place (yearly Loi de Finances update)
+│   ├── controls/                #   cat_a.py, cat_b.py, cat_c.py, cat_d.py, cat_h.py
+│   ├── is_analyses/             #   cash_payments.py, donations.py, shareholder_interest.py, …
+│   └── reconciliations.py
+├── services/                    # thin adapters: Odoo records → engine inputs → findings
+│   ├── import_readers/          #   csv/xlsx readers, mapping guess, balance check, bulk insert
+│   ├── ai_reader.py             #   Anthropic calls (only if enabled in Settings)
+│   ├── beac_rates.py            #   daily BEAC fetch
+│   └── gl_reader.py             #   same-instance ledger reader (guarded)
+├── wizard/                      # import mapping preview, run controls, invite user, GL pull
+├── views/                       # menus.xml + one views file per model
+├── report/                      # consolidated findings PDF (QWeb)
+├── security/                    # privilege, groups, ir.model.access.csv, record rules
+├── data/                        # controls catalogue, sequences, crons, mail templates, registries
+├── demo/
+├── static/src/                  # OWL 2: mapping preview grid, reconciliation grid
+├── i18n/fr.po
+├── migrations/                  # per-version scripts
+└── tests/
 ```
 
-### Module dependency graph
+**Why this layout:** the spec notes the control functions are **pure Python with the rates in one file**. Keeping them in `engine/`, with no Odoo imports, lets them be ported almost verbatim and unit-tested without a database. Each yearly Loi de Finances change becomes an edit to `rates.py` plus a version bump.
 
-```mermaid
-graph TD
-    base[verifiscale_base<br/>depends: base, mail]
-    imp[verifiscale_import]
-    api[verifiscale_api]
-    acc[verifiscale_account<br/>+ depends: account<br/>auto_install]
-    rules[verifiscale_rules]
-    cm[verifiscale_cm]
-    rep[verifiscale_reporting]
+---
 
-    base --> imp
-    base --> api
-    base --> acc
-    base --> rules
-    rules --> cm
-    rules --> rep
+## 3. Menu & screen structure
+
+### Top menu (app **VeriFiscale**)
+
+```
+VeriFiscale
+├── Tableau de bord                          (overview: cases by status, findings by severity, XAF impact)
+├── Dossiers
+│   ├── Dossiers d'audit                     (kanban by status / list / form)
+│   ├── Mes dossiers                         (assigned to me)
+│   └── Constatations                        (all findings: list / pivot)
+├── Contribuables
+│   └── Contribuables
+├── Données
+│   ├── Importer un fichier                  (wizard: upload → mapping preview → balance check → confirm)
+│   ├── Jeux de données                      (datasets per case)
+│   ├── Balances (lignes)                    (technical, managers)
+│   ├── Grand livre (écritures / lignes)     (technical, managers)
+│   └── Lire le grand livre Odoo             (only if Accounting installed + allowed)
+├── Analyses IS
+│   ├── Paiements en espèces (Art. 7 bis)
+│   ├── Petit matériel
+│   ├── Intérêts associés (taux BEAC)
+│   ├── Dons
+│   ├── Primes d'assurance
+│   ├── Charges de personnel
+│   ├── Amortissements
+│   ├── Provisions
+│   └── Comptes associés & divers
+├── Déclarations & Rapprochements
+│   ├── Déclarations mensuelles
+│   ├── Justificatifs de paiement
+│   ├── Acomptes IS
+│   ├── Rapprochements
+│   └── Factures fournisseurs
+├── Rapports
+│   ├── Rapport consolidé (PDF)
+│   └── Export dons (CSV)
+└── Configuration                            (Administrateur VerifiScale)
+    ├── Paramètres                           (AI key & toggle, GL access, thresholds view)
+    ├── Brigades
+    ├── Catalogue des contrôles
+    ├── Registre des assureurs
+    ├── Registre des donataires
+    ├── Taux BEAC
+    ├── Utilisateurs & invitations
+    └── Journal d'audit                      (read-only)
 ```
 
-**Design rules:**
-- Core modules depend only on `base` and `mail`, so **VeriFiscale always runs standalone**.
-- `verifiscale_account` is the only module that depends on `account`. It is declared `auto_install: True`, so it installs itself when both `verifiscale_base` and `account` are present.
-- Country rules (`verifiscale_cm`) are kept separate from the engine (`verifiscale_rules`). Other jurisdictions can then be added as `verifiscale_<country>`.
+### Audit case form (`verifiscale.audit.case`): notebook tabs
+| Tab | Content |
+|-----|---------|
+| **Général** | Taxpayer, fiscal years, case type, brigade, assigned auditor, risk level, status bar |
+| **Procédure LPF** | The five LPF procedure dates, deadlines and a computed status |
+| **Données** | Datasets imported for the case (kind, file, rows, totals, balance OK, imported by/on). Buttons: *Importer*, *Lire le grand livre Odoo* |
+| **Contrôles** | Run history, button *Lancer les contrôles* (choose A/B/C/D/H), findings grouped by severity |
+| **Analyses IS** | One sub-section per analysis. Line verdicts with an override and reason; total to add back |
+| **Déclarations** | Monthly returns, payment proofs, IS instalments, DMM |
+| **Rapprochements** | Reconciliation results with a *Rafraîchir* button |
+| **Factures** | Supplier invoices and their art. 150 / L 8 bis checks |
+| **Rapport** | Consolidated findings and impact, *Imprimer PDF*, *Exporter dons CSV* |
+| *(chatter)* | Tracked changes, activities, messages |
+
+The header buttons move the case through the statuses (*Planification → … → Rapport → Notifié → Clos*). Each transition is limited by role (see §6).
 
 ---
 
-## 4. Architecture
+## 4. Functional capabilities in detail
 
-### Data flow
+### 4.1 Taxpayers
+- NIU: format validated and **unique per company** (`models.Constraint('UNIQUE(company_id, niu)')`).
+- Fields: raison sociale, regime, sector, RCCM, capital, contacts (optional link to `res.partner`).
+- Smart buttons: cases, datasets, findings.
 
-```mermaid
-flowchart LR
-    subgraph Intake
-        A1[REST API<br/>verifiscale_api]
-        A2[File upload<br/>verifiscale_import]
-        A3[Same-instance GL reader<br/>verifiscale_account]
-        A4[Remote Odoo connector<br/>Phase 7]
-    end
+### 4.2 Audit cases
+- Reference `CAS-YYYY-NNNN` from an `ir.sequence` **per company**.
+- Case types: VGC, VP, CSP, CI, CT, EF. ⏳ The full list of status values will be taken from the current app's choice values.
+- Risk level, brigade, assigned auditor(s), fiscal years (one or more).
+- The five LPF procedure dates, with computed deadlines.
+- `mail.thread` and `mail.activity.mixin` for tracking and activities.
 
-    subgraph Staging
-        B1[verifiscale.batch]
-        B2[verifiscale.staging.line<br/>raw payload + errors]
-    end
+### 4.3 Data import (the largest technical piece)
+- **26 file kinds** (⏳ the list will be taken from the current app). The trial balance, general ledger and fixed-asset register use the full pipeline:
+  1. **Upload** (CSV/XLSX, stored as `ir.attachment`).
+  2. **Column reading.** Heuristic header matching, plus optional AI.
+  3. **Mapping preview.** Proposed column → field mapping with sample rows, editable in a custom OWL grid.
+  4. **Balance check.** Total debit = total credit. An unbalanced file needs an **explicit acknowledgement** from the auditor.
+  5. **Confirm.** A **bulk SQL insert** into lean line models. Re-importing the same kind for a case **replaces** the old lines.
+- Large files (a GL with about **500,000 lines**) are processed in the background with the **Odoo 19 cron progress API and batch commits**. Insert in chunks and keep indexes on `(dataset_id, account_code)`.
+- ⏳ The spec proposes OCA `queue_job`. The plan uses Odoo-native crons to avoid an extra dependency; revisit if they prove too slow.
 
-    subgraph Normalised
-        C1[verifiscale.taxpayer]
-        C2[verifiscale.transaction]
-        C3[verifiscale.transaction.line]
-    end
+### 4.4 Same-instance General Ledger reading (opt-in)
+- Settings: "Allow VeriFiscale to read this database's General Ledger" (per company, off by default). It is visible only when Accounting is installed.
+- A wizard picks journals, date range and **posted entries only**. It builds a `verifiscale.dataset` of kind *GL* from `account.move.line`, so the rest of the pipeline (controls, reconciliations) is identical to an upload.
+- Read-only, logged in the audit log, and a **snapshot** is kept so results stay reproducible.
 
-    subgraph Verification
-        D1[verifiscale.rule]
-        D2[verifiscale.check.run]
-        D3[verifiscale.check.result]
-    end
+### 4.5 Controls engine
+- `verifiscale.control` is the catalogue, loaded from a data file with all 143 entries: code, category, title, legal reference, severity, `implemented` flag.
+- *Run controls* on a case runs the selected categories against the case datasets through `services` → `engine`, and stores a `verifiscale.control.run` plus its `verifiscale.control.finding` records (severity, legal reference, evidence, **estimated impact in XAF**).
+- Runs are recorded and can be compared over time. Re-running does not delete previous runs.
 
-    subgraph Output
-        E1[Dashboards]
-        E2[PDF / XLSX reports]
-        E3[API results endpoint]
-    end
+### 4.6 IS analyses
+- One analysis model per kind (or a shared header/line model with a `kind` field ⏳ decided in Phase 4 after reading the current code).
+- Each line has a computed verdict, an auditor **override** and a **reason** (required when overriding). The **amount to add back** is recomputed live.
+- Thresholds (100,000 and 500,000 XAF, etc.) and the BEAC rate come from `engine/rates.py` and `verifiscale.beac.rate`.
 
-    A1 --> B1
-    A2 --> B1
-    A3 --> B1
-    A4 --> B1
-    B1 --> B2
-    B2 -->|validate & map| C1
-    B2 -->|validate & map| C2
-    C2 --> C3
-    C2 --> D2
-    D1 --> D2
-    D2 --> D3
-    D3 --> E1
-    D3 --> E2
-    D3 --> E3
-```
+### 4.7 Returns, proofs & reconciliations
+- Monthly returns per tax type, payment proofs, IS instalments, and DMM PDF uploads (AI-read if enabled, otherwise entered by hand).
+- Reconciliations: TB vs GL, 401, 411, inventory, bank, IS instalments, TVA. A custom OWL grid shows the differences, with a *Refresh* action.
 
-### Key principles
-1. **Every channel goes through staging.** Raw data is stored unchanged in `verifiscale.staging.line` before it is mapped. This keeps traceability and lets rows be re-processed.
-2. **Idempotency.** Each batch has a `source` and an `external_ref` that are unique together. Sending the same batch twice through the API or an upload returns the existing batch instead of creating a duplicate.
-3. **Snapshots, not live links.** Even in same-instance mode, GL lines are **copied** into staging when they are pulled. An audit result can always be reproduced, even if the ledger changes afterwards.
-4. **Multi-company.** Every business model has a `company_id`, and record rules filter by `company_ids`.
-5. **Audit trail.** Batches, runs and results inherit `mail.thread` (chatter plus tracked fields). API and GL pulls are recorded in `verifiscale.access.log`.
-6. **Long jobs run in the background.** Imports, GL pulls and rule runs over large sets use **Odoo 19 cron jobs with progress notification and batch commits**, never one long request.
+### 4.8 Supplier invoices
+- Bulk upload, with optional AI reading. Content and form checks against **CGI art. 150** and **LPF L 8 bis**. Failures become findings.
 
-### Same-instance General Ledger access (`verifiscale_account`)
+### 4.9 Reports
+- QWeb PDF: consolidated findings per case (by category and severity, legal references, total XAF impact).
+- Donations CSV export.
 
-Reading accounting data is **opt-in and controlled**:
-
-| Control | Implementation |
-|---------|----------------|
-| Per-company switch | `res.company.verifiscale_gl_access_allowed` (Boolean, default `False`), shown in `res.config.settings` as "Allow VeriFiscale to read the General Ledger" |
-| Who can switch it on | Only `account.group_account_manager` (accounting manager) |
-| Who can pull | Members of the new group `verifiscale_account.group_gl_reader` |
-| Scope | Wizard fields: journals, date range, **posted entries only** (`parent_state = 'posted'`), accounts (optional) |
-| Read-only guarantee | The bridge only calls `search_read` / `read_group` on `account.move.line`, `account.move`, `account.account`, `account.tax` and `account.journal`. It has **no** write ACLs on `account.*` models. |
-| Logging | Every pull creates a `verifiscale.access.log` entry (user, date, scope, row count, batch link) |
-| Incremental sync | Cron resumes from the last `write_date` and the ID of the last line pulled, stored on a `verifiscale.gl.sync.state` record per company |
+### 4.10 Users, invitations, audit log
+- Invite by email with a role. The guest receives the **Odoo signup link** (no password) and is attached to the inviting company only.
+- `verifiscale.audit.log` is append-only. ACLs give create only, and `write`/`unlink` raise an error. It records case deletion, GL pulls, overrides, imports and role changes.
 
 ---
 
-## 5. Data model (draft)
+## 5. Data model
 
-> ⚠️ **Provisional.** Field lists will be finalised in `docs/DATA_MODEL.md` once the tax code has been reviewed (⏳ TAX-CODE). All models use the `verifiscale.` prefix.
+> Model names follow the spec (`verifiscale.*`). Detailed fields will be written in `docs/DATA_MODEL.md` once the current app's code has been read.
 
-### `verifiscale_base`
-| Model | Purpose | Key fields |
-|-------|---------|------------|
-| `verifiscale.taxpayer` | Entity being verified (company or person) | `name`, `niu` (Cameroon tax ID, unique per company), `rccm`, `tax_regime` (selection ⏳), `tax_center`, `partner_id` (optional link to `res.partner`), `company_id` |
-| `verifiscale.fiscal.period` | Period under review | `name`, `date_from`, `date_to`, `period_type` (month/quarter/year), `state`, `company_id` |
-| `verifiscale.transaction` | Normalised financial document (invoice, payment, journal entry) | `taxpayer_id`, `counterparty_niu`, `doc_type`, `doc_number`, `date`, `currency_id`, `amount_untaxed`, `amount_tax`, `amount_total`, `source_batch_id`, `source_ref`, `company_id` |
-| `verifiscale.transaction.line` | Detail lines | `transaction_id`, `account_code`, `label`, `debit`, `credit`, `tax_code`, `tax_base`, `tax_amount` |
-| `verifiscale.tax.code` | Reference tax codes (VAT, withholding, etc.) | `code`, `name`, `rate`, `tax_type`, `valid_from`, `valid_to` ⏳ |
+| Model | Purpose | Notes |
+|-------|---------|-------|
+| `verifiscale.brigade` | Audit team | `company_id`, members |
+| `verifiscale.taxpayer` | Contribuable | NIU unique per company |
+| `verifiscale.audit.case` | Dossier | `CAS-YYYY-NNNN`, type, status, risk, LPF dates, chatter |
+| `verifiscale.dataset` | One imported file / GL pull | kind (26), attachment, mapping, totals, balance flag, ack |
+| `verifiscale.tb.line` | Trial balance line | lean, bulk-inserted |
+| `verifiscale.gl.entry` / `verifiscale.gl.line` | Ledger entries / lines | lean, bulk-inserted, indexed |
+| `verifiscale.control` | Control catalogue (143) | data file |
+| `verifiscale.control.run` | One execution | categories, status, progress, totals |
+| `verifiscale.control.finding` | Result | severity, legal ref, evidence, XAF impact |
+| `verifiscale.is.*` | IS analyses + lines | override + reason, amount to add back |
+| `verifiscale.return`, `verifiscale.payment.proof`, `verifiscale.is.instalment` | Returns | per tax type, per month |
+| `verifiscale.reconciliation` (+ lines) | Reconciliations | kind, differences |
+| `verifiscale.supplier.invoice` | Supplier invoices | checks art. 150 / L 8 bis |
+| `verifiscale.insurer`, `verifiscale.donee` | Registries | **shared across companies** |
+| `verifiscale.beac.rate` | Daily BEAC rate | **shared**, filled by a cron |
+| `verifiscale.audit.log` | Append-only log | no write or unlink |
 
-### `verifiscale_import` / staging (shared with api, account)
-| Model | Purpose | Key fields |
-|-------|---------|------------|
-| `verifiscale.batch` | One intake unit | `name` (sequence), `source` (`api`/`upload`/`gl_local`/`gl_remote`), `external_ref`, `state` (`draft→staged→validated→processed→error`), `line_count`, `error_count`, `company_id` |
-| `verifiscale.staging.line` | Raw row | `batch_id`, `row_number`, `payload` (JSON), `state`, `error_message`, `transaction_id` |
-| `verifiscale.import.template` | Column mapping for uploads | `name`, `file_type`, `mapping_line_ids`, `delimiter`, `date_format`, `decimal_separator` |
-
-### `verifiscale_rules`
-| Model | Purpose | Key fields |
-|-------|---------|------------|
-| `verifiscale.rule` | One verification rule | `code`, `name`, `description`, `legal_reference` (e.g. CGI article ⏳), `severity` (info/warning/blocking), `rule_type` (`python`/`domain`/`threshold`), `active`, `country_code` |
-| `verifiscale.check.run` | One execution of a rule set | `period_id`, `taxpayer_ids`, `rule_ids`, `state`, `progress`, `started_at`, `finished_at` |
-| `verifiscale.check.result` | Outcome per rule × record | `run_id`, `rule_id`, `transaction_id`, `status` (pass/fail/skip), `expected_value`, `actual_value`, `difference`, `message` |
-
-### `verifiscale_api` / `verifiscale_account`
-| Model | Purpose |
-|-------|---------|
-| `verifiscale.access.log` | Audit log of API calls and GL pulls |
-| `verifiscale.gl.sync.state` | Incremental sync cursor per company (bridge only) |
-
-Constraints are declared with `models.Constraint` (see §8). Examples: `UNIQUE(company_id, niu)` on taxpayer and `UNIQUE(company_id, source, external_ref)` on batch.
+All business models have a `company_id` and a global multi-company rule. The shared registries have no company (or `company_id = False`) and are readable by everyone.
 
 ---
 
-## 6. Security model
+## 6. Security & isolation
 
-### Groups (in `verifiscale_base`)
-| Group | Rights |
-|-------|--------|
-| `group_verifiscale_user` | Read taxpayers, transactions and results; upload files |
-| `group_verifiscale_auditor` | User rights, plus launch check runs and comment on results |
-| `group_verifiscale_manager` | Full configuration: rules, templates, periods, settings |
-| `group_verifiscale_api` | Technical group for integration users; API endpoints only |
-| `group_gl_reader` *(verifiscale_account)* | May pull General Ledger data, if the company allows it |
+### Privilege & roles (Odoo 19 privilege pattern; each role includes the one below)
+| Role | Rights |
+|------|--------|
+| **Auditeur** | Cases assigned to them or in their brigade: upload data, run controls, set verdicts and overrides |
+| **Superviseur** | All cases of their brigade; **validate verdicts** ⏳ |
+| **Chef de brigade** | Also **assign cases** and move them to *Rapport / Notifié / Clos* ⏳ |
+| **Administrateur VerifiScale** | All cases of the company, invitations, registries, settings, case deletion (not an Odoo system admin) |
 
-The groups form a hierarchy through `implied_ids`: Manager includes Auditor, which includes User. Users are assigned with the **Odoo 19 field name `group_ids`** (not `groups_id`).
+⏳ Separating the rights of the four roles, and brigade scoping, are open decisions in the spec (A4, Q6, Q7). The implementation keeps them **configurable** (separate groups and rules), so either answer is a data change rather than a redesign.
 
-### Rules
-- Multi-company record rule on every business model: `[('company_id', 'in', company_ids)]`.
-- `ir.model.access.csv` per module, with no unlinking of results or logs below Manager.
-- Internal helper methods carry **`@api.private`**, so they cannot be called over RPC.
-- API authentication uses **Odoo native API keys** (`res.users.apikeys`), sent as `Authorization: Bearer <key>`, and is checked against `group_verifiscale_api`.
-
----
-
-## 7. Integration contracts
-
-### REST API (`verifiscale_api`) — v1
-Controllers use `type='http'`, `auth='none'` (with manual bearer-key auth) and `csrf=False`, with explicit JSON in and out. Odoo 19 renamed the RPC type `json` to `jsonrpc`; the public API does not use it.
-
-| Method | Path | Purpose |
-|--------|------|---------|
-| `POST` | `/verifiscale/api/v1/batches` | Submit a batch of transactions (JSON). Requires the `Idempotency-Key` header. |
-| `GET` | `/verifiscale/api/v1/batches/<id>` | Batch status and counts |
-| `GET` | `/verifiscale/api/v1/batches/<id>/errors` | Staging-line errors |
-| `POST` | `/verifiscale/api/v1/runs` | Start a check run |
-| `GET` | `/verifiscale/api/v1/runs/<id>/results` | Paginated results |
-| `GET` | `/verifiscale/api/v1/health` | Liveness check (no auth) |
-
-**Error envelope:**
-```json
-{ "error": { "code": "VALIDATION_ERROR", "message": "…", "details": [ { "row": 12, "field": "niu", "issue": "invalid format" } ] } }
-```
-**Versioning:** the version is in the URL path (`/v1/`). Breaking changes go to `/v2/`. An OpenAPI 3 spec is kept in `docs/API.md`.
-
-### File upload (`verifiscale_import`)
-- Formats: CSV (UTF-8, `;` or `,`) and XLSX (first sheet or a named sheet).
-- Downloadable template per `verifiscale.import.template`.
-- Two-step wizard: **Upload & preview**, then **Validate & import**. Errors are shown per row and can be exported.
-
-### Same-instance GL
-See §4. Field mapping from `account.move.line` to `verifiscale.transaction.line`: `account_id.code`, `name`, `debit`, `credit`, `tax_ids`/`tax_line_id`, `tax_base_amount`, `partner_id.vat`.
+### Record rules
+- **Global** multi-company rule on every business model: `[('company_id', 'in', company_ids)]`. This fixes weakness 1, including access by URL, RPC and export.
+- Brigade rule for Auditeur: `['|', ('auditor_ids', 'in', user.id), ('brigade_id.member_ids', 'in', user.id)]`.
+- `@api.private` on every internal helper, so nothing is callable over RPC by accident.
+- Tests always run as a **restricted user**, never as admin.
 
 ---
 
-## 8. Coding conventions (Odoo 19)
+## 7. Integrations
 
-### Odoo 19-specific rules (sourced from the official changelog and migration guides)
-| Topic | ✅ Do (Odoo 19) | ❌ Don't |
-|-------|----------------|---------|
-| SQL constraints | `_niu_uniq = models.Constraint('UNIQUE(company_id, niu)', 'NIU must be unique per company.')` | `_sql_constraints = [...]`, which Odoo 19 ignores or deprecates (the constraint is silently never created) |
-| Env access | `self.env.cr`, `self.env.context`, `self.env.uid` | `self._cr`, `self._context`, `self._uid` (deprecated) |
-| Legacy imports | `from odoo.fields import Domain` / `odoo.tools` | `odoo.osv` (deprecated) |
-| RPC exposure | `@api.private` on internal public-named helpers | Public helpers that are callable over RPC by accident |
-| JSON controllers | `type='jsonrpc'` (internal) or `type='http'` + JSON (REST) | `type='json'` |
-| List views | `<list>` | `<tree>` |
-| Visibility | `invisible="state != 'draft'"` | `attrs="{...}"`, `states=` |
-| Search views | `<group>` without `expand`/`string` | `<group expand="0" string="Group By">` |
-| User groups | `group_ids` on `res.users` | `groups_id` |
-| Long jobs | Cron with progress notification and batch commits | One long-running request |
-| Domains | Dynamic date expressions are allowed; remember `=` behaves like `in` | Assuming different semantics for `=`/`in` |
-| Frontend | OWL 2 components, ES module `/** @odoo-module **/` assets | Legacy widgets |
+| Integration | How | Control |
+|-------------|-----|---------|
+| **Anthropic API** (column reading, PDF/invoice/DMM reading, donation & personnel analysis) | `services/ai_reader.py`, using the model and key set in Settings | Off by default. Key visible to system admins only. Every call logged. ⏳ The client must agree that taxpayer data may be sent to the API (Q9). |
+| **BEAC rates** | Daily cron reading beac.int, stored in `verifiscale.beac.rate` | Fails safely: keeps the last known rate and posts an activity for the admins |
+| **Email** | Odoo outgoing mail server + `mail.template` (invitations, notifications) | No passwords in emails |
+| **Files** | `ir.attachment` | Company-scoped |
+| **Same-instance ledger** | `services/gl_reader.py` | See §4.4 |
+| **DGI API** | — | Out of scope for v1 |
 
-### General conventions
-- **Manifest version:** `19.0.MAJOR.MINOR.PATCH` (e.g. `19.0.1.0.0`). License `LGPL-3`.
-- **File layout per module:** `models/`, `views/`, `security/`, `data/`, `demo/`, `wizard/`, `controllers/`, `report/`, `static/`, `tests/`, `i18n/`.
-- **One model per Python file**, named after the model (`verifiscale_batch.py`).
-- **XML IDs:** `view_<model>_<type>`, `action_<model>`, `menu_<area>`, `rule_<model>_company`.
-- **i18n:** French (`fr.po`) first, English as the source strings.
-- **Tests:** `@tagged('post_install', '-at_install', 'verifiscale')` so all project tests can be run with `--test-tags verifiscale`.
-- **Commits:** Conventional-style prefixes `[ADD]`, `[FIX]`, `[IMP]`, `[REF]`, `[DOC]` (the Odoo community convention) followed by the module name.
+---
 
-These rules move to `docs/CONVENTIONS.md` in Phase 0.
+## 8. Tech stack & Odoo 19 conventions
+
+| Component | Choice |
+|-----------|--------|
+| Odoo | 19.0 Community, no changes to core |
+| Python | 3.12 (Odoo 19 minimum: 3.10) |
+| PostgreSQL | 16 (Odoo 19 minimum: 13) |
+| Frontend | OWL 2 (only the mapping preview and reconciliation grids are custom) |
+| Lint | pre-commit: ruff, pylint-odoo, prettier |
+| Version | `19.0.X.Y.Z`, bumped on every schema change, with a migration script per version |
+| Language | ⏳ English source with `fr.po` (spec default) **or** French as the source (Q10) |
+| Locale | XAF currency, DD/MM/YYYY |
+| License | ⏳ LGPL-3 vs proprietary (Q11) |
+
+### Odoo 19 rules
+| ✅ Do | ❌ Don't |
+|------|---------|
+| `models.Constraint('UNIQUE(company_id, niu)', '…')` | `_sql_constraints` (silently ignored in 19) |
+| `self.env.cr`, `self.env.context`, `self.env.uid` | `self._cr`, `_context`, `_uid` (deprecated) |
+| `@api.private` on internal helpers | RPC-exposed helpers |
+| `type='jsonrpc'` controllers | `type='json'` |
+| `<list>` views, `invisible="…"` expressions | `<tree>`, `attrs=`, `states=` |
+| `<group>` in search views without `expand`/`string` | `<group expand="0" string="…">` |
+| `group_ids` on `res.users` | `groups_id` |
+| Cron with progress notification and batch commits for long jobs | Long HTTP requests |
+| Privilege + groups pattern for roles | Unrelated flat groups |
 
 ---
 
 ## 9. Docker & dev workflow
 
-### Services (`docker-compose.yml`)
-| Service | Image | Ports | Volumes |
-|---------|-------|-------|---------|
-| `db` | `postgres:16` | — (internal) | `pgdata:/var/lib/postgresql/data` |
-| `odoo` | build `docker/Dockerfile` (`FROM odoo:19.0`) | `8069:8069`, `8072:8072` | `./addons:/mnt/extra-addons`, `odoo-data:/var/lib/odoo`, `./docker/odoo.conf:/etc/odoo/odoo.conf` |
-| `pgadmin` *(optional profile)* | `dpage/pgadmin4` | `5050:80` | — |
+| Service | Image | Notes |
+|---------|-------|-------|
+| `db` | `postgres:16` | volume `pgdata` |
+| `odoo` | `FROM odoo:19.0` | `./addons:/mnt/extra-addons`, `--dev=all` in development, ports 8069/8072 |
+| `pgadmin` *(optional profile)* | `dpage/pgadmin4` | port 5050 |
 
-Configuration comes from `.env` (copied from `.env.example`, which is never committed with real values).
-
-### Everyday commands (PowerShell)
+Secrets go only in `.env`, never committed. The repo holds a `.env.example` with placeholders.
 
 Start the stack:
 ```powershell
 docker compose up -d
 ```
 
-Create a dev database and install the base module:
+Install the module in a dev database:
 ```powershell
-docker compose run --rm odoo odoo -d verifiscale_dev -i verifiscale_base --stop-after-init
+docker compose run --rm odoo odoo -d verifiscale_dev -i verifiscale --stop-after-init
 ```
 
-Upgrade a module after code changes:
+Upgrade after changes:
 ```powershell
-docker compose run --rm odoo odoo -d verifiscale_dev -u verifiscale_base --stop-after-init
+docker compose run --rm odoo odoo -d verifiscale_dev -u verifiscale --stop-after-init
 ```
 
-Run the project test suite:
+Run the tests:
 ```powershell
-docker compose run --rm odoo odoo -d verifiscale_test -i verifiscale_base --test-enable --test-tags verifiscale --stop-after-init
+docker compose run --rm odoo odoo -d verifiscale_test -i verifiscale --test-enable --test-tags /verifiscale --stop-after-init
 ```
 
-Follow the logs:
-```powershell
-docker compose logs -f odoo
-```
+---
 
-In development, start Odoo with `--dev=all` (auto-reload Python and XML, QWeb debug) through the compose `command`.
+## 10. Phased build plan
+
+Everything is built in the **same module**. Each phase adds menus, tabs and models. Legend: ☐ to do · ◐ in progress · ☑ done · ⏳ waiting on a decision or input
+
+### Phase 0 — Foundations · S
+- ☐ Docker stack, `.env.example`, `.gitignore`, pre-commit, GitHub Actions (fresh install + upgrade + tests)
+- ☐ `verifiscale` skeleton: manifest, app menu root, empty menus from §3, privilege + 4 groups, `fr.po`
+- **Done when:** the app installs on an empty Odoo 19 CE database without warnings and CI is green.
+
+### Phase 1 — Core: tenancy, taxpayers, cases · M
+- ☐ Brigade, taxpayer, audit case (sequence, statuses, LPF dates, chatter), case form tabs (empty placeholders)
+- ☐ Multi-company and brigade record rules; audit log model
+- ☐ **Access tests first:** company A cannot read, open or export company B's records (spec story 13)
+- **Done when:** spec stories 1, 2, 6 and 13 pass as automated tests.
+
+### Phase 2 — Data import pipeline · L
+- ☐ Dataset, TB, GL and fixed-asset line models; CSV/XLSX readers; heuristic column mapping
+- ☐ OWL mapping preview grid; balance check with acknowledgement; bulk insert; re-import replaces
+- ☐ Background processing with progress for files of 500k lines
+- **Done when:** spec story 7 passes. Sample files give the right row counts and totals, and the import runs as a restricted user.
+
+### Phase 2b — Same-instance General Ledger reading · S
+- ☐ Setting, guard (Accounting installed + allowed), pull wizard, snapshot into a dataset, audit-log entry
+- **Done when:** totals match the Odoo GL, the ledger is unchanged, and access is refused when the setting is off.
+
+### Phase 3 — Controls A/B/C/D/H · L
+- ☐ `engine/` port of the control functions + `rates.py`; catalogue data file (143 entries, `implemented` flag)
+- ☐ Run wizard, run and finding models, findings grouped by severity, *Contrôles* tab and menu
+- ☐ Tests on sample data, compared with recorded outputs of the current app around the 100k and 500k XAF thresholds
+- **Done when:** spec story 8 passes and the results match the current app.
+
+### Phase 4 — IS analyses, registries, BEAC rates · XL
+- ☐ All IS analyses with line overrides and reasons; live amount to add back; *Analyses IS* menu and tab
+- ☐ Insurer and donee registries (shared); BEAC daily cron
+- **Done when:** spec story 9 passes and an override changes the amount to add back.
+
+### Phase 5 — Returns, proofs, reconciliations, supplier invoices · L
+- ☐ Returns per tax type, proofs, IS instalments, DMM (manual entry)
+- ☐ Reconciliations (TB/GL, 401, 411, inventory, bank, IS instalments, TVA) with the OWL grid and refresh
+- ☐ Supplier invoices + art. 150 / L 8 bis checks
+- **Done when:** spec stories 10 (manual path) and 11 pass.
+
+### Phase 6 — Optional AI reading · M
+- ☐ Settings toggle and key; `ai_reader` for columns, PDFs, invoices, DMM, donations and personnel; logging
+- **Done when:** the AI paths of stories 7 and 10 work, and with AI off every screen still works manually.
+
+### Phase 7 — Reports, invitations, audit log completion · M
+- ☐ Consolidated findings PDF, donations CSV
+- ☐ Invitation wizard (signup link, role, company), mail templates
+- ☐ Audit-log coverage of every sensitive action
+- **Done when:** spec stories 3, 5 and 12 pass.
+
+### Phase 8 — Roles split & hardening · M ⏳
+- ☐ Apply decisions A4/Q6/Q7 (Superviseur validation, Chef de brigade transitions, brigade scoping)
+- ☐ Performance pass (indexes, `read_group`), security review, browser walk-through test (tour)
+- **Done when:** spec stories 14–16 pass (if approved) and the full end-to-end tour is green.
 
 ---
 
-## 10. Phased roadmap
+## 11. Testing strategy & open technical questions
 
-Legend: ☐ to do · ◐ in progress · ☑ done · ⏳ blocked on input
+### Test entry points (from the spec)
+| Entry point | Proves |
+|-------------|--------|
+| Engine functions on sample data (no database) | Same results as today, including around the 100k and 500k XAF thresholds |
+| Dataset mapping preview + confirm | Row counts, totals, balance check; a re-import replaces the old lines |
+| Case *Run controls* | A run is recorded, findings are saved, totals are correct |
+| Each IS analysis + override | The amount to add back changes on override |
+| Restricted user of another company or brigade | Isolation holds (stories 13, 14) |
+| Browser tour | Upload → mapping → run controls → findings, as a restricted user |
 
-### Phase 0 — Foundations
-**Goal:** a reproducible dev environment and an empty module that installs.
-- ☐ `docker/Dockerfile`, `docker/odoo.conf`, `docker-compose.yml`, `.env.example`
-- ☐ `.gitignore`, `.pre-commit-config.yaml` (ruff, pylint-odoo, prettier)
-- ☐ `addons/verifiscale_base` skeleton: manifest, `__init__`, an app menu root, security groups, an app icon
-- ☐ `docs/CONVENTIONS.md` (extracted from §8)
-- ☐ GitHub Actions: lint, then install `verifiscale_base`, then run tests
-- ☐ `scripts/` helpers (PowerShell + sh)
+All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as restricted users. CI does a **fresh install and an upgrade**.
 
-**Definition of done:** `docker compose up` starts the stack, the VeriFiscale app appears in Apps and installs without warnings, and CI is green.
-
-### Phase 1 — Core data model & UI
-**Goal:** users can create taxpayers, periods and transactions by hand.
-- ☐ Models: `verifiscale.taxpayer`, `verifiscale.fiscal.period`, `verifiscale.transaction`, `verifiscale.transaction.line`, `verifiscale.tax.code`
-- ☐ List, form, search and kanban views; menus; sequences
-- ☐ Security: ACLs, multi-company record rules, the group hierarchy
-- ☐ Demo data (a fictitious Cameroonian company, NIU, a few invoices)
-- ☐ `docs/DATA_MODEL.md`, `docs/ARCHITECTURE.md`
-- ☐ Unit tests for constraints and computed fields
-
-**Definition of done:** CRUD works across all models, the multi-company rule is tested, and there are no Odoo 19 deprecation warnings in the log.
-
-### Phase 2 — Data intake: file uploads
-**Goal:** bulk-load transactions from CSV or XLSX.
-- ☐ `verifiscale_import`: batch, staging line, import template models
-- ☐ Upload wizard (preview, then validate), per-row error reporting, error export
-- ☐ Mapping engine: staging line to taxpayer, transaction and lines
-- ☐ Background processing cron with progress for large files
-- ☐ Sample templates and fixture files under `tests/data/`
-
-**Definition of done:** a 10,000-row file imports in the background, bad rows are reported and the good ones processed, and re-uploading the same file is idempotent.
-
-### Phase 3 — REST API
-**Goal:** external systems push data and read results.
-- ☐ `verifiscale_api`: bearer API-key auth, the endpoints in §7, the error envelope
-- ☐ `Idempotency-Key` handling, payload size limits, basic rate limiting
-- ☐ `verifiscale.access.log`
-- ☐ `docs/API.md` with the OpenAPI 3 spec and curl/PowerShell examples
-- ☐ HttpCase contract tests
-
-**Definition of done:** an external client can submit a batch, poll its status and fetch results. Unauthorised calls are rejected and logged.
-
-### Phase 3b — General Ledger bridge (same instance)
-**Goal:** read Odoo Accounting data when it is allowed.
-- ☐ `verifiscale_account` (depends on `verifiscale_base`, `account`; `auto_install`)
-- ☐ Company setting "Allow VeriFiscale to read the General Ledger" (accounting manager only)
-- ☐ `group_gl_reader`; pull wizard (journals, dates, posted only)
-- ☐ Read-only mapping from `account.move.line` to staging, then normalised transactions
-- ☐ Incremental sync cron with `verifiscale.gl.sync.state`
-- ☐ Tests: access refused when the switch is off, refused without the group, and the ledger left unchanged after a pull
-
-**Definition of done:** on a database with Accounting and demo entries, an allowed user pulls a period and sees matching totals (VeriFiscale debit/credit = GL debit/credit). With the setting off, the menu and actions are not available.
-
-### Phase 4 — Rule engine
-**Goal:** a generic, configurable verification pipeline.
-- ☐ `verifiscale_rules`: rule, check run, check result models
-- ☐ Rule types: threshold/comparison, domain-based, Python rule (sandboxed `safe_eval`)
-- ☐ Run pipeline as a cron with progress and batch commits; re-runnable
-- ☐ Results UI: pivot and graph by rule, severity and taxpayer; anomaly drill-down
-- ☐ Generic sample rules (debit=credit balance, total = untaxed + tax, duplicate document numbers)
-
-**Definition of done:** a run over 50,000 transaction lines finishes in the background, the results are reproducible, and the sample rules pass their tests.
-
-### Phase 5 — Cameroon tax rules ⏳ TAX-CODE
-**Goal:** encode the Cameroon tax code.
-- ⏳ Review the tax code document and write a rule catalogue (`docs/RULES_CM.md`): rule, CGI article, formula, severity
-- ⏳ `verifiscale_cm`: tax codes and rates (e.g. VAT and surcharges, withholding taxes, minimum tax, etc., as defined in the document), taxpayer regimes, NIU format validation
-- ⏳ Implement the rules and a test case per rule with legal-reference fixtures
-- ⏳ French labels and legal references on every result
-
-**Definition of done:** every rule in the catalogue is implemented, tested and linked to its legal reference, and the project owner has reviewed the outputs.
-
-### Phase 6 — Reporting & exports
-- ☐ QWeb PDF audit report per taxpayer and period
-- ☐ XLSX export of results and anomalies
-- ☐ Dashboard (OWL 2): KPIs, anomaly trends, top failing rules
-- ☐ Declaration helper exports ⏳ TAX-CODE (formats to be confirmed)
-
-**Definition of done:** an auditor can produce a complete, branded audit pack for a period in one click.
-
-### Phase 7 — Remote Odoo connector, hardening & release
-- ☐ Connector to *other* Odoo instances (JSON-RPC/XML-RPC with an API key), reusing the Phase 3b mapping
-- ☐ Performance: indexes, `read_group` aggregation, batch sizes
-- ☐ Security review: ACL audit, API fuzzing, secrets handling
-- ☐ Production Docker profile (workers, proxy mode, backups)
-- ☐ User documentation (FR/EN), changelog, tag `19.0.1.0.0`
-
-**Definition of done:** v1.0 is tagged, deployable from the documented steps, and has passed the security checklist.
+### Open technical questions (from the spec, limited to what affects the build)
+| # | Question | Affects |
+|---|----------|---------|
+| Q2 | Users: tax-administration auditors (brigades, LPF) or a firm auditing itself or its clients? | Roles, brigades, LPF tab |
+| Q5 | One organisation = one Odoo company? (proposed: yes) | Multi-company design |
+| Q6/Q7 | Keep brigades? Separate rights for Superviseur and Chef de brigade? | Phase 8 |
+| Q9 | Keep Anthropic? Whose key? May taxpayer data be sent? | Phase 6 |
+| Q10/Q11 | Source language; licence | Manifest, i18n |
+| — | Full list of the 26 file kinds, case statuses and IS analysis fields | Phases 1–4: read from the current VerifiScale code |
+| — | `queue_job` vs native cron for large imports | Phase 2 |
 
 ---
 
-## 11. Testing strategy
+## 12. Progress log
 
-| Layer | Tool | Scope |
-|-------|------|-------|
-| Unit | `TransactionCase` | Constraints, computes, mapping functions, rule evaluation |
-| Integration | `TransactionCase` + fixtures | Full import → normalise → run → results |
-| HTTP / API | `HttpCase` | Auth, endpoints, error envelope, idempotency |
-| Bridge | `TransactionCase` with `account` installed | Permission switch, read-only guarantee, totals reconciliation |
-| UI *(selected)* | `HttpCase.start_tour` | Upload wizard, run launch |
-
-- All tests are tagged `verifiscale` and run in CI on every push or pull request.
-- Fixture files live in `addons/<module>/tests/data/`.
-- Target: **≥ 80 % line coverage** on models and services (measured with `coverage run odoo-bin …` in CI).
-
----
-
-## 12. Risks & open questions
-
-| # | Risk / question | Impact | Mitigation / next step |
-|---|-----------------|--------|------------------------|
-| R1 | Tax code interpretation is ambiguous | Wrong audit results | Catalogue every rule with its article; the project owner reviews before implementation |
-| R2 | Large data volumes (GL with millions of lines) | Slow runs or timeouts | Background crons, batch commits, SQL indexes, `read_group` aggregation |
-| R3 | API exposed to the internet | Data leak | API keys, a dedicated group, rate limits, access log, HTTPS only behind a proxy |
-| R4 | Reading GL data without proper consent | Compliance issue | Off by default, manager-only switch, dedicated group, logged pulls |
-| R5 | Odoo 19 API drift (minor saas versions) | Breakage on upgrade | Pin the `odoo:19.0` image digest, run CI against the latest 19.0 |
-| Q1 | Exact list of taxes and declarations in scope | Data model | ⏳ TAX-CODE |
-| Q2 | Is VeriFiscale used by firms auditing *clients* (many taxpayers) or by companies auditing *themselves*? | Multi-taxpayer design | The model already supports many taxpayers per company; confirm |
-| Q3 | Expected API clients and payload format | API contract | Confirm before Phase 3 |
-| Q4 | Required output formats (DGI forms, DSF, etc.) | Reporting | ⏳ TAX-CODE |
-
----
-
-## 13. Progress log
-
-| Date | Phase | Change |
-|------|-------|--------|
-| 2026-12-03 | Planning | Roadmap created: Odoo 19 conventions researched, module architecture and phases defined, same-instance GL bridge added |
-
----
+| Date | Change |
+|------|--------|
+| 2026-12-03 | First roadmap (multi-module draft) |
+| 2026-12-03 | Rewritten from the *Specification & Migration Plan*: **single `verifiscale` module**, capabilities, menu and tab structure, phases aligned to the spec's user stories |
 
 ### References
+- *VerifiScale on Odoo 19 — Specification & Migration Plan* (repo root PDF)
 - [Odoo 19.0 ORM changelog](https://www.odoo.com/documentation/19.0/developer/reference/backend/orm/changelog.html)
 - [Odoo 19.0 developer documentation](https://www.odoo.com/documentation/19.0/developer.html)
-- [Odoo 19.0 source install (Python/PostgreSQL requirements)](https://www.odoo.com/documentation/19.0/administration/on_premise/source.html)
-- [Cybrosys — What developers need to know in Odoo 19](https://www.cybrosys.com/blog/overview-of-what-developers-need-to-know-in-odoo-19-technical-changes)
-- [Deploymonkey — Migrate Odoo 18 to 19](https://deploymonkey.com/blog/migrate-odoo-18-to-19-complete-guide)
+- [Odoo 19.0 source install](https://www.odoo.com/documentation/19.0/administration/on_premise/source.html)

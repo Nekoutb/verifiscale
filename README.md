@@ -1,18 +1,11 @@
 # VeriFiscale
 
-A fiscal verification application for **Odoo 19 Community Edition**, starting with the **Cameroon** tax code.
+A fiscal-audit application delivered as **one Odoo 19 Community module** (`verifiscale`), for **Cameroon** (CGI 2025, SYSCOHADA Révisé, LPF).
 
-VeriFiscale collects financial data, normalises it and checks it against tax rules. Data can come from:
-- the **REST API**,
-- **file uploads** (CSV/XLSX),
-- the **General Ledger** of the same Odoo instance (opt-in, read-only, when the Accounting app is installed),
-- other Odoo instances *(planned)*.
+It manages taxpayers and audit cases, imports accounting files (trial balance, general ledger, fixed assets and more), or reads the same-instance General Ledger when this is allowed. It runs legal controls (SYSCOHADA, IS, TVA, LPF) and IS analyses, reconciliations and supplier-invoice checks. It produces findings with legal references and an estimated impact in XAF.
 
 ## Status
-🚧 **Planning phase.** See the full plan in **[docs/ROADMAP.md](docs/ROADMAP.md)**.
+🚧 **Planning phase.** See **[docs/ROADMAP.md](docs/ROADMAP.md)**.
 
 ## Quickstart
-_Coming in Phase 0 (Docker Compose stack: Odoo 19 + PostgreSQL 16)._
-
-## License
-LGPL-3 (planned)
+_Coming in Phase 0 (Docker Compose: Odoo 19 + PostgreSQL 16)._
