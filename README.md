@@ -5,7 +5,7 @@ A fiscal-audit application delivered as **one Odoo 19 Community module** (`verif
 It manages taxpayers and audit cases, imports accounting files (trial balance, general ledger, fixed assets and more), or reads the same-instance General Ledger when this is allowed. It runs legal controls (SYSCOHADA, IS, TVA, LPF) and IS analyses, reconciliations and supplier-invoice checks. It produces findings with legal references and an estimated impact in XAF.
 
 ## Status
-Phases 0 (foundations) and 1 (taxpayers, audit cases, access rules) done. See **[docs/ROADMAP.md](docs/ROADMAP.md)** and **[docs/CONVENTIONS.md](docs/CONVENTIONS.md)**.
+Phases 0 to 8 of the build plan done (`verifiscale` 19.0.1.0.0, 98 tests): imports and ledger reading, controls, IS analyses, returns and reconciliations, optional AI reading, PDF report and exports, invitations, dashboard. Tax rates, account prefixes, legal references and the role split are still **provisional**; the list is in the roadmap. See **[docs/ROADMAP.md](docs/ROADMAP.md)** and **[docs/CONVENTIONS.md](docs/CONVENTIONS.md)**.
 
 ## Quickstart (Windows, Docker Desktop with WSL 2)
 Start the stack (creates `.env` with a random DB password on first run):

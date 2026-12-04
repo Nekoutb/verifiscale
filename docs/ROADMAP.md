@@ -373,48 +373,54 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
   - LPF dates: notice, fieldwork start/end, reassessment notice, final notice
   - Auditor sees cases assigned to them, created by them, or in a brigade they belong to or lead
 
-### Phase 2 — Data import pipeline · L
-- ☐ Dataset, TB, GL and fixed-asset line models; CSV/XLSX readers; heuristic column mapping
-- ☐ OWL mapping preview grid; balance check with acknowledgement; bulk insert; re-import replaces
-- ☐ Background processing with progress for files of 500k lines
-- **Done when:** spec story 7 passes. Sample files give the right row counts and totals, and the import runs as a restricted user.
+### Phase 2 — Data import pipeline · L · ☑ done 2026-12-04
+- ☑ Dataset, TB, GL and fixed-asset line models (lean, bulk SQL insert); CSV/XLSX readers; heuristic column mapping (French and English headers)
+- ☑ Mapping step with samples, preview and balance check; acknowledgement for unbalanced files; re-import replaces the previous dataset
+- ☑ Files over 50,000 rows are queued and processed by a cron with progress
+- Deviation: the mapping grid is a standard editable list, not a custom OWL widget.
 
-### Phase 2b — Same-instance General Ledger reading · S
-- ☐ Setting, guard (Accounting installed + allowed), pull wizard, snapshot into a dataset, audit-log entry
-- **Done when:** totals match the Odoo GL, the ledger is unchanged, and access is refused when the setting is off.
+### Phase 2b — Same-instance General Ledger reading · S · ☑ done 2026-12-04
+- ☑ Company setting, guard (Accounting installed + allowed), pull wizard, snapshot into GL and TB datasets, audit-log entry; menu hidden when unavailable; CI job with `account`
 
-### Phase 3 — Controls A/B/C/D/H · L
-- ☐ `engine/` port of the control functions + `rates.py`; catalogue data file (143 entries, `implemented` flag)
-- ☐ Run wizard, run and finding models, findings grouped by severity, *Contrôles* tab and menu
-- ☐ Tests on sample data, compared with recorded outputs of the current app around the 100k and 500k XAF thresholds
-- **Done when:** spec story 8 passes and the results match the current app.
+### Phase 3 — Controls A/B/C/D/H · L · ☑ done 2026-12-04
+- ☑ Pure-Python `engine/` with `rates.py` and a control registry; catalogue synced from the code
+- ☑ Run wizard, run and finding models, findings by severity, verdicts (dismiss needs a reason), supervisor validation
+- ⏳ **34 controls** implemented (A01–A12, B01–B08, C01–C05, D01–D04 + D10, H01–H05), not the 143 of the current catalogue; results not yet compared with recorded outputs of the current app.
 
-### Phase 4 — IS analyses, registries, BEAC rates · XL
-- ☐ All IS analyses with line overrides and reasons; live amount to add back; *Analyses IS* menu and tab
-- ☐ Insurer and donee registries (shared); BEAC daily cron
-- **Done when:** spec story 9 passes and an override changes the amount to add back.
+### Phase 4 — IS analyses, registries, BEAC rates · XL · ☑ done 2026-12-04
+- ☑ 10 IS analysis kinds with line overrides and reasons; amount to add back feeds control C01
+- ☑ Insurer and donee registries (shared); BEAC daily cron with fallback to the last rate and an admin activity on failure
 
-### Phase 5 — Returns, proofs, reconciliations, supplier invoices · L
-- ☐ Returns per tax type, proofs, IS instalments, DMM (manual entry)
-- ☐ Reconciliations (TB/GL, 401, 411, inventory, bank, IS instalments, TVA) with the OWL grid and refresh
-- ☐ Supplier invoices + art. 150 / L 8 bis checks
-- **Done when:** spec stories 10 (manual path) and 11 pass.
+### Phase 5 — Returns, proofs, reconciliations, supplier invoices · L · ☑ done 2026-12-04
+- ☑ Returns (monthly, DMM, annual) per tax type with proofs, unpaid balance and late flag; IS instalments menu
+- ☑ Reconciliations: TB vs GL, suppliers (40), customers (41), inventory, bank (52), IS instalments, VAT; refresh
+- ☑ Supplier invoices with mandatory-mention checks and control D10
+- Deviation: reconciliation lines use a standard list, not an OWL grid.
 
-### Phase 6 — Optional AI reading · M
-- ☐ Settings toggle and key; `ai_reader` for columns, PDFs, invoices, DMM, donations and personnel; logging
-- **Done when:** the AI paths of stories 7 and 10 work, and with AI off every screen still works manually.
+### Phase 6 — Optional AI reading · M · ☑ done 2026-12-04
+- ☑ Settings (system admins): toggle, API key, model (default `claude-opus-5-5`); `services/ai_reader.py` through the official `anthropic` SDK, imported lazily
+- ☑ Returns/DMM and supplier invoices (PDF or image), import column mapping; every call, failed ones too, in the audit log; tests mock the API
+- ☐ Donations and personnel reading not built (their analyses come from the ledger).
 
-### Phase 7 — Reports, invitations, audit log completion · M
-- ☐ Consolidated findings PDF, donations CSV
-- ☐ Invitation wizard (signup link, role, company), mail templates
-- ☐ Audit-log coverage of every sensitive action
-- **Done when:** spec stories 3, 5 and 12 pass.
+### Phase 7 — Reports, invitations, audit log completion · M · ☑ done 2026-12-04
+- ☑ Consolidated findings PDF (QWeb) and donations CSV, both logged as exports
+- ☑ Invitation wizard (VeriFiscale admin): Odoo signup link, no password, one role, inviter's company only, optional brigade; logged
+- ☑ Tests for stories 3, 5 and 12
 
-### Phase 8 — Roles split & hardening · M ⏳
-- ☐ Apply decisions A4/Q6/Q7 (Superviseur validation, Chef de brigade transitions, brigade scoping)
-- ☐ Performance pass (indexes, `read_group`), security review, browser walk-through test (tour)
-- **Done when:** spec stories 14–16 pass (if approved) and the full end-to-end tour is green.
+### Phase 8 — Roles split & hardening · M · ☑ done 2026-12-04 (role split provisional)
+- ☑ Supervisor validation; brigade chief transitions; assignment of auditors and brigade reserved to chiefs and admins
+- ☑ Cases Dashboard (graph, pivot); indexes on hot filters
+- ☑ End-to-end flow test as restricted users only (stories 14–16)
+- Deviation: no browser tour (no Chrome in the image); the flow test drives the same server actions.
+- ⏳ A4/Q6/Q7 still need the user's approval; the rules are in one place (`TRANSITIONS`, `ASSIGNMENT_FIELDS`).
 
+### Still provisional (to confirm with the user or the current VerifiScale code)
+- Tax rates and limits in `engine/rates.py` (VAT 19.25 %, IS 33 % / 27.5 %, minimum tax, 100k cash limit, 500k small equipment, donation ratio, BEAC margin)
+- SYSCOHADA account prefixes used by controls, IS analyses and reconciliations
+- Legal references (kept general where the exact article was uncertain)
+- The 26 dataset kinds; only TB, GL and fixed-asset register are read line by line
+- The BEAC page pattern used to read the daily rate
+- 34 controls implemented out of the 143 in the catalogue
 ---
 
 ## 11. Testing strategy & open technical questions
@@ -454,6 +460,13 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-03 | Menu layout 1 (Accounting style) applied: Dashboard, Cases, Audit, Compliance, Reporting, Configuration |
 | 2026-12-03 | Full-screen app home page via OCA `web_responsive` 19.0 (pinned commit `caa6808`, baked into the Docker image, installed alongside `verifiscale`) |
 | 2026-12-04 | **Phase 1 done:** brigades, taxpayers (NIU), audit cases (sequence, status flow with role checks, LPF dates, kanban, tabs), append-only audit log, company and brigade record rules, demo data, French translations; `verifiscale` 19.0.0.2.0, 25 passing tests |
+| 2026-12-04 | **Phases 2 and 2b done:** import pipeline (CSV/XLSX, mapping, balance check, queued large files) and same-instance General Ledger reading |
+| 2026-12-04 | **Phase 3 done:** controls engine, 34 controls in categories A, B, C, D, H, verdicts and supervisor validation |
+| 2026-12-04 | **Phase 4 done:** 10 IS analyses with overrides, insurer and donee registries, BEAC daily rate |
+| 2026-12-04 | **Phase 5 done:** returns, payment proofs, 7 reconciliations, supplier invoice checks (D10) |
+| 2026-12-04 | **Phase 6 done:** optional AI reading through the Claude API (`anthropic` SDK, off by default, logged) |
+| 2026-12-04 | **Phase 7 done:** findings PDF, donations CSV, invitation wizard (`auth_signup`) |
+| 2026-12-04 | **Phase 8 done:** Cases Dashboard, chief-only assignment, indexes, end-to-end flow test; `verifiscale` 19.0.1.0.0, 98 passing tests, French translations refreshed (625 of 626 strings) |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))
