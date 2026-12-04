@@ -96,6 +96,20 @@ class TestComplianceEngine(EngineCase):
         _a, _b, lines = reconciliations.reconcile(data, "vat", 2024)
         diffs = {ln["key"]: ln["value_a"] - ln["value_b"] for ln in lines}
         self.assertEqual(diffs, {"2024-03-base": -200_000, "2024-03-vat": -38_500})
+        # Entered with its split: collected and deductible are compared apart.
+        data.gl[2024] += [
+            gl_line("2024-03-20", "445200", debit=50_000),
+            gl_line("2024-03-20", "401000", credit=50_000),
+        ]
+        data.returns[0].update(
+            tax_due=112_500, vat_collected=162_500, vat_deductible=50_000, vat_credit_forward=0
+        )
+        _a, _b, lines = reconciliations.reconcile(data, "vat", 2024)
+        diffs = {ln["key"]: ln["value_a"] - ln["value_b"] for ln in lines}
+        self.assertEqual(
+            diffs,
+            {"2024-03-base": -200_000, "2024-03-collected": -30_000, "2024-03-deductible": 0},
+        )
 
 
 @tagged("post_install", "-at_install", "verifiscale")

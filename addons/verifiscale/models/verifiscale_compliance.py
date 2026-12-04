@@ -1,7 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from ..engine import invoice_checks, rates, reconciliations
+from ..engine import core, invoice_checks, rates, reconciliations
 from ..services import ai_reader, controls_runner
 
 TAX_TYPES = [
@@ -76,6 +76,22 @@ class VerifiscaleTaxReturn(models.Model):
     fiscal_year = fields.Integer(compute="_compute_fiscal_year", store=True)
     base = fields.Float("Declared Base", digits=(16, 0))
     tax_due = fields.Float("Declared Tax", digits=(16, 0))
+    # VAT split as printed on the return (CGI art. 149): optional, makes the
+    # VAT controls D22–D24 and D26 exact instead of estimated.
+    vat_collected = fields.Float("VAT Collected", digits=(16, 0))
+    vat_deductible = fields.Float(
+        "Deductible VAT (Goods and Services)",
+        digits=(16, 0),
+        help="VAT recoverable on purchases and services.",
+    )
+    vat_deductible_assets = fields.Float(
+        "Deductible VAT (Fixed Assets)", digits=(16, 0), help="VAT recoverable on fixed assets."
+    )
+    vat_credit_forward = fields.Float(
+        "VAT Credit Brought Forward",
+        digits=(16, 0),
+        help="VAT credit carried over from the previous month.",
+    )
     tax_paid = fields.Float(
         "Paid",
         compute="_compute_tax_paid",
@@ -123,6 +139,16 @@ class VerifiscaleTaxReturn(models.Model):
             else:
                 rec.late = False
 
+    @api.onchange("vat_collected", "vat_deductible", "vat_deductible_assets", "vat_credit_forward")
+    def _onchange_vat_split(self):
+        if self.tax_type == "tva" and any(self[f] for f in core.VAT_SPLIT_FIELDS):
+            self.tax_due = (
+                self.vat_collected
+                - self.vat_deductible
+                - self.vat_deductible_assets
+                - self.vat_credit_forward
+            )
+
     @api.onchange("period")
     def _onchange_period(self):
         if self.period and self.period.day != 1:
@@ -151,6 +177,10 @@ class VerifiscaleTaxReturn(models.Model):
                 "period": "date",
                 "base": "number",
                 "tax_due": "number",
+                "vat_collected": "number",
+                "vat_deductible": "number",
+                "vat_deductible_assets": "number",
+                "vat_credit_forward": "number",
                 "date_filed": "date",
                 "reference": "text",
             },

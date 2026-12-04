@@ -133,6 +133,7 @@ def build_case_data(case, add_backs=None):
             "tax_paid": r.tax_paid,
             "date_filed": r.date_filed or None,
             "reference": r.reference or "",
+            **{f: r[f] or 0.0 for f in core.VAT_SPLIT_FIELDS},
         }
         for r in case.tax_return_ids
     ]

@@ -22,6 +22,14 @@ CATEGORIES = {
     "I": "Other annual taxes and contributions",
 }
 
+# Optional VAT split of a return, as printed on it (see verifiscale.tax.return).
+VAT_SPLIT_FIELDS = (
+    "vat_collected",
+    "vat_deductible",
+    "vat_deductible_assets",
+    "vat_credit_forward",
+)
+
 
 @dataclasses.dataclass
 class Control:

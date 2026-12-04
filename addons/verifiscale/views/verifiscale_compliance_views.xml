@@ -53,6 +53,16 @@
                             <field name="source"/>
                         </group>
                     </group>
+                    <group string="VAT Split" name="vat_split" invisible="tax_type != 'tva'">
+                        <group>
+                            <field name="vat_collected"/>
+                            <field name="vat_credit_forward"/>
+                        </group>
+                        <group>
+                            <field name="vat_deductible"/>
+                            <field name="vat_deductible_assets"/>
+                        </group>
+                    </group>
                     <field name="proof_ids" context="{'default_case_id': case_id, 'default_tax_type': tax_type}">
                         <list editable="bottom">
                             <field name="case_id" column_invisible="1"/>

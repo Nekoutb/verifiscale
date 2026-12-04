@@ -73,6 +73,10 @@ RETURN_SCHEMA = _obj(
         "period": STR,
         "base": NUM,
         "tax_due": NUM,
+        "vat_collected": NUM,
+        "vat_deductible": NUM,
+        "vat_deductible_assets": NUM,
+        "vat_credit_forward": NUM,
         "date_filed": STR,
         "reference": STR,
     }
@@ -199,7 +203,10 @@ def read_return(env, content, filename):
     block = _document_block(content, filename)
     prompt = (
         "Extract the declaration. tax_type: the tax declared; document_kind: dmm for a "
-        "Déclaration Mensuelle Multi-impôts; period: first day of the month declared."
+        "Déclaration Mensuelle Multi-impôts; period: first day of the month declared. "
+        "For VAT, vat_collected is the TVA collectée, vat_deductible the TVA récupérable "
+        "on goods and services, vat_deductible_assets the TVA récupérable on fixed "
+        "assets and vat_credit_forward the credit brought forward; use 0 when absent."
     )
     return _run(env, [block, {"type": "text", "text": prompt}], RETURN_SCHEMA)
 

@@ -445,7 +445,8 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ Accounts where the catalogue differs from SYSCOHADA Révisé: 4451 VAT on assets (catalogue 4456), 4449 VAT credit (4431), rents 6221/6222 (6232 is leasing), land 22 (21)
 
 ### Still open
-- Not in the data: shareholders' holding % (C14, C18), expatriate status (C13), landlord status for the 5 %/10 % rent withholding (E16), patente activity class (I2), sector benchmarks (G3, G10: rate keys left empty), collected/deductible split on VAT returns (D22–D24 estimate it)
+- Not in the data: shareholders' holding % (C14, C18), expatriate status (C13), landlord status for the 5 %/10 % rent withholding (E16), patente activity class (I2), sector benchmarks (G3, G10: rate keys left empty)
+- VAT returns entered without their collected / deductible split are still estimated by D22–D24 (enter the split for exact checks)
 ---
 
 ## 11. Testing strategy & open technical questions
@@ -494,6 +495,7 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-04 | **Phase 8 done:** Cases Dashboard, chief-only assignment, indexes, end-to-end flow test; `verifiscale` 19.0.1.0.0, 98 passing tests, French translations refreshed (625 of 626 strings) |
 | 2026-12-04 | **Provisional items aligned with the current app:** 143-entry catalogue, CGI depreciation table, 26 dataset kinds, Contradictory phase, taxpayer-reply date, BEAC reader; `verifiscale` 19.0.1.1.0, 102 passing tests |
 | 2026-12-04 | **All automatable catalogue controls implemented** (all but H8), payroll register import, invoice mentions and new tax types; `verifiscale` 19.0.1.2.0, 215 passing tests |
+| 2026-12-04 | **VAT returns carry the collected / deductible split** (goods and services, fixed assets, credit brought forward): D22–D24, D26 and the VAT reconciliation compare it exactly; `verifiscale` 19.0.1.3.0, 219 passing tests |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))

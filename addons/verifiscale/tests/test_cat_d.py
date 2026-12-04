@@ -25,6 +25,20 @@ def vat_return(month, base=0.0, tax_due=0.0, filed=None, rid=None, year=2024, ki
     }
 
 
+def split_return(
+    month, base, collected=0.0, deductible=0.0, deductible_assets=0.0, credit_forward=0.0
+):
+    """A VAT return entered with the split printed on it; tax_due follows."""
+    ret = vat_return(month, base, collected - deductible - deductible_assets - credit_forward)
+    ret.update(
+        vat_collected=collected,
+        vat_deductible=deductible,
+        vat_deductible_assets=deductible_assets,
+        vat_credit_forward=credit_forward,
+    )
+    return ret
+
+
 def proof(rid, date, amount, tax_type="tva"):
     return {"return_id": rid, "tax_type": tax_type, "date": date, "amount": amount, "reference": ""}
 
@@ -400,3 +414,49 @@ class TestCatD(BaseCase):
         self.assertEqual(found[0]["fiscal_year"], 2024)
         data.tb[2023] = [tb_line("444900", cd=500_000)]
         self.assertFlags(data, "D26", 0)
+
+    # ------------------------------------------------ returns with VAT split
+    def test_split_collected_and_deductible(self):
+        """With the split entered, D22/D23 compare it exactly, even where the
+        turnover × rate estimate would not flag (exempt turnover)."""
+        ledger = self.ledger()  # 443: 192 500, 445: 96 250
+        exact = [split_return(1, 3_000_000, collected=192_500, deductible=96_250)]
+        self.assertFlags(self.data(gl=ledger, returns=exact), "D22", 0)
+        self.assertFlags(self.data(gl=ledger, returns=exact), "D23", 0)
+        self.assertFlags(self.data(gl=ledger, returns=exact), "D15", 0)
+        under = [split_return(1, 3_000_000, collected=150_000, deductible=96_250)]
+        found = self.assertFlags(self.data(gl=ledger, returns=under), "D22")
+        self.assertEqual(found[0]["base"], 42_500)
+        over = [split_return(1, 3_000_000, collected=192_500, deductible=140_000)]
+        found = self.assertFlags(self.data(gl=ledger, returns=over), "D23")
+        self.assertEqual(found[0]["base"], 43_750)
+
+    def test_split_asset_vat(self):
+        gl = purchase(3, 10_000_000, 1_925_000, "I1", account="245000")
+        for line in gl:
+            if line["account_code"] == "445200":
+                line["account_code"] = "445100"
+        ok = [split_return(3, 0, deductible_assets=1_925_000)]
+        self.assertFlags(self.data(gl=gl, returns=ok), "D24", 0)
+        self.assertFlags(self.data(gl=gl, returns=ok), "D23", 0)
+        over = [split_return(3, 0, deductible_assets=2_500_000)]
+        found = self.assertFlags(self.data(gl=gl, returns=over), "D24")
+        self.assertEqual((found[0]["base"], found[0]["impact"]), (575_000, 0))
+
+    def test_split_credit_forward(self):
+        tb = [tb_line("444900", od=300_000, cd=300_000)]
+        ok = [split_return(1, 0, collected=0, deductible=100_000, credit_forward=300_000)]
+        self.assertFlags(self.data(tb=tb, returns=ok), "D26", 0)
+        over = [split_return(1, 0, collected=0, deductible=100_000, credit_forward=500_000)]
+        found = self.assertFlags(self.data(tb=tb, returns=over), "D26")
+        self.assertEqual(found[0]["impact"], 200_000)
+
+    def test_credit_forward_is_not_undeclared_vat(self):
+        """tax_due is net of the credit brought forward: D15 and D27 add it back."""
+        ledger = self.ledger()
+        rets = [split_return(1, 1_000_000, 192_500, 96_250, credit_forward=96_250)]
+        self.assertEqual(rets[0]["tax_due"], 0)
+        self.assertFlags(self.data(gl=ledger, returns=rets), "D15", 0)
+        tb = [tb_line("443100", cc=192_500), tb_line("445200", cd=96_250)]
+        year = rets + [vat_return(m, rid=m) for m in range(2, 13)]
+        self.assertFlags(self.data(tb=tb, returns=year), "D27", 0)

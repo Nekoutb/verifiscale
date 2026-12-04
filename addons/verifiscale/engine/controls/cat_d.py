@@ -4,15 +4,20 @@ Data used: trial balance (TB), general ledger (GL), fixed-asset register (FA),
 supplier invoices, the declared returns (``data.returns``) and the payment
 proofs (``data.proofs``).
 
-A VAT return carries the declared turnover (``base``) and the net VAT of the
-month (``tax_due`` = collected − deductible, negative for a credit). It has no
-collected / deductible split, so the reconciliations split the gap between
-books and return as follows (per month):
+A VAT return carries the declared turnover (``base``), the net VAT of the month
+(``tax_due`` = collected − deductible − credit brought forward) and, when the
+auditor entered it, the split printed on the return (``vat_collected``,
+``vat_deductible``, ``vat_deductible_assets``, ``vat_credit_forward``). Months
+with the split are compared exactly; months without it are estimated
+(per month):
 
 * D15: net VAT of the books (443 − 445) against the declared net VAT;
-* D22: VAT collected in the books (443) against declared turnover × VAT rate;
-* D23: deductible VAT implied by the return (turnover × rate − net VAT)
-  against the VAT deducted in the books (445).
+* D22: VAT collected in the books (443) against the VAT collected declared,
+  else declared turnover × VAT rate;
+* D23: deductible VAT on goods and services declared against the books
+  (445 except 4451), else the deductible VAT implied by the return
+  (turnover × rate − net VAT) against all of 445;
+* D24: deductible VAT on assets declared against the books (4451).
 
 Those detailed gaps carry no impact: D27 consolidates the year and alone
 carries the VAT not declared, so nothing is counted twice. Payment checks
@@ -73,6 +78,24 @@ def _vat_returns(data):
         and r.get("document_kind") in MONTHLY_KINDS
         and r.get("period")
     ]
+
+
+SPLIT_FIELDS = ("vat_collected", "vat_deductible", "vat_deductible_assets")
+
+
+def _split(rets):
+    """True when every return of the month carries the collected / deductible split."""
+    return all(any(r.get(f) for f in SPLIT_FIELDS) for r in rets)
+
+
+def _sum(rets, field):
+    return sum(r.get(field) or 0.0 for r in rets)
+
+
+def _declared_net(rets):
+    """Net VAT of the month before the credit brought forward (collected −
+    deductible), comparable with the ledger movements of the month."""
+    return sum((r["tax_due"] or 0.0) + (r.get("vat_credit_forward") or 0.0) for r in rets)
 
 
 def _returns_by_month(data, year):
@@ -580,7 +603,7 @@ def d15_net_vat(data, year):
     deducted = _gl_months(data, year, DEDUCTIBLE, credit=False)
 
     def gap(month, rets):
-        declared = sum(r["tax_due"] or 0.0 for r in rets)
+        declared = _declared_net(rets)
         books = collected.get(month, 0.0) - deducted.get(month, 0.0)
         return books - declared, f"ledger {fmt(books)}, declared {fmt(declared)}"
 
@@ -773,16 +796,19 @@ def d21_overpaid(data, year):
 
 @control("D22", "D", "VAT collected in the ledger is declared", "Cross-control", "high", ("gl",))
 def d22_collected(data, year):
-    """The return gives turnover and net VAT, not the VAT collected: month by
-    month, the ledger VAT collected (443 net credits) must not exceed the
-    declared turnover × VAT rate. Exempt or export turnover in the base only
+    """Month by month, the ledger VAT collected (443 net credits) must not
+    exceed the VAT collected declared or, for returns entered without the
+    split, the declared turnover × VAT rate. Exempt or export turnover in the base only
     lowers the flags (no impact: D27 consolidates the year)."""
     vat_rate = data.rates["vat_rate"]
     collected = _gl_months(data, year, COLLECTED)
 
     def gap(month, rets):
-        expected = sum(r["base"] or 0.0 for r in rets) * vat_rate
         books = collected.get(month, 0.0)
+        if _split(rets):
+            declared = _sum(rets, "vat_collected")
+            return books - declared, f"ledger {fmt(books)}, declared collected {fmt(declared)}"
+        expected = sum(r["base"] or 0.0 for r in rets) * vat_rate
         return books - expected, f"ledger {fmt(books)}, declared turnover × rate {fmt(expected)}"
 
     items, total = _monthly_gaps(data, year, gap)
@@ -799,21 +825,27 @@ def d22_collected(data, year):
 
 @control("D23", "D", "Deductible VAT declared is booked", "Cross-control", "high", ("gl",))
 def d23_deductible(data, year):
-    """Deductible VAT implied by the return = declared turnover × VAT rate −
-    net VAT declared, against the VAT deducted in the ledger (445 net debits;
-    the return does not split goods / services and assets). Only months where
+    """Deductible VAT on goods and services declared against the ledger (445
+    net debits except 4451). For returns entered without the split: deductible
+    VAT implied = declared turnover × VAT rate − net VAT declared, against all
+    of 445. Only months where
     turnover × rate does not exceed the ledger VAT collected (otherwise exempt
     or export turnover distorts the estimate). No impact: D27 consolidates."""
     vat_rate = data.rates["vat_rate"]
     tol = data.rates["tolerance"]
     collected = _gl_months(data, year, COLLECTED)
     deducted = _gl_months(data, year, DEDUCTIBLE, credit=False)
+    assets = _gl_months(data, year, ASSET_VAT, credit=False)
 
     def gap(month, rets):
+        if _split(rets):
+            declared = _sum(rets, "vat_deductible")
+            books = deducted.get(month, 0.0) - assets.get(month, 0.0)
+            return declared - books, f"declared {fmt(declared)}, ledger {fmt(books)}"
         expected = sum(r["base"] or 0.0 for r in rets) * vat_rate
         if expected > collected.get(month, 0.0) + tol:
             return 0.0, ""
-        implied = expected - sum(r["tax_due"] or 0.0 for r in rets)
+        implied = expected - _declared_net(rets)
         books = deducted.get(month, 0.0)
         return implied - books, f"declared {fmt(implied)}, ledger {fmt(books)}"
 
@@ -833,10 +865,32 @@ def d23_deductible(data, year):
     "D24", "D", "VAT deducted on fixed assets matches their cost", "Cross-control", "high", ("gl",)
 )
 def d24_asset_vat(data, year):
-    """The return does not split the VAT on assets: entry by entry, the VAT
-    deducted (445) in fixed-asset acquisition entries (21, 23, 24 debits) must
-    not exceed the VAT rate on the assets' cost."""
+    """Entry by entry, the VAT deducted (445) in fixed-asset acquisition
+    entries (21, 23, 24 debits) must not exceed the VAT rate on the assets'
+    cost. For returns entered with the split, the deductible VAT on assets
+    declared must also not exceed the ledger (4451 net debits) month by month
+    (no impact: D27 consolidates the year)."""
     vat_rate = data.rates["vat_rate"]
+    findings = []
+    booked = _gl_months(data, year, ASSET_VAT, credit=False)
+
+    def gap(month, rets):
+        if not _split(rets):
+            return 0.0, ""
+        declared = _sum(rets, "vat_deductible_assets")
+        books = booked.get(month, 0.0)
+        return declared - books, f"declared {fmt(declared)}, ledger {fmt(books)}"
+
+    months, total = _monthly_gaps(data, year, gap)
+    if months:
+        findings.append(
+            finding(
+                f"Deductible VAT on fixed assets declared above the ledger (4451) by "
+                f"{fmt(total)}: " + top(months),
+                base=total,
+                account_code="4451",
+            )
+        )
     items, impact = [], 0.0
     for (_journal, ref), lines in sorted(_entries(data.gl[year]).items()):
         cost = sum(r["debit"] for r in lines if starts(r["account_code"], FIXED_ASSETS))
@@ -847,16 +901,16 @@ def d24_asset_vat(data, year):
         ):
             impact += excess
             items.append(f"{ref}: VAT {fmt(vat)} on assets {fmt(cost)} (excess {fmt(excess)})")
-    if not items:
-        return []
-    return [
-        finding(
-            f"VAT deducted on fixed assets above {vat_rate:.2%} of their cost: " + top(items),
-            impact=impact,
-            base=impact / vat_rate,
-            account_code="4451",
+    if items:
+        findings.append(
+            finding(
+                f"VAT deducted on fixed assets above {vat_rate:.2%} of their cost: " + top(items),
+                impact=impact,
+                base=impact / vat_rate,
+                account_code="4451",
+            )
         )
-    ]
+    return findings
 
 
 @control(
@@ -899,21 +953,37 @@ def d25_reverse_charge(data, year):
 @control("D26", "D", "VAT credit brought forward matches the prior closing", "CGI art. 149", "high")
 def d26_credit_forward(data, year):
     """The VAT credit (4449; the catalogue's 4431 is the VAT collected) opened
-    in N equals the credit closed in N-1. Needs the TB of N-1; an opening
-    above the prior closing is an unjustified credit (impact)."""
-    previous = data.tb.get(year - 1)
-    if not previous:
-        return []
-    prior = closing(previous, VAT_CREDIT)
+    in N equals the credit closed in N-1 (needs the TB of N-1), and the credit
+    brought forward on the January return (when entered) does not exceed the
+    credit opened in the books. Any excess is an unjustified credit (impact)."""
     opening = sum(
         r["opening_debit"] - r["opening_credit"]
         for r in data.tb[year]
         if starts(r["account_code"], VAT_CREDIT)
     )
+    tol = data.rates["tolerance"]
+    findings = []
+    january = _returns_by_month(data, year).get(1, [])
+    declared = _sum(january, "vat_credit_forward")
+    if declared - opening > tol:
+        findings.append(
+            finding(
+                f"Credit brought forward on the 01/{year} VAT return {fmt(declared)}, VAT "
+                f"credit opened in the books (4449) {fmt(opening)}; excess "
+                f"{fmt(declared - opening)}.",
+                impact=declared - opening,
+                base=declared - opening,
+                account_code="4449",
+            )
+        )
+    previous = data.tb.get(year - 1)
+    if not previous:
+        return findings
+    prior = closing(previous, VAT_CREDIT)
     diff = opening - prior
-    if abs(diff) <= data.rates["tolerance"]:
-        return []
-    return [
+    if abs(diff) <= tol:
+        return findings
+    return findings + [
         finding(
             f"VAT credit (4449) opened in {year} {fmt(opening)}, closed in {year - 1} "
             f"{fmt(prior)}; difference {fmt(diff)}.",
@@ -936,7 +1006,7 @@ def d27_synthesis(data, year):
     collected = -movement(tb, COLLECTED)
     deducted = movement(tb, DEDUCTIBLE)
     months = _returns_by_month(data, year)
-    declared = sum(r["tax_due"] or 0.0 for rets in months.values() for r in rets)
+    declared = sum(_declared_net(rets) for rets in months.values())
     gap = collected - deducted - declared
     if gap <= data.rates["tolerance"]:
         return []

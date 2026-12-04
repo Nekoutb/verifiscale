@@ -4440,3 +4440,43 @@ msgstr "TVA déduite le"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__vat_exempt
 msgid "VAT Exempt"
 msgstr "Exonérée de TVA"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_deductible_assets
+msgid "Deductible VAT (Fixed Assets)"
+msgstr "TVA récupérable (immobilisations)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_deductible
+msgid "Deductible VAT (Goods and Services)"
+msgstr "TVA récupérable (biens et services)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_collected
+msgid "VAT Collected"
+msgstr "TVA collectée"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_credit_forward
+msgid "VAT Credit Brought Forward"
+msgstr "Crédit de TVA reporté"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tax_return_form
+msgid "VAT Split"
+msgstr "Détail de la TVA"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_credit_forward
+msgid "VAT credit carried over from the previous month."
+msgstr "Crédit de TVA reporté du mois précédent."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_deductible_assets
+msgid "VAT recoverable on fixed assets."
+msgstr "TVA récupérable sur immobilisations."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_deductible
+msgid "VAT recoverable on purchases and services."
+msgstr "TVA récupérable sur achats et services."

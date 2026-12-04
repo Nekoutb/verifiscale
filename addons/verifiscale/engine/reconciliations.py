@@ -3,12 +3,15 @@
 Pure Python. Each function returns ``(label_a, label_b, lines)`` where a line
 is ``{"key", "label", "value_a", "value_b"}``; the difference is a − b.
 ``data.returns`` holds the declared returns as dicts (tax_type, period
-(date, first of month), base, tax_due).
+(date, first of month), base, tax_due and, for VAT, the optional split
+vat_collected, vat_deductible, vat_deductible_assets, vat_credit_forward).
 """
 
 from collections import defaultdict
 
 from .core import fmt
+
+VAT_SPLIT = ("vat_collected", "vat_deductible", "vat_deductible_assets")
 
 KINDS = [
     ("tb_gl", "Trial balance vs ledger"),
@@ -154,30 +157,57 @@ def is_instalments(data, year):
 
 
 def vat(data, year):
-    """Declared VAT base and VAT against the ledger, month by month."""
+    """Declared VAT against the ledger, month by month: taxable sales, then the
+    VAT collected and deductible when the return was entered with its split,
+    else the net VAT (before the credit brought forward)."""
     gl = data.gl.get(year, [])
     sales = _monthly_gl(gl, ("70",))
     collected = _monthly_gl(gl, ("443",))
-    base = _monthly_returns(data, year, "tva", "base")
-    tax = _monthly_returns(data, year, "tva", "tax_due")
+    deducted = _monthly_gl(gl, ("445",), credit_positive=False)
+    returns = defaultdict(list)
+    for ret in data.returns:
+        if ret["tax_type"] == "tva" and ret["period"] and ret["period"].year == year:
+            returns[ret["period"].month].append(ret)
+
+    def total(rets, *fields):
+        return sum(r.get(f) or 0.0 for r in rets for f in fields)
+
     lines = []
     for m in MONTHS:
-        if base.get(m) or sales.get(m):
+        rets = returns.get(m, [])
+        label = f"{m:02d}/{year}"
+        if rets or sales.get(m):
             lines.append(
                 {
                     "key": f"{year}-{m:02d}-base",
-                    "label": f"{m:02d}/{year} taxable sales",
-                    "value_a": base.get(m, 0.0),
+                    "label": f"{label} taxable sales",
+                    "value_a": total(rets, "base"),
                     "value_b": sales.get(m, 0.0),
                 }
             )
-        if tax.get(m) or collected.get(m):
+        split = rets and all(any(r.get(f) for f in VAT_SPLIT) for r in rets)
+        if split:
+            lines += [
+                {
+                    "key": f"{year}-{m:02d}-collected",
+                    "label": f"{label} VAT collected",
+                    "value_a": total(rets, "vat_collected"),
+                    "value_b": collected.get(m, 0.0),
+                },
+                {
+                    "key": f"{year}-{m:02d}-deductible",
+                    "label": f"{label} VAT deductible",
+                    "value_a": total(rets, "vat_deductible", "vat_deductible_assets"),
+                    "value_b": deducted.get(m, 0.0),
+                },
+            ]
+        elif rets or collected.get(m) or deducted.get(m):
             lines.append(
                 {
                     "key": f"{year}-{m:02d}-vat",
-                    "label": f"{m:02d}/{year} VAT collected",
-                    "value_a": tax.get(m, 0.0),
-                    "value_b": collected.get(m, 0.0),
+                    "label": f"{label} net VAT",
+                    "value_a": total(rets, "tax_due", "vat_credit_forward"),
+                    "value_b": collected.get(m, 0.0) - deducted.get(m, 0.0),
                 }
             )
     return "Declared", "Ledger", lines
