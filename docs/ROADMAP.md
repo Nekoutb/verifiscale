@@ -431,10 +431,16 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ Supplier-invoice mentions split into catalogue controls F1, F2, F4, F5
 - ☑ BEAC reader: TIAO read from the BEAC home page, as the current app does
 
-### Still open
-- 25 of the 143 catalogue entries are automated (A1, A5, A9, A13, A13b, A13c, B4, B12, C1, C3, C4, C9, C19, D3, D11, F1, F2, F4, F5, G2, G8, H1–H4); nothing yet in E and I
-- F1 checks only the supplier NIU and F2 does not check address or RCCM (not captured on invoices)
-- Only TB, GL and fixed-asset register are read line by line; the other dataset kinds are stored as files
+### Catalogue coverage (2026-12-04, `verifiscale` 19.0.1.2.0)
+- ☑ Every catalogue entry marked automatable has an engine check (127 entries), except **H8** (penalty rate of 30/100/150 % depends on the auditor's good-faith assessment of the reassessed tax)
+- The 15 entries the catalogue marks manual stay manual: A6, A7, A10, A11, B1, B2, B5, B6, B7, B10, C8, D8, D13, E9, F15
+- ☑ Payroll registers are read line by line (`verifiscale.payroll.line`); supplier invoices capture every legal mention (CGI art. 150) and the context of CGI art. 143; returns cover CNPS, CFC, FNE, RAV, rent withholding, IRCM, patente, property tax, stamp duty, annual IS, and tax notices
+- Each check's limits (data not captured, approximations) are in its docstring
+
+### Still open (to confirm with the user)
+- Readings to confirm: VAT deduction deadline (F10: 31 Dec of invoice year + 2); late interest counts each started month (H7); IS instalments 2.2 % / 5.5 % of monthly turnover (C2, G11; the catalogue's "¼ of IS N-1" is outdated); RAV scale, CFC employer 1.5 %, patente of N on turnover of N-1
+- Accounts used where the catalogue's differ from SYSCOHADA Révisé: 4451 VAT on assets (catalogue 4456), 4449 VAT credit (4431), rents 6221/6222 (6232 is leasing), land 22 (21)
+- Not in the data: shareholders' holding % (C14, C18), expatriate status (C13), landlord status for the 5 %/10 % rent withholding (E16), patente activity class (I2), sector benchmarks (G3, G10: rate keys left empty), collected/deductible split on VAT returns (D22–D24 estimate it)
 ---
 
 ## 11. Testing strategy & open technical questions
@@ -482,6 +488,7 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-04 | **Phase 7 done:** findings PDF, donations CSV, invitation wizard (`auth_signup`) |
 | 2026-12-04 | **Phase 8 done:** Cases Dashboard, chief-only assignment, indexes, end-to-end flow test; `verifiscale` 19.0.1.0.0, 98 passing tests, French translations refreshed (625 of 626 strings) |
 | 2026-12-04 | **Provisional items aligned with the current app:** 143-entry catalogue, CGI depreciation table, 26 dataset kinds, Contradictory phase, taxpayer-reply date, BEAC reader; `verifiscale` 19.0.1.1.0, 102 passing tests |
+| 2026-12-04 | **All automatable catalogue controls implemented** (all but H8), payroll register import, invoice mentions and new tax types; `verifiscale` 19.0.1.2.0, 215 passing tests |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))

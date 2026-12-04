@@ -11,6 +11,7 @@ access_dataset_admin,verifiscale.dataset admin,model_verifiscale_dataset,group_v
 access_tb_line_auditor,verifiscale.tb.line auditor,model_verifiscale_tb_line,group_verifiscale_auditor,1,0,0,0
 access_gl_line_auditor,verifiscale.gl.line auditor,model_verifiscale_gl_line,group_verifiscale_auditor,1,0,0,0
 access_fa_line_auditor,verifiscale.fa.line auditor,model_verifiscale_fa_line,group_verifiscale_auditor,1,0,0,0
+access_payroll_line_auditor,verifiscale.payroll.line auditor,model_verifiscale_payroll_line,group_verifiscale_auditor,1,0,0,0
 access_import_wizard,verifiscale.import.wizard,model_verifiscale_import_wizard,group_verifiscale_auditor,1,1,1,1
 access_import_wizard_column,verifiscale.import.wizard.column,model_verifiscale_import_wizard_column,group_verifiscale_auditor,1,1,1,1
 access_gl_pull_wizard,verifiscale.gl.pull.wizard,model_verifiscale_gl_pull_wizard,group_verifiscale_auditor,1,1,1,1

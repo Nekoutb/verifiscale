@@ -36,6 +36,17 @@ TARGET_FIELDS = [
     ("depreciation_year", "Depreciation of the year"),
     ("accumulated_depreciation", "Accumulated depreciation"),
     ("net_value", "Net book value"),
+    ("employee_id", "Employee ID"),
+    ("employee_name", "Employee name"),
+    ("month", "Month"),
+    ("gross_salary", "Gross salary"),
+    ("benefits_in_kind", "Benefits in kind"),
+    ("taxable_salary", "Taxable salary"),
+    ("irpp_withheld", "IRPP withheld"),
+    ("cnps_employee", "CNPS employee"),
+    ("cnps_employer", "CNPS employer"),
+    ("cfc_employee", "CFC employee"),
+    ("rav", "Audiovisual levy (RAV)"),
 ]
 PREVIEW_ROWS = 10
 
@@ -212,7 +223,9 @@ class VerifiscaleImportWizard(models.TransientModel):
                 "row_count": totals["count"],
                 "total_debit": totals["debit"],
                 "total_credit": totals["credit"],
-                "difference": totals["debit"] - totals["credit"] if self.kind != "fa" else 0.0,
+                "difference": (
+                    totals["debit"] - totals["credit"] if self.kind in ("tb", "gl") else 0.0
+                ),
                 "balanced": totals["balanced"],
                 "preview": self._render_preview(records[:PREVIEW_ROWS], mapping),
                 "problems": "\n".join(problems) or False,

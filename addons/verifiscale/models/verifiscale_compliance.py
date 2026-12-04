@@ -6,6 +6,7 @@ from ..services import ai_reader, controls_runner
 
 TAX_TYPES = [
     ("tva", "VAT (TVA)"),
+    ("is", "Corporate income tax (IS, annual)"),
     ("is_instalment", "IS instalment"),
     ("irpp", "IRPP (payroll withholding)"),
     ("withholding", "Withholding on purchases (précompte)"),
@@ -385,6 +386,7 @@ class VerifiscaleSupplierInvoice(models.Model):
         "amount_vat",
         "amount_total",
         *INVOICE_CONTEXT_FIELDS,
+        "case_id.taxpayer_id.niu",
         "case_id.supplier_invoice_ids.invoice_number",
         "case_id.supplier_invoice_ids.supplier_niu",
     )
@@ -392,7 +394,10 @@ class VerifiscaleSupplierInvoice(models.Model):
         for inv in self:
             others = [o._engine_vals() for o in inv.case_id.supplier_invoice_ids]
             issues = invoice_checks.check_invoice(
-                inv._engine_vals(), rates.get_rates(inv.case_id.year_to or None), others
+                inv._engine_vals(),
+                rates.get_rates(inv.case_id.year_to or None),
+                others,
+                taxpayer={"niu": inv.case_id.taxpayer_id.niu or ""},
             )
             inv.check_state = "issues" if issues else "ok"
             inv.issues = "\n".join(issues) or False
@@ -454,6 +459,11 @@ class VerifiscaleSupplierInvoice(models.Model):
             {
                 "supplier_name": "text",
                 "supplier_niu": "text",
+                "supplier_address": "text",
+                "supplier_rccm": "text",
+                "customer_name": "text",
+                "customer_niu": "text",
+                "dgi_reference": "text",
                 "invoice_number": "text",
                 "invoice_date": "date",
                 "description": "text",

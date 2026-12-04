@@ -10,6 +10,7 @@ from . import (
     verifiscale_control_run,
     verifiscale_dataset,
     verifiscale_is_analysis,
+    verifiscale_payroll,
     verifiscale_registry,
     verifiscale_taxpayer,
 )

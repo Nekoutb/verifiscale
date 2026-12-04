@@ -10,9 +10,9 @@ from ..services import import_readers
 _logger = logging.getLogger(__name__)
 
 # The 26 file kinds of the current VerifiScale app (its DatasetKind). TB, GL and
-# the fixed-asset register go through the mapping pipeline and get line tables;
+# the fixed-asset and payroll registers go through the mapping pipeline and get line tables;
 # the others are stored as documents.
-LINE_KINDS = ("tb", "gl", "fa")
+LINE_KINDS = ("tb", "gl", "fa", "payroll")
 DATASET_KINDS = [
     ("tb", "Trial balance"),
     ("gl", "General ledger"),
@@ -58,6 +58,7 @@ LINE_MODELS = {
     "tb": "verifiscale.tb.line",
     "gl": "verifiscale.gl.line",
     "fa": "verifiscale.fa.line",
+    "payroll": "verifiscale.payroll.line",
 }
 
 # Files above this number of rows are imported in the background.
@@ -109,6 +110,7 @@ class VerifiscaleDataset(models.Model):
     tb_line_ids = fields.One2many("verifiscale.tb.line", "dataset_id")
     gl_line_ids = fields.One2many("verifiscale.gl.line", "dataset_id")
     fa_line_ids = fields.One2many("verifiscale.fa.line", "dataset_id")
+    payroll_line_ids = fields.One2many("verifiscale.payroll.line", "dataset_id")
 
     @api.depends("kind", "fiscal_year", "filename", "case_id.name")
     def _compute_name(self):

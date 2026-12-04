@@ -18,6 +18,11 @@ GOOD_INVOICE = {
     "amount_untaxed": 1_000_000,
     "amount_vat": 192_500,
     "amount_total": 1_192_500,
+    "supplier_address": "BP 123 Douala",
+    "supplier_rccm": "RC/DLA/2010/B/1234",
+    "customer_name": "SOCIETE ALPHA SARL",
+    "customer_niu": "M041200012345A",
+    "dgi_reference": "DGI-2024-000001",
 }
 
 

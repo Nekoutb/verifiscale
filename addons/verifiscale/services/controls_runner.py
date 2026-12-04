@@ -34,6 +34,19 @@ FA_FIELDS = [
     "accumulated_depreciation",
     "net_value",
 ]
+PAYROLL_FIELDS = [
+    "employee_id",
+    "employee_name",
+    "month",
+    "gross_salary",
+    "benefits_in_kind",
+    "taxable_salary",
+    "irpp_withheld",
+    "cnps_employee",
+    "cnps_employer",
+    "cfc_employee",
+    "rav",
+]
 LPF_FIELDS = [
     "date_notice",
     "date_fieldwork_start",
@@ -57,6 +70,7 @@ def _lines(env, model, case, year, fields):
                     "verifiscale.tb.line": "tb",
                     "verifiscale.gl.line": "gl",
                     "verifiscale.fa.line": "fa",
+                    "verifiscale.payroll.line": "payroll",
                 }[model],
             ),
         ]
@@ -67,7 +81,7 @@ def _lines(env, model, case, year, fields):
     for row in rows:
         row.pop("id", None)
         for key, value in row.items():
-            if value is False and key not in ("date", "acquisition_date"):
+            if value is False and key not in ("date", "acquisition_date", "month"):
                 row[key] = (
                     ""
                     if key
@@ -80,6 +94,8 @@ def _lines(env, model, case, year, fields):
                         "entry_ref",
                         "asset_code",
                         "name",
+                        "employee_id",
+                        "employee_name",
                     )
                     else 0.0
                 )
@@ -100,6 +116,7 @@ def build_case_data(case, add_backs=None):
         data.tb[year] = _lines(env, "verifiscale.tb.line", case, year, TB_FIELDS)
         data.gl[year] = _lines(env, "verifiscale.gl.line", case, year, GL_FIELDS)
         data.fa[year] = _lines(env, "verifiscale.fa.line", case, year, FA_FIELDS)
+        data.payroll[year] = _lines(env, "verifiscale.payroll.line", case, year, PAYROLL_FIELDS)
     data.add_backs = add_backs if add_backs is not None else case._is_add_backs_by_year()
     for inv in case.supplier_invoice_ids:
         year = inv.invoice_date.year if inv.invoice_date else case.year_to

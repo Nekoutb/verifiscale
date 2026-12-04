@@ -52,6 +52,22 @@ FIELDS = {
         ("accumulated_depreciation", False, "num"),
         ("net_value", False, "num"),
     ],
+    # Payroll register (livre de paie): one row per employee and month. Gross
+    # salary is the cash gross; taxable salary is the IRPP taxable gross
+    # (benefits in kind included); IRPP withheld includes the 10 % CAC.
+    "payroll": [
+        ("employee_id", False, "str"),
+        ("employee_name", False, "str"),
+        ("month", True, "month"),
+        ("gross_salary", True, "num"),
+        ("benefits_in_kind", False, "num"),
+        ("taxable_salary", False, "num"),
+        ("irpp_withheld", False, "num"),
+        ("cnps_employee", False, "num"),
+        ("cnps_employer", False, "num"),
+        ("cfc_employee", False, "num"),
+        ("rav", False, "num"),
+    ],
 }
 
 # Header synonyms (normalised: lower case, no accents, single spaces).
@@ -186,6 +202,65 @@ SYNONYMS = {
         "amort cumules",
     ],
     "net_value": ["valeur nette", "vnc", "valeur nette comptable", "net value", "net"],
+    "employee_id": [
+        "matricule",
+        "n matricule",
+        "no matricule",
+        "employee id",
+        "id salarie",
+        "code salarie",
+        "code employe",
+    ],
+    "employee_name": [
+        "nom",
+        "nom et prenom",
+        "nom et prenoms",
+        "nom prenom",
+        "nom prenoms",
+        "salarie",
+        "employe",
+        "employee",
+        "employee name",
+        "agent",
+    ],
+    "month": ["mois", "periode", "mois de paie", "periode de paie", "month", "period", "date paie"],
+    "gross_salary": [
+        "salaire brut",
+        "brut",
+        "brut mensuel",
+        "salaire brut mensuel",
+        "gross salary",
+        "gross",
+        "total brut",
+    ],
+    "benefits_in_kind": ["avantages en nature", "avantage en nature", "aen", "benefits in kind"],
+    "taxable_salary": [
+        "salaire taxable",
+        "salaire brut taxable",
+        "brut taxable",
+        "salaire imposable",
+        "brut imposable",
+        "base irpp",
+        "taxable salary",
+    ],
+    "irpp_withheld": ["irpp", "irpp retenu", "irpp cac", "impot sur salaire", "irpp withheld"],
+    "cnps_employee": [
+        "cnps salarie",
+        "cnps salariale",
+        "cotisation salariale",
+        "cotisation cnps salarie",
+        "pvid salarie",
+        "cnps employee",
+    ],
+    "cnps_employer": [
+        "cnps patronale",
+        "cnps employeur",
+        "cotisation patronale",
+        "charges patronales cnps",
+        "cnps employer",
+    ],
+    "cfc_employee": ["cfc", "cfc salarie", "credit foncier", "credit foncier salarie"],
+    "rav": ["rav", "redevance audiovisuelle", "crtv"],
 }
 
 
@@ -258,6 +333,26 @@ def parse_date(value):
         except ValueError:
             continue
     raise ValueError(value)
+
+
+_MONTH_FORMATS = ("%m/%Y", "%Y-%m", "%m-%Y", "%m.%Y", "%Y/%m")
+
+
+def parse_month(value):
+    """First day of the month of a date, or of "01/2024" / "2024-01"."""
+    try:
+        date = parse_date(value)
+    except ValueError:
+        text = str(value).strip()
+        for fmt in _MONTH_FORMATS:
+            try:
+                date = datetime.datetime.strptime(text, fmt).date()
+                break
+            except ValueError:
+                continue
+        else:
+            raise
+    return date.replace(day=1) if date else None
 
 
 def clean_code(value):
@@ -364,6 +459,8 @@ def missing_required(mapping, kind):
         missing.append("closing_debit")
     if kind == "gl" and not mapped & {"debit", "credit", "amount"}:
         missing.append("debit")
+    if kind == "payroll" and not mapped & {"employee_id", "employee_name"}:
+        missing.append("employee_name")
     return missing
 
 
@@ -387,6 +484,8 @@ def convert_rows(rows, mapping, kind, max_errors=50):
                     rec[key] = parse_number(value) or 0.0
                 elif kind_of == "date":
                     rec[key] = parse_date(value)
+                elif kind_of == "month":
+                    rec[key] = parse_month(value)
                 elif key == "account_code":
                     rec[key] = clean_code(value)
                 else:
@@ -401,6 +500,14 @@ def convert_rows(rows, mapping, kind, max_errors=50):
             continue  # "Total classe 1" and similar rows
         if kind == "fa" and not rec.get("name"):
             continue
+        if kind == "payroll":
+            who = rec.get("employee_name") or rec.get("employee_id") or ""
+            if not who or normalise(who).startswith("total"):
+                continue  # blank and total rows
+            if rec.get("month") is None:
+                if len(errors) < max_errors:
+                    errors.append((number, "missing month"))
+                continue
         _split_signed(rec, kind)
         if kind == "gl" and rec.get("date") is None:
             if len(errors) < max_errors:
@@ -448,6 +555,10 @@ def compute_totals(records, kind, tolerance=1.0):
     elif kind == "gl":
         debit = sum(r["debit"] for r in records)
         credit = sum(r["credit"] for r in records)
+    elif kind == "payroll":
+        debit = sum(r["gross_salary"] for r in records)
+        credit = sum(r.get("irpp_withheld") or 0.0 for r in records)
+        return {"count": len(records), "debit": debit, "credit": credit, "balanced": True}
     else:
         debit = sum(r["gross_value"] for r in records)
         credit = sum(r["accumulated_depreciation"] for r in records)

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Payroll register lines (read-only, bulk-inserted) -->
+    <record id="view_verifiscale_payroll_line_list" model="ir.ui.view">
+        <field name="name">verifiscale.payroll.line.list</field>
+        <field name="model">verifiscale.payroll.line</field>
+        <field name="arch" type="xml">
+            <list string="Payroll Register" create="false" edit="false" delete="false">
+                <field name="month"/>
+                <field name="employee_id" optional="show"/>
+                <field name="employee_name"/>
+                <field name="gross_salary" sum="Total"/>
+                <field name="benefits_in_kind" sum="Total" optional="show"/>
+                <field name="taxable_salary" sum="Total" optional="hide"/>
+                <field name="irpp_withheld" sum="Total"/>
+                <field name="cnps_employee" sum="Total" optional="show"/>
+                <field name="cnps_employer" sum="Total" optional="show"/>
+                <field name="cfc_employee" sum="Total" optional="show"/>
+                <field name="rav" sum="Total" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_payroll_line_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.payroll.line.pivot</field>
+        <field name="model">verifiscale.payroll.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Payroll Register">
+                <field name="month" interval="month" type="row"/>
+                <field name="gross_salary" type="measure"/>
+                <field name="irpp_withheld" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_verifiscale_payroll_line_search" model="ir.ui.view">
+        <field name="name">verifiscale.payroll.line.search</field>
+        <field name="model">verifiscale.payroll.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_name"/>
+                <field name="employee_id"/>
+                <group>
+                    <filter name="group_employee" string="Employee" context="{'group_by': 'employee_name'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'month:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- A payroll register has no debit/credit balance: show its totals instead. -->
+    <record id="view_verifiscale_dataset_form_payroll" model="ir.ui.view">
+        <field name="name">verifiscale.dataset.form.payroll</field>
+        <field name="model">verifiscale.dataset</field>
+        <field name="inherit_id" ref="view_verifiscale_dataset_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('alert-warning')]" position="attributes">
+                <attribute name="invisible">balanced or not has_lines or kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='total_debit'])[1]" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='total_credit'])[1]" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='difference']" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='balanced']" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='total_credit'])[2]" position="after">
+                <field name="total_debit" string="Gross Salaries" invisible="kind != 'payroll'"/>
+                <field name="total_credit" string="IRPP Withheld" invisible="kind != 'payroll'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_import_wizard_form_payroll" model="ir.ui.view">
+        <field name="name">verifiscale.import.wizard.form.payroll</field>
+        <field name="model">verifiscale.import.wizard</field>
+        <field name="inherit_id" ref="view_verifiscale_import_wizard_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//group[field[@name='row_count']]/field[@name='total_debit'])[1]" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='row_count']]/field[@name='total_credit']" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='row_count']]/field[@name='difference']" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='row_count']]/field[@name='balanced']" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="//group[field[@name='row_count']]/field[@name='balance_ack']" position="attributes">
+                <attribute name="invisible">balanced or kind in ('fa', 'payroll')</attribute>
+            </xpath>
+            <xpath expr="(//group[field[@name='row_count']]/field[@name='total_debit'])[2]" position="after">
+                <field name="total_debit" string="Gross Salaries" invisible="kind != 'payroll'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

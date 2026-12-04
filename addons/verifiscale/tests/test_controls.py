@@ -64,10 +64,14 @@ class TestControlRun(VeriFiscaleCase):
         self.assertEqual(by_code["A6"].data_needed, "JOURNAL, TRIAL_BALANCE")
         self.assertFalse(by_code["A7"].automated)
         e1 = by_code["E1"]
-        self.assertFalse(e1.implemented)
+        self.assertFalse(by_code["A7"].implemented, "manual entries have no engine check")
         self.assertEqual((e1.severity, e1.legal_ref), ("high", "CGI art. 29, 34, 69, 71"))
         self.assertEqual(by_code["C1"].name, "Income tax booked covers the tax due")
         implemented = {c.code for c in catalogue if c.implemented}
+        # Every automatable entry has an engine check, except H8 (penalty rate
+        # depends on the auditor's good-faith assessment of the reassessment).
+        automated = {c.code for c in catalogue if c.automated}
+        self.assertEqual(automated - implemented, {"H8"})
         engine = {core.base_code(code) for code in core.REGISTRY}
         self.assertEqual(implemented, engine & set(by_code))
         self.assertEqual(

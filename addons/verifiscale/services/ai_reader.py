@@ -49,9 +49,27 @@ RETURN_SCHEMA = _obj(
     {
         "tax_type": {
             "type": "string",
-            "enum": ["tva", "is_instalment", "irpp", "withholding", "tsr", "excise", "other"],
+            "enum": [
+                "tva",
+                "is",
+                "is_instalment",
+                "irpp",
+                "withholding",
+                "tsr",
+                "excise",
+                "cnps",
+                "cfc",
+                "fne",
+                "rav",
+                "rent_withholding",
+                "ircm",
+                "patente",
+                "foncier",
+                "stamp",
+                "other",
+            ],
         },
-        "document_kind": {"type": "string", "enum": ["monthly", "dmm", "annual"]},
+        "document_kind": {"type": "string", "enum": ["monthly", "dmm", "annual", "notice"]},
         "period": STR,
         "base": NUM,
         "tax_due": NUM,
@@ -64,6 +82,11 @@ INVOICE_SCHEMA = _obj(
     {
         "supplier_name": STR,
         "supplier_niu": STR,
+        "supplier_address": STR,
+        "supplier_rccm": STR,
+        "customer_name": STR,
+        "customer_niu": STR,
+        "dgi_reference": STR,
         "invoice_number": STR,
         "invoice_date": STR,
         "description": STR,
@@ -186,7 +209,10 @@ def read_invoice(env, content, filename):
     block = _document_block(content, filename)
     prompt = (
         "Extract the supplier invoice. supplier_niu is the supplier's Numéro "
-        "d'Identifiant Unique (one letter, 12 digits, one letter), copied as printed."
+        "d'Identifiant Unique (one letter, 12 digits, one letter), copied as printed; "
+        "customer_niu is the "
+        "buyer's NIU; dgi_reference is the reference of the DGI electronic invoicing "
+        "system printed on the invoice. Use an empty string for anything not printed."
     )
     return _run(env, [block, {"type": "text", "text": prompt}], INVOICE_SCHEMA)
 
