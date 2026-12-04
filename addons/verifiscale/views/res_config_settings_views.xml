@@ -21,6 +21,24 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="AI Reading (optional)" name="verifiscale_ai"
+                           groups="base.group_system">
+                        <setting id="verifiscale_ai_enabled"
+                                 help="Pre-fill returns, supplier invoices and import column mappings by sending the document to the Claude API. Off: everything is entered by hand. Every reading is written to the audit log.">
+                            <field name="verifiscale_ai_enabled"/>
+                            <div class="mt-2" invisible="not verifiscale_ai_enabled">
+                                <div class="row">
+                                    <label for="verifiscale_ai_api_key" class="col-lg-4 o_light_label"/>
+                                    <field name="verifiscale_ai_api_key" password="True"
+                                           class="col-lg-8"/>
+                                </div>
+                                <div class="row">
+                                    <label for="verifiscale_ai_model" class="col-lg-4 o_light_label"/>
+                                    <field name="verifiscale_ai_model" class="col-lg-8"/>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

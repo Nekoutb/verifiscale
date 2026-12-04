@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 
-from ..services import gl_reader
+from ..services import ai_reader, gl_reader
 
 
 class ResConfigSettings(models.TransientModel):
@@ -11,6 +11,13 @@ class ResConfigSettings(models.TransientModel):
     )
     verifiscale_accounting_installed = fields.Boolean(
         compute="_compute_verifiscale_accounting_installed"
+    )
+    verifiscale_ai_enabled = fields.Boolean("AI Reading", config_parameter="verifiscale.ai_enabled")
+    verifiscale_ai_api_key = fields.Char(
+        "AI API Key", config_parameter="verifiscale.ai_api_key", groups="base.group_system"
+    )
+    verifiscale_ai_model = fields.Char(
+        "AI Model", config_parameter="verifiscale.ai_model", default=ai_reader.DEFAULT_MODEL
     )
 
     @api.depends("company_id")

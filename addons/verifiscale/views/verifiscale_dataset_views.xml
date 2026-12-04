@@ -293,6 +293,9 @@
                             invisible="step != 'upload' or needs_mapping"/>
                     <button name="action_check" type="object" string="Check Again"
                             invisible="step != 'mapping'"/>
+                    <field name="ai_available" invisible="1"/>
+                    <button name="action_suggest_ai" type="object" string="Suggest with AI" icon="fa-magic"
+                            invisible="step != 'mapping' or not ai_available"/>
                     <button name="action_confirm" type="object" string="Confirm Import" class="btn-primary"
                             invisible="step != 'mapping'"/>
                     <button name="action_back" type="object" string="Back" invisible="step != 'mapping'"/>

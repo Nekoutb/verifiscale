@@ -1,4 +1,5 @@
 from . import (
+    test_ai,
     test_audit_case,
     test_audit_log,
     test_compliance,

@@ -1,2 +1,4 @@
-# Extra Python packages for the verifiscale module (none yet).
+# Extra Python packages for the verifiscale module.
 # openpyxl, requests and Pillow already ship with the odoo:19.0 image.
+# anthropic: optional AI reading (services/ai_reader.py, imported lazily).
+anthropic>=1.0,<2

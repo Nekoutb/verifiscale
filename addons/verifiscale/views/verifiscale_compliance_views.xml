@@ -25,6 +25,12 @@
         <field name="model">verifiscale.tax.return</field>
         <field name="arch" type="xml">
             <form string="Return">
+                <header>
+                    <field name="ai_available" invisible="1"/>
+                    <button name="action_read_ai" type="object" string="Read with AI" icon="fa-magic"
+                            invisible="not ai_available or not file"
+                            help="Pre-fill the fields from the attached document. Check them before relying on them."/>
+                </header>
                 <sheet>
                     <div class="oe_title"><h1><field name="name"/></h1></div>
                     <group>
@@ -213,6 +219,12 @@
         <field name="model">verifiscale.supplier.invoice</field>
         <field name="arch" type="xml">
             <form string="Supplier Invoice">
+                <header>
+                    <field name="ai_available" invisible="1"/>
+                    <button name="action_read_ai" type="object" string="Read with AI" icon="fa-magic"
+                            invisible="not ai_available or not file"
+                            help="Pre-fill the fields from the attached document. Check them before relying on them."/>
+                </header>
                 <sheet>
                     <div class="oe_title"><h1><field name="display_name"/></h1></div>
                     <div class="alert alert-danger" role="alert" invisible="check_state != 'issues'">

@@ -7,7 +7,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from ..models.verifiscale_dataset import DATASET_KINDS, LINE_KINDS, SYNC_ROW_LIMIT, _format_errors
-from ..services import import_readers
+from ..services import ai_reader, import_readers
 
 TARGET_FIELDS = [
     ("account_code", "Account code"),
@@ -41,6 +41,7 @@ PREVIEW_ROWS = 10
 
 
 class VerifiscaleImportWizard(models.TransientModel):
+    _inherit = ["verifiscale.ai.mixin"]
     _name = "verifiscale.import.wizard"
     _description = "Import an Accounting File"
 
@@ -140,6 +141,30 @@ class VerifiscaleImportWizard(models.TransientModel):
                 )
             )
         self.write({"column_ids": columns, "step": "mapping"})
+        self._check_mapping(rows)
+        return self._reopen()
+
+    def action_suggest_ai(self):
+        """Ask the AI for a column mapping (optional); the auditor reviews it."""
+        self.ensure_one()
+        self._check_case_access()
+        headers, rows = self._read()
+        samples = [
+            " | ".join(str(r[i]) for r in rows[:3] if i < len(r) and r[i] not in (None, ""))
+            for i in range(len(headers))
+        ]
+        keys = {key for key, _req, _type in import_readers.FIELDS[self.kind]}
+        targets = {k: v for k, v in TARGET_FIELDS if k in keys}
+        mapping = self._ai_call(
+            ai_reader.suggest_mapping,
+            headers,
+            samples,
+            targets,
+            description=f"Column mapping suggested: {self.filename}",
+            log_records=self.case_id,
+        )
+        for column in self.column_ids:
+            column.field = mapping.get(column.column_index, False)
         self._check_mapping(rows)
         return self._reopen()
 

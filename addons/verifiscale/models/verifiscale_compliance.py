@@ -2,7 +2,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from ..engine import invoice_checks, rates, reconciliations
-from ..services import controls_runner
+from ..services import ai_reader, controls_runner
 
 TAX_TYPES = [
     ("tva", "VAT (TVA)"),
@@ -18,6 +18,7 @@ TAX_TYPES = [
 class VerifiscaleTaxReturn(models.Model):
     """A return filed by the taxpayer (monthly return, DMM or annual return)."""
 
+    _inherit = ["verifiscale.ai.mixin"]
     _name = "verifiscale.tax.return"
     _description = "Tax Return"
     _order = "period desc, tax_type"
@@ -97,6 +98,31 @@ class VerifiscaleTaxReturn(models.Model):
             if vals.get("period"):
                 vals["period"] = fields.Date.to_date(vals["period"]).replace(day=1)
         return super().create(vals_list)
+
+    def action_read_ai(self):
+        """Pre-fill the return from the attached PDF (optional AI)."""
+        self.ensure_one()
+        self.check_access("write")
+        content, filename = self._ai_file()
+        answer = self._ai_call(
+            ai_reader.read_return, content, filename, description=f"Return read: {filename}"
+        )
+        vals = self._ai_values(
+            answer,
+            {
+                "tax_type": "selection",
+                "document_kind": "selection",
+                "period": "date",
+                "base": "number",
+                "tax_due": "number",
+                "date_filed": "date",
+                "reference": "text",
+            },
+        )
+        if vals.get("period"):
+            vals["period"] = fields.Date.to_date(vals["period"]).replace(day=1)
+        self.write({**vals, "source": "ai"})
+        return True
 
 
 class VerifiscalePaymentProof(models.Model):
@@ -240,6 +266,7 @@ class VerifiscaleReconciliationLine(models.Model):
 
 
 class VerifiscaleSupplierInvoice(models.Model):
+    _inherit = ["verifiscale.ai.mixin"]
     _name = "verifiscale.supplier.invoice"
     _description = "Supplier Invoice"
     _order = "invoice_date desc, id desc"
@@ -321,3 +348,27 @@ class VerifiscaleSupplierInvoice(models.Model):
         if any(inv.case_id.state == "closed" for inv in self):
             raise UserError(self.env._("The case is closed."))
         return super().unlink()
+
+    def action_read_ai(self):
+        """Pre-fill the invoice from the attached PDF or image (optional AI)."""
+        self.ensure_one()
+        self.check_access("write")
+        content, filename = self._ai_file()
+        answer = self._ai_call(
+            ai_reader.read_invoice, content, filename, description=f"Invoice read: {filename}"
+        )
+        vals = self._ai_values(
+            answer,
+            {
+                "supplier_name": "text",
+                "supplier_niu": "text",
+                "invoice_number": "text",
+                "invoice_date": "date",
+                "description": "text",
+                "amount_untaxed": "number",
+                "amount_vat": "number",
+                "amount_total": "number",
+            },
+        )
+        self.write({**vals, "source": "ai"})
+        return True

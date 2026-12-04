@@ -3,7 +3,10 @@ FROM odoo:19.0
 
 USER root
 COPY docker/requirements.txt /tmp/verifiscale-requirements.txt
-RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/verifiscale-requirements.txt \
+# Debian-installed dependencies (idna, typing_extensions...) cannot be upgraded
+# in place by pip: install the newer copies alongside, under /usr/local.
+RUN pip3 install --no-cache-dir --break-system-packages --ignore-installed \
+        -r /tmp/verifiscale-requirements.txt \
     && rm /tmp/verifiscale-requirements.txt
 
 # Third-party UI add-on (not part of VeriFiscale): OCA web_responsive gives
