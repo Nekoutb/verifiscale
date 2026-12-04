@@ -1,1 +1,1 @@
-from . import import_readers
+from . import gl_reader, import_readers

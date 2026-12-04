@@ -49,6 +49,11 @@
     <menuitem id="menu_verifiscale_dataset" name="Datasets"
               parent="menu_verifiscale_audit" sequence="20"
               action="action_verifiscale_dataset"/>
+    <!-- Hidden until Accounting is installed and allowed (see _sync_menu). -->
+    <menuitem id="menu_verifiscale_gl_pull" name="Read Odoo Ledger"
+              parent="menu_verifiscale_audit" sequence="30" active="False"
+              action="action_verifiscale_gl_pull_wizard"/>
+    <function model="verifiscale.gl.pull.wizard" name="_sync_menu"/>
 
     <!-- Configuration -->
     <menuitem id="menu_verifiscale_brigade" name="Brigades"

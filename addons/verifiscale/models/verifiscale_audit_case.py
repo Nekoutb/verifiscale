@@ -1,6 +1,8 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
+from ..services import gl_reader
+
 CASE_TYPES = [
     ("vgc", "VGC - General accounting audit"),
     ("vp", "VP - Targeted audit"),
@@ -108,8 +110,14 @@ class VerifiscaleAuditCase(models.Model):
     notes = fields.Html()
     dataset_ids = fields.One2many("verifiscale.dataset", "case_id", string="Datasets")
     dataset_count = fields.Integer(compute="_compute_dataset_count")
+    gl_available = fields.Boolean(compute="_compute_gl_available")
 
     # ------------------------------------------------------------------ computes
+    @api.depends("company_id")
+    def _compute_gl_available(self):
+        for case in self:
+            case.gl_available = gl_reader.gl_allowed(self.env, case.company_id)
+
     @api.depends("dataset_ids.state")
     def _compute_dataset_count(self):
         for case in self:
@@ -245,6 +253,14 @@ class VerifiscaleAuditCase(models.Model):
         self.ensure_one()
         action = self.env["ir.actions.act_window"]._for_xml_id(
             "verifiscale.action_verifiscale_import_wizard"
+        )
+        action["context"] = {"default_case_id": self.id, "default_fiscal_year": self.year_to}
+        return action
+
+    def action_pull_gl(self):
+        self.ensure_one()
+        action = self.env["ir.actions.act_window"]._for_xml_id(
+            "verifiscale.action_verifiscale_gl_pull_wizard"
         )
         action["context"] = {"default_case_id": self.id, "default_fiscal_year": self.year_to}
         return action

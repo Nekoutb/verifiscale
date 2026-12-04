@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_verifiscale_gl_pull_wizard_form" model="ir.ui.view">
+        <field name="name">verifiscale.gl.pull.wizard.form</field>
+        <field name="model">verifiscale.gl.pull.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Read the Odoo General Ledger">
+                <field name="available" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="available">
+                    Reading the Odoo General Ledger is not available: Accounting must be installed
+                    and the option enabled in VeriFiscale settings for this company.
+                </div>
+                <div class="alert alert-info" role="status" invisible="not available">
+                    Posted journal items are copied into the case as a snapshot. The ledger itself
+                    is never modified, and the read is recorded in the audit log.
+                </div>
+                <group>
+                    <group>
+                        <field name="case_id" readonly="context.get('default_case_id')"
+                               options="{'no_create': True}"/>
+                        <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                        <field name="journal_codes" placeholder="e.g. VTE, ACH, BNK1"/>
+                    </group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="build_tb"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_pull" type="object" string="Read Ledger" class="btn-primary"
+                            invisible="not available"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_gl_pull_wizard" model="ir.actions.act_window">
+        <field name="name">Read Odoo Ledger</field>
+        <field name="res_model">verifiscale.gl.pull.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

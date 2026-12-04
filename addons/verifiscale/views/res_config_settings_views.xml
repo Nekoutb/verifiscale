@@ -9,9 +9,16 @@
             <xpath expr="//form" position="inside">
                 <app data-string="VeriFiscale" string="VeriFiscale" name="verifiscale"
                      groups="verifiscale.group_verifiscale_admin">
-                    <block title="General" name="verifiscale_general">
-                        <setting id="verifiscale_about" string="VeriFiscale"
-                                 help="Fiscal audit for Cameroon (CGI 2025, SYSCOHADA Révisé, LPF). AI-assisted reading and General Ledger access settings will appear here.">
+                    <block title="Data Sources" name="verifiscale_sources">
+                        <setting id="verifiscale_gl_access"
+                                 help="Let VeriFiscale read this company's posted journal items into a case (read-only, logged). Accounting must be installed on this database."
+                                 company_dependent="1">
+                            <field name="verifiscale_accounting_installed" invisible="1"/>
+                            <field name="verifiscale_gl_access"
+                                   readonly="not verifiscale_accounting_installed"/>
+                            <div class="text-muted" invisible="verifiscale_accounting_installed">
+                                Accounting is not installed on this database.
+                            </div>
                         </setting>
                     </block>
                 </app>

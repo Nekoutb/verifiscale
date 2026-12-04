@@ -40,3 +40,8 @@ jobs:
           docker compose run --rm odoo odoo -d ci_test -u "$MODULES" \
             --stop-after-init 2>&1 | tee upgrade.log
           ! grep -E " (ERROR|CRITICAL) " upgrade.log
+      - name: Ledger reader with Accounting installed
+        run: |
+          docker compose run --rm odoo odoo -d ci_account -i "$MODULES,account" \
+            --test-enable --test-tags "/$MODULES:TestGlPull" --stop-after-init 2>&1 | tee account.log
+          ! grep -E " (ERROR|CRITICAL) " account.log
