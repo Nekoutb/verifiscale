@@ -1,6 +1,6 @@
 {
     "name": "VeriFiscale",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "summary": "Fiscal audit for Cameroon: taxpayers, audit cases, "
     "accounting imports, legal controls (CGI, SYSCOHADA, LPF)",
     "description": """

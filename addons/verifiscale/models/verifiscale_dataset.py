@@ -9,38 +9,51 @@ from ..services import import_readers
 
 _logger = logging.getLogger(__name__)
 
-# The 26 file kinds. TB, GL and FA go through the mapping pipeline and get
-# line tables; the others are stored as documents. Provisional list, to align
-# with the current VerifiScale app's choice values.
+# The 26 file kinds of the current VerifiScale app (its DatasetKind). TB, GL and
+# the fixed-asset register go through the mapping pipeline and get line tables;
+# the others are stored as documents.
 LINE_KINDS = ("tb", "gl", "fa")
 DATASET_KINDS = [
     ("tb", "Trial balance"),
     ("gl", "General ledger"),
     ("fa", "Fixed-asset register"),
-    ("dsf", "DSF (annual statistical and tax return)"),
-    ("fs", "Financial statements"),
-    ("statutes", "Articles of association"),
-    ("rccm", "RCCM extract"),
-    ("niu", "NIU certificate"),
-    ("bank", "Bank statements"),
+    ("fec", "FEC (accounting entries file)"),
+    ("journal", "Accounting journals"),
+    ("sub_ledger_ap", "Supplier sub-ledger"),
+    ("sub_ledger_ar", "Customer sub-ledger"),
+    ("ap_aging", "Aged payables"),
+    ("ar_aging", "Aged receivables"),
+    ("bank_statement", "Bank statement"),
+    ("inventory_listing", "Physical inventory listing"),
+    ("financial_statements", "Financial statements"),
+    ("annual_return", "DSF (annual statistical and tax return)"),
+    ("monthly_return", "Monthly return"),
+    ("payment_proof", "Payment proof"),
+    ("invoice", "Supplier invoice"),
+    ("contract", "Contract"),
+    ("payroll", "Payroll"),
     ("dipe", "DIPE (payroll return)"),
-    ("cnps", "CNPS returns"),
-    ("sales", "Sales journal"),
-    ("purchases", "Purchases journal"),
-    ("inventory", "Inventory count"),
-    ("contracts", "Contracts"),
-    ("agm", "General meeting minutes"),
-    ("leases", "Lease agreements"),
-    ("loans", "Loan agreements"),
-    ("insurance", "Insurance policies"),
-    ("donations", "Donation receipts"),
-    ("tax_notices", "Tax notices"),
-    ("prior_audit", "Prior audit reports"),
-    ("customs", "Customs documents"),
-    ("related", "Related-party documents"),
-    ("transfer_pricing", "Transfer pricing documentation"),
-    ("other", "Other"),
+    ("patente_avis", "Business licence (patente) notice"),
+    ("foncier_avis", "Property tax notice"),
+    ("avis_verification", "Audit notice (LPF)"),
+    ("debut_intervention_pv", "Fieldwork start report"),
+    ("fin_intervention_pv", "Fieldwork end report"),
+    ("notification_redressement", "Reassessment notice"),
+    ("reponse_contribuable", "Taxpayer reply"),
 ]
+# Kinds of the provisional list used before 19.0.1.1.0 (see migrations/).
+# Supporting documents without an equivalent become contracts.
+LEGACY_KINDS = {
+    "dsf": "annual_return",
+    "fs": "financial_statements",
+    "bank": "bank_statement",
+    "cnps": "monthly_return",
+    "sales": "journal",
+    "purchases": "journal",
+    "inventory": "inventory_listing",
+    "donations": "invoice",
+    "tax_notices": "patente_avis",
+}
 LINE_MODELS = {
     "tb": "verifiscale.tb.line",
     "gl": "verifiscale.gl.line",

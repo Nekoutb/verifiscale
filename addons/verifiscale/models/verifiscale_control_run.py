@@ -1,6 +1,7 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from ..engine import core
 from ..services import controls_runner
 from .verifiscale_control import CATEGORY_SELECTION, SEVERITY_ORDER, SEVERITY_SELECTION
 
@@ -65,7 +66,8 @@ class VerifiscaleControlRun(models.Model):
         )
         vals = []
         for res in results:
-            ctl = controls.get(res["code"])
+            engine = core.REGISTRY[res["code"]]
+            ctl = controls.get(core.base_code(res["code"]))
             vals.append(
                 {
                     "run_id": run.id,
@@ -73,8 +75,8 @@ class VerifiscaleControlRun(models.Model):
                     "control_id": ctl.id if ctl else False,
                     "code": res["code"],
                     "category": res["code"][0],
-                    "name": ctl.name if ctl else res["code"],
-                    "legal_ref": ctl.legal_ref if ctl else False,
+                    "name": engine.title,
+                    "legal_ref": engine.legal_ref,
                     "severity": res["severity"],
                     "evidence": res["evidence"],
                     "impact": res["impact"],

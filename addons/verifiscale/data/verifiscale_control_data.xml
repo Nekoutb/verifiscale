@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Implemented controls come from the engine registry (engine/controls).
-         Re-run on every upgrade so titles, references and severities stay in
-         step with the code. -->
+    <!-- The 143 catalogue entries come from data/controls_catalog.json (copied
+         from the VerifiScale app) and are flagged Implemented from the engine
+         registry (engine/controls). Re-run on every upgrade so titles,
+         references and severities stay in step. -->
     <function model="verifiscale.control" name="_sync_catalogue"/>
 </odoo>

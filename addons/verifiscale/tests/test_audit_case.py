@@ -71,6 +71,7 @@ class TestAuditCase(VeriFiscaleCase):
         self.assertEqual(case.state, "fieldwork")
         with self.assertRaises(AccessError):
             case.with_user(self.auditor_a).action_to_report()
+        case.with_user(self.chief_a).action_to_contradictory()
         case.with_user(self.chief_a).action_to_report()
         case.with_user(self.chief_a).action_notify()
         case.with_user(self.chief_a).action_close()

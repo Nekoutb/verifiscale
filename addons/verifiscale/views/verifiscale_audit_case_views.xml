@@ -17,7 +17,7 @@
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="state" widget="badge"
                        decoration-info="state == 'planning'"
-                       decoration-warning="state in ('fieldwork', 'report')"
+                       decoration-warning="state in ('fieldwork', 'contradictory', 'report')"
                        decoration-primary="state == 'notified'"
                        decoration-success="state == 'closed'"/>
             </list>
@@ -64,8 +64,11 @@
                 <header>
                     <button name="action_start_fieldwork" type="object" string="Start Fieldwork"
                             class="btn-primary" invisible="state != 'planning' or not id"/>
-                    <button name="action_to_report" type="object" string="Move to Report"
+                    <button name="action_to_contradictory" type="object" string="Open Contradictory Phase"
                             class="btn-primary" invisible="state != 'fieldwork'"
+                            groups="verifiscale.group_verifiscale_brigade_chief"/>
+                    <button name="action_to_report" type="object" string="Move to Report"
+                            class="btn-primary" invisible="state != 'contradictory'"
                             groups="verifiscale.group_verifiscale_brigade_chief"/>
                     <button name="action_notify" type="object" string="Mark Notified"
                             class="btn-primary" invisible="state != 'report'"
@@ -121,6 +124,7 @@
                                 </group>
                                 <group>
                                     <field name="date_reassessment"/>
+                                    <field name="date_taxpayer_reply"/>
                                     <field name="date_final_notice"/>
                                     <field name="lpf_progress" string="Steps Done"/>
                                 </group>
@@ -275,8 +279,8 @@
                         <page string="Invoices" name="invoices">
                             <div class="mb-2 text-muted" name="invoice_buttons">
                                 Each invoice is checked for the mandatory mentions (CGI art. 150,
-                                LPF L 8 bis). Irregular invoices also appear as findings (control
-                                D10) when the controls are run.
+                                LPF L 8 bis). Irregular invoices also appear as findings (controls
+                                F1 to F5) when the controls are run.
                             </div>
                             <field name="supplier_invoice_ids" context="{'default_case_id': id}">
                                 <list decoration-danger="check_state == 'issues'">

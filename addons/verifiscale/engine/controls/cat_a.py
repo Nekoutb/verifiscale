@@ -9,9 +9,13 @@ SYSCOHADA = "AUDCIF / SYSCOHADA Révisé"
 
 
 @control(
-    "A01", "A", "Trial balance closing balances are balanced", f"{SYSCOHADA}: double entry", "high"
+    "A13-1",
+    "A",
+    "Trial balance closing balances are balanced",
+    "SYSCOHADA art. 17.2 + 34",
+    "critical",
 )
-def a01_tb_closing_balanced(data, year):
+def a13_1_tb_closing_balanced(data, year):
     tb = data.tb[year]
     debit = sum(r["closing_debit"] for r in tb)
     credit = sum(r["closing_credit"] for r in tb)
@@ -27,13 +31,13 @@ def a01_tb_closing_balanced(data, year):
 
 
 @control(
-    "A02",
+    "A13-2",
     "A",
     "Trial balance opening balances are balanced",
-    f"{SYSCOHADA}: double entry",
-    "medium",
+    "SYSCOHADA art. 17.2 + 34",
+    "critical",
 )
-def a02_tb_opening_balanced(data, year):
+def a13_2_tb_opening_balanced(data, year):
     tb = data.tb[year]
     debit = sum(r["opening_debit"] for r in tb)
     credit = sum(r["opening_credit"] for r in tb)
@@ -48,13 +52,13 @@ def a02_tb_opening_balanced(data, year):
 
 
 @control(
-    "A03",
+    "A13b",
     "A",
     "Opening + movements = closing for each account",
-    f"{SYSCOHADA}: double entry",
-    "medium",
+    "SYSCOHADA art. 19",
+    "high",
 )
-def a03_tb_continuity(data, year):
+def a13b_tb_continuity(data, year):
     tb = data.tb[year]
     if not any(r["period_debit"] or r["period_credit"] for r in tb):
         return []  # movements not provided
@@ -72,9 +76,14 @@ def a03_tb_continuity(data, year):
 
 
 @control(
-    "A04", "A", "General ledger is balanced", f"{SYSCOHADA}: double entry", "high", needs=("gl",)
+    "A13-3",
+    "A",
+    "General ledger is balanced",
+    "SYSCOHADA art. 17.2 + 34",
+    "critical",
+    needs=("gl",),
 )
-def a04_gl_balanced(data, year):
+def a13_3_gl_balanced(data, year):
     gl = data.gl[year]
     debit = sum(r["debit"] for r in gl)
     credit = sum(r["credit"] for r in gl)
@@ -90,14 +99,14 @@ def a04_gl_balanced(data, year):
 
 
 @control(
-    "A05",
+    "A1",
     "A",
     "Each journal entry is balanced",
-    f"{SYSCOHADA}: double entry",
-    "high",
+    "SYSCOHADA art. 17.2",
+    "critical",
     needs=("gl",),
 )
-def a05_gl_entries_balanced(data, year):
+def a1_gl_entries_balanced(data, year):
     entries = defaultdict(float)
     for r in data.gl[year]:
         if r.get("entry_ref"):
@@ -113,14 +122,14 @@ def a05_gl_entries_balanced(data, year):
 
 
 @control(
-    "A06",
+    "A13c",
     "A",
     "Trial balance movements match the general ledger",
-    f"{SYSCOHADA}: books and trial balance",
-    "medium",
+    "SYSCOHADA art. 19",
+    "high",
     needs=("tb", "gl"),
 )
-def a06_tb_vs_gl(data, year):
+def a13c_tb_vs_gl(data, year):
     tb = data.tb[year]
     if not any(r["period_debit"] or r["period_credit"] for r in tb):
         return []
@@ -141,9 +150,13 @@ _CODE = re.compile(r"^[1-9]\d+$")
 
 
 @control(
-    "A07", "A", "Account codes follow the SYSCOHADA chart", f"{SYSCOHADA}, chart of accounts", "low"
+    "A5",
+    "A",
+    "Account codes follow the SYSCOHADA chart",
+    "SYSCOHADA art. 18 + Titre VII",
+    "high",
 )
-def a07_account_codes(data, year):
+def a5_account_codes(data, year):
     wrong = sorted({r["account_code"] for r in data.tb[year] if not _CODE.match(r["account_code"])})
     if wrong:
         return [finding(f"Codes outside the chart (classes 1-9, digits only): {top(wrong)}")]
@@ -151,15 +164,17 @@ def a07_account_codes(data, year):
 
 
 @control(
-    "A08",
+    "A-X1",
     "A",
     "Cash accounts have no credit balance",
     "LPF: presumption of omitted receipts; SYSCOHADA account 57",
     "high",
 )
-def a08_cash_credit(data, year):
+def a_x1_cash_credit(data, year):
     """A credit cash balance means more was paid out than received: the gap is
-    presumed to come from undeclared receipts (TVA + IS at stake)."""
+    presumed to come from undeclared receipts (TVA + IS at stake).
+
+    Not in the 143-control catalogue (engine-only check)."""
     results = []
     for r in data.tb[year]:
         if r["account_code"].startswith("57"):
@@ -181,13 +196,15 @@ def a08_cash_credit(data, year):
 
 
 @control(
-    "A09",
+    "A9-1",
     "A",
     "Supplier and customer accounts have the expected balance side",
-    f"{SYSCOHADA}, accounts 40 and 41",
-    "low",
+    "SYSCOHADA art. 34",
+    "medium",
 )
-def a09_third_party_side(data, year):
+def a9_1_third_party_side(data, year):
+    """Debit supplier or credit customer balances are advances to show on the
+    other side of the balance sheet, not to offset (non-compensation)."""
     odd = []
     for r in data.tb[year]:
         balance = r["closing_debit"] - r["closing_credit"]
@@ -202,9 +219,10 @@ def a09_third_party_side(data, year):
 
 
 @control(
-    "A10", "A", "Suspense accounts are cleared at year end", f"{SYSCOHADA}, account 47", "medium"
+    "A-X2", "A", "Suspense accounts are cleared at year end", f"{SYSCOHADA}, account 47", "medium"
 )
-def a10_suspense(data, year):
+def a_x2_suspense(data, year):
+    """Not in the 143-control catalogue (engine-only check)."""
     open_items = [
         (r["account_code"], r["closing_debit"] - r["closing_credit"])
         for r in data.tb[year]
@@ -223,14 +241,15 @@ def a10_suspense(data, year):
 
 
 @control(
-    "A11",
+    "A-X3",
     "A",
     "Ledger entries are dated within the fiscal year",
     f"{SYSCOHADA}: independence of periods",
     "medium",
     needs=("gl",),
 )
-def a11_dates_in_year(data, year):
+def a_x3_dates_in_year(data, year):
+    """Not in the 143-control catalogue (engine-only check)."""
     outside = [r for r in data.gl[year] if r["date"] and r["date"].year != year]
     if outside:
         dates = sorted({str(r["date"]) for r in outside})
@@ -239,9 +258,10 @@ def a11_dates_in_year(data, year):
 
 
 @control(
-    "A12", "A", "No duplicate ledger lines", f"{SYSCOHADA}: double entry", "low", needs=("gl",)
+    "A-X4", "A", "No duplicate ledger lines", f"{SYSCOHADA}: double entry", "low", needs=("gl",)
 )
-def a12_duplicates(data, year):
+def a_x4_duplicates(data, year):
+    """Not in the 143-control catalogue (engine-only check)."""
     keys = Counter(
         (
             r["date"],
@@ -259,4 +279,30 @@ def a12_duplicates(data, year):
         total = sum((k[2] + k[3]) * (n - 1) for k, n in dupes)
         items = [f"{k[0]} {k[1]} {fmt(k[2] or k[3])} ×{n}" for k, n in dupes]
         return [finding(f"{len(dupes)} line(s) repeated: {top(items)}", base=total)]
+    return []
+
+
+@control(
+    "A9-2",
+    "A",
+    "Bank accounts with a credit balance are overdrafts",
+    "SYSCOHADA art. 34",
+    "medium",
+)
+def a9_2_bank_overdraft(data, year):
+    """A credit bank balance is an overdraft (565), not to offset against the
+    other bank accounts (non-compensation)."""
+    over = [
+        (r["account_code"], r["closing_credit"] - r["closing_debit"])
+        for r in data.tb[year]
+        if r["account_code"].startswith("52")
+        and r["closing_credit"] - r["closing_debit"] > data.rates["tolerance"]
+    ]
+    if over:
+        return [
+            finding(
+                "Bank credit balances to reclassify as overdrafts (565): "
+                + top(f"{c}: {fmt(b)}" for c, b in over)
+            )
+        ]
     return []

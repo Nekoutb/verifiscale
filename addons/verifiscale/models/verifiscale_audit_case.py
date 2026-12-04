@@ -11,9 +11,9 @@ CASE_TYPES = [
     ("vgc", "VGC - General accounting audit"),
     ("vp", "VP - Targeted audit"),
     ("csp", "CSP - Desk audit"),
-    ("ci", "CI"),
-    ("ct", "CT"),
-    ("ef", "EF"),
+    ("ci", "CI - Unannounced check"),
+    ("ct", "CT - Thematic audit"),
+    ("ef", "EF - Tax investigation"),
 ]
 
 # Status flow: (from_state, to_state, group required). Role split (spec A4,
@@ -21,13 +21,19 @@ CASE_TYPES = [
 STATES = [
     ("planning", "Planning"),
     ("fieldwork", "Fieldwork"),
+    ("contradictory", "Contradictory"),
     ("report", "Report"),
     ("notified", "Notified"),
     ("closed", "Closed"),
 ]
 TRANSITIONS = {
     "action_start_fieldwork": ("planning", "fieldwork", "verifiscale.group_verifiscale_auditor"),
-    "action_to_report": ("fieldwork", "report", "verifiscale.group_verifiscale_brigade_chief"),
+    "action_to_contradictory": (
+        "fieldwork",
+        "contradictory",
+        "verifiscale.group_verifiscale_brigade_chief",
+    ),
+    "action_to_report": ("contradictory", "report", "verifiscale.group_verifiscale_brigade_chief"),
     "action_notify": ("report", "notified", "verifiscale.group_verifiscale_brigade_chief"),
     "action_close": ("notified", "closed", "verifiscale.group_verifiscale_brigade_chief"),
 }
@@ -36,13 +42,15 @@ TRANSITIONS = {
 # (story 16). Confirmed with the role split on 2026-12-04.
 ASSIGNMENT_FIELDS = {"auditor_ids", "brigade_id"}
 
-# The five LPF procedure dates, in the order they must occur. Provisional
-# labels, to confirm against the current VerifiScale app.
+# The LPF procedure dates, in the order they must occur (same steps as the
+# current VerifiScale app: avis, début et fin d'intervention, notification de
+# redressement, réponse du contribuable, notification définitive).
 LPF_DATES = [
     "date_notice",
     "date_fieldwork_start",
     "date_fieldwork_end",
     "date_reassessment",
+    "date_taxpayer_reply",
     "date_final_notice",
 ]
 
@@ -112,6 +120,9 @@ class VerifiscaleAuditCase(models.Model):
     date_fieldwork_end = fields.Date("Fieldwork End", tracking=True)
     date_reassessment = fields.Date(
         "Reassessment Notice", tracking=True, help="Notification de redressement."
+    )
+    date_taxpayer_reply = fields.Date(
+        "Taxpayer Reply", tracking=True, help="Réponse du contribuable to the reassessment."
     )
     date_final_notice = fields.Date("Final Notice", tracking=True, help="Notification définitive.")
     can_assign = fields.Boolean(compute="_compute_can_assign")
@@ -323,6 +334,9 @@ class VerifiscaleAuditCase(models.Model):
 
     def action_start_fieldwork(self):
         return self._change_state("action_start_fieldwork")
+
+    def action_to_contradictory(self):
+        return self._change_state("action_to_contradictory")
 
     def action_to_report(self):
         return self._change_state("action_to_report")

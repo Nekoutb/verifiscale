@@ -422,13 +422,19 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ NIU format `^[A-Z]\d{12}[A-Z]$`, unique per company
 - ☑ SYSCOHADA account prefixes of the IS analyses
 
-### Still provisional (to confirm with the user or the current VerifiScale code)
-- Maximum depreciation rates by account (control B05)
-- Legal references: kept general for now, to refine from the current catalogue
-- The 26 dataset kinds; only TB, GL and fixed-asset register are read line by line
-- The supplier-invoice mandatory mentions; labels of case types CI, CT, EF; LPF date labels
-- The BEAC page pattern used to read the daily rate
-- 34 controls implemented out of the 143 in the catalogue
+### Aligned with the current VerifiScale app (2026-12-04, `verifiscale` 19.0.1.1.0)
+- ☑ Control catalogue: all 143 entries loaded from `data/controls_catalog.json` (title, automated, data needed); legal references and severities copied from it; engine controls renamed to catalogue codes (`A13-1`, `F1`…), engine-only checks coded `-X<n>`; old codes archived on upgrade
+- ☑ Depreciation: CGI art. 7 rate table with asset-name keywords and SYSCOHADA prefix fallback, ±0.5 point tolerance
+- ☑ The 26 dataset kinds of the current app; old kinds mapped by `migrations/19.0.1.1.0`
+- ☑ Case types CI (contrôle inopiné), CT (contrôle thématique), EF (enquête fiscale)
+- ☑ Status flow with the **Contradictory** phase (Planning → Fieldwork → Contradictory → Report → Notified → Closed); LPF dates now include the taxpayer reply
+- ☑ Supplier-invoice mentions split into catalogue controls F1, F2, F4, F5
+- ☑ BEAC reader: TIAO read from the BEAC home page, as the current app does
+
+### Still open
+- 25 of the 143 catalogue entries are automated (A1, A5, A9, A13, A13b, A13c, B4, B12, C1, C3, C4, C9, C19, D3, D11, F1, F2, F4, F5, G2, G8, H1–H4); nothing yet in E and I
+- F1 checks only the supplier NIU and F2 does not check address or RCCM (not captured on invoices)
+- Only TB, GL and fixed-asset register are read line by line; the other dataset kinds are stored as files
 ---
 
 ## 11. Testing strategy & open technical questions
@@ -475,6 +481,7 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-04 | **Phase 6 done:** optional AI reading through the Claude API (`anthropic` SDK, off by default, logged) |
 | 2026-12-04 | **Phase 7 done:** findings PDF, donations CSV, invitation wizard (`auth_signup`) |
 | 2026-12-04 | **Phase 8 done:** Cases Dashboard, chief-only assignment, indexes, end-to-end flow test; `verifiscale` 19.0.1.0.0, 98 passing tests, French translations refreshed (625 of 626 strings) |
+| 2026-12-04 | **Provisional items aligned with the current app:** 143-entry catalogue, CGI depreciation table, 26 dataset kinds, Contradictory phase, taxpayer-reply date, BEAC reader; `verifiscale` 19.0.1.1.0, 102 passing tests |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))

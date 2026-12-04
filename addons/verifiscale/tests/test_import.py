@@ -246,9 +246,9 @@ class TestImportWizard(VeriFiscaleCase):
         self.assertEqual(dataset.total_debit, 80_000_000)
 
     def test_document_kind(self):
-        wizard = self._wizard("statutes", _b64("pdf"), "statuts.pdf")
+        wizard = self._wizard("contract", _b64("pdf"), "statuts.pdf")
         dataset = self.env["verifiscale.dataset"].browse(wizard.action_read_file()["res_id"])
-        self.assertEqual(dataset.kind, "statutes")
+        self.assertEqual(dataset.kind, "contract")
         self.assertFalse(dataset.has_lines)
 
     def test_fiscal_year_must_belong_to_case(self):

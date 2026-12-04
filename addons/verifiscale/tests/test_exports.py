@@ -19,8 +19,8 @@ class TestExports(VeriFiscaleCase):
             [
                 {
                     "case_id": cls.case.id,
-                    "code": "D10",
-                    "category": "D",
+                    "code": "F1",
+                    "category": "F",
                     "name": "Irregular supplier invoice",
                     "severity": "medium",
                     "evidence": "SOFAMAC n° F-2: NIU missing.",
@@ -30,8 +30,8 @@ class TestExports(VeriFiscaleCase):
                 },
                 {
                     "case_id": cls.case.id,
-                    "code": "D10",
-                    "category": "D",
+                    "code": "F1",
+                    "category": "F",
                     "name": "Dismissed finding",
                     "severity": "critical",
                     "impact": 1_000_000,

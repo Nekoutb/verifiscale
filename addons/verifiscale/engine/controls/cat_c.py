@@ -4,8 +4,6 @@ import re
 
 from ..core import closing, control, finding, fmt, result_before_tax, top, turnover
 
-CGI_IS = "CGI 2025, corporate income tax (IS)"
-
 
 def is_rate(data, sales):
     """33 %, or 27.5 % when turnover is within the reduced-rate limit."""
@@ -20,9 +18,13 @@ def minimum_tax(data, sales):
 
 
 @control(
-    "C01", "C", "Income tax booked covers the tax due", f"{CGI_IS}: rate and minimum tax", "high"
+    "C1",
+    "C",
+    "Income tax booked covers the tax due",
+    "CGI art. 17 + 17 bis",
+    "high",
 )
-def c01_is_due(data, year):
+def c1_is_due(data, year):
     """Tax due = max(taxable result × rate, minimum tax). The taxable result
     is the accounting result before tax plus the IS-analysis add-backs."""
     tb = data.tb[year]
@@ -53,14 +55,14 @@ _PENALTY = re.compile(r"amende|p[ée]nalit|majoration|penalt", re.IGNORECASE)
 
 
 @control(
-    "C02",
+    "C19",
     "C",
     "Fines and penalties are added back",
-    f"{CGI_IS}: non-deductible fines and penalties",
+    "CGI art. 7-A-3",
     "medium",
     needs=("gl",),
 )
-def c02_penalties(data, year):
+def c19_penalties(data, year):
     lines = [
         r
         for r in data.gl[year]
@@ -86,14 +88,14 @@ def c02_penalties(data, year):
 
 
 @control(
-    "C03",
+    "C4",
     "C",
     "No expense paid in cash from the cash-payment limit",
-    "CGI 2025, art. 7 bis: cash payments (limit in rates.py)",
+    "CGI art. 8 bis (1)",
     "high",
     needs=("gl",),
 )
-def c03_cash_payments(data, year):
+def c4_cash_payments(data, year):
     """Cash outflows (credit on 57) at or above the limit; the detail and the
     line-by-line verdicts are in the IS analysis *Cash payments*."""
     limit = data.rates["cash_payment_limit"]
@@ -116,13 +118,13 @@ def c03_cash_payments(data, year):
 
 
 @control(
-    "C04",
+    "C9",
     "C",
     "Donations stay within the deductible limit",
-    f"{CGI_IS}: donations (share of turnover)",
+    "CGI art. 7-A-5",
     "medium",
 )
-def c04_donations(data, year):
+def c9_donations(data, year):
     tb = data.tb[year]
     sales = turnover(tb)
     donations = closing(tb, ("6582", "6583"))
@@ -141,8 +143,15 @@ def c04_donations(data, year):
     return []
 
 
-@control("C05", "C", "Loss-making year with significant turnover", f"{CGI_IS}: minimum tax", "low")
-def c05_loss(data, year):
+@control(
+    "C3",
+    "C",
+    "Loss-making year with significant turnover",
+    "CGI art. 22-23",
+    "high",
+)
+def c3_loss(data, year):
+    """In a loss year the minimum tax on turnover is due."""
     tb = data.tb[year]
     result = result_before_tax(tb)
     sales = turnover(tb)

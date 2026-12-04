@@ -3,6 +3,7 @@ import base64
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
+from ..engine import core
 from .common import VeriFiscaleCase
 from .test_import import TB_CSV
 
@@ -17,7 +18,7 @@ class TestControlRun(VeriFiscaleCase):
         cls.case = cls._case(
             cls.taxpayer_a, auditor_ids=[(6, 0, cls.auditor_a.ids)], brigade_id=cls.brigade_a.id
         )
-        # Turn the cash account into a credit balance to trigger A08.
+        # Turn the cash account into a credit balance to trigger A-X1.
         tb = TB_CSV.replace(
             "571000;Caisse;500 000;0;3 000 000;2 800 000;700 000;0",
             "571000;Caisse;500 000;0;3 000 000;3 700 000;0;200 000",
@@ -48,9 +49,32 @@ class TestControlRun(VeriFiscaleCase):
         return wizard.create(vals).action_run()
 
     def test_catalogue_synced(self):
-        catalogue = self.env["verifiscale.control"].search([("implemented", "=", True)])
-        self.assertGreaterEqual(len(catalogue), 30)
-        self.assertEqual(catalogue.filtered(lambda c: c.code == "A08").category, "A")
+        """The 143 catalogue entries exist; Implemented follows the engine codes."""
+        catalogue = self.env["verifiscale.control"].search([])
+        self.assertEqual(len(catalogue), 143)
+        self.assertEqual(set(catalogue.mapped("category")), set("ABCDEFGHI"))
+        by_code = {c.code: c for c in catalogue}
+        a13 = by_code["A13"]
+        self.assertTrue(a13.implemented)
+        self.assertEqual(a13.engine_codes, "A13-1, A13-2, A13-3")
+        self.assertEqual(a13.severity, "critical")
+        self.assertEqual(a13.legal_ref, "SYSCOHADA art. 17.2 + 34")
+        self.assertTrue(a13.catalogue_title.startswith("Équilibre global"))
+        self.assertTrue(a13.automated)
+        self.assertEqual(by_code["A6"].data_needed, "JOURNAL, TRIAL_BALANCE")
+        self.assertFalse(by_code["A7"].automated)
+        e1 = by_code["E1"]
+        self.assertFalse(e1.implemented)
+        self.assertEqual((e1.severity, e1.legal_ref), ("high", "CGI art. 29, 34, 69, 71"))
+        self.assertEqual(by_code["C1"].name, "Income tax booked covers the tax due")
+        implemented = {c.code for c in catalogue if c.implemented}
+        engine = {core.base_code(code) for code in core.REGISTRY}
+        self.assertEqual(implemented, engine & set(by_code))
+        self.assertEqual(
+            engine - set(by_code),
+            {code for code in core.REGISTRY if "-X" in code},
+            "every engine code is a catalogue code, a suffixed one or an engine-only -X code",
+        )
 
     def test_run_and_findings(self):
         action = self._run()
@@ -60,22 +84,31 @@ class TestControlRun(VeriFiscaleCase):
             .search(action["domain"])
         )
         codes = set(findings.mapped("code"))
-        self.assertIn("A08", codes, "credit cash balance")
-        a08 = findings.filtered(lambda f: f.code == "A08")
-        self.assertEqual(a08.severity, "high")
-        self.assertEqual(a08.impact, round(200_000 * 0.1925 + 200_000 * 0.33))
-        self.assertTrue(a08.legal_ref)
+        self.assertIn("A-X1", codes, "credit cash balance")
+        ax1 = findings.filtered(lambda f: f.code == "A-X1")
+        self.assertEqual(ax1.severity, "high")
+        self.assertEqual(ax1.impact, round(200_000 * 0.1925 + 200_000 * 0.33))
+        self.assertTrue(ax1.legal_ref)
         run = self.case.control_run_ids
         self.assertEqual(len(run), 1)
         self.assertEqual(run.finding_count, len(findings))
-        self.assertIn("A04", run.skipped, "no ledger imported")
+        self.assertIn("A13-3", run.skipped, "no ledger imported")
         self.assertEqual(self.case.finding_count, len(findings))
         log = self.env["verifiscale.audit.log"].search([("event", "=", "run")])
         self.assertEqual(log.res_id, self.case.id)
 
     def test_rerun_keeps_history(self):
         self._run()
-        self._run(cat_b=False, cat_c=False, cat_d=False, cat_h=False)
+        self._run(
+            cat_b=False,
+            cat_c=False,
+            cat_d=False,
+            cat_e=False,
+            cat_f=False,
+            cat_g=False,
+            cat_h=False,
+            cat_i=False,
+        )
         self.assertEqual(len(self.case.control_run_ids), 2)
         self.assertEqual(self.case.control_run_ids[0].categories, "A")
         self.assertTrue(all(f.category == "A" for f in self.case.current_finding_ids))
@@ -85,7 +118,7 @@ class TestControlRun(VeriFiscaleCase):
         finding = (
             self.env["verifiscale.control.finding"]
             .with_user(self.auditor_a)
-            .search(action["domain"] + [("code", "=", "A08")])
+            .search(action["domain"] + [("code", "=", "A-X1")])
         )
         with self.assertRaisesRegex(UserError, "reason"):
             finding.action_dismiss()

@@ -202,16 +202,14 @@ def personnel(data, year):
 
 
 def depreciation(data, year):
-    """Depreciation above the allowed rate, and depreciation of land."""
-    from .rates import max_depreciation_rate  # noqa: PLC0415
+    """Depreciation above the CGI art. 7 rate (± 0.5 point), and depreciation of land."""
+    from .rates import depreciation_check  # noqa: PLC0415
 
     lines = []
     for r in data.fa.get(year, []):
-        allowed_rate = max_depreciation_rate(data.rates, r["account_code"])
-        if allowed_rate is None or not r["depreciation_year"]:
+        if not r["depreciation_year"]:
             continue
-        allowed = r["gross_value"] * allowed_rate
-        excess = max(r["depreciation_year"] - allowed, 0.0)
+        cat, allowed, excess, flagged = depreciation_check(data.rates, r)
         rec = {
             "account_code": r["account_code"],
             "label": r["name"],
@@ -219,11 +217,11 @@ def depreciation(data, year):
             "credit": 0.0,
             "date": r.get("acquisition_date"),
         }
-        note = f"{allowed_rate:.0%} of {fmt(r['gross_value'])} = {fmt(allowed)} allowed"
+        note = f"{cat.label}: {cat.rate:.2%} of {fmt(r['gross_value'])} = {fmt(allowed)} allowed"
         lines.append(
             _line(
                 rec,
-                "add_back" if excess > data.rates["tolerance"] else "ok",
+                "add_back" if flagged else "ok",
                 excess,
                 note,
                 key=f"fa|{r.get('asset_code') or r['name']}",

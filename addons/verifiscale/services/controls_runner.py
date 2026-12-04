@@ -39,6 +39,7 @@ LPF_FIELDS = [
     "date_fieldwork_start",
     "date_fieldwork_end",
     "date_reassessment",
+    "date_taxpayer_reply",
     "date_final_notice",
 ]
 

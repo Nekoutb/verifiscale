@@ -9,12 +9,16 @@
                 <field name="code"/>
                 <field name="category"/>
                 <field name="name"/>
+                <field name="catalogue_title" optional="hide"/>
                 <field name="legal_ref"/>
                 <field name="severity" widget="badge"
                        decoration-danger="severity in ('high', 'critical')"
                        decoration-warning="severity == 'medium'"
                        decoration-info="severity in ('low', 'info')"/>
                 <field name="implemented"/>
+                <field name="engine_codes" optional="show"/>
+                <field name="automated" optional="hide"/>
+                <field name="data_needed" optional="hide"/>
             </list>
         </field>
     </record>
@@ -28,15 +32,19 @@
                             invisible="active"/>
                     <div class="oe_title">
                         <h1><field name="code" class="me-2"/> <field name="name"/></h1>
+                        <div class="text-muted"><field name="catalogue_title"/></div>
                     </div>
                     <group>
                         <group>
                             <field name="category"/>
                             <field name="severity"/>
+                            <field name="automated"/>
+                            <field name="data_needed"/>
                         </group>
                         <group>
                             <field name="legal_ref"/>
                             <field name="implemented"/>
+                            <field name="engine_codes"/>
                             <field name="active" invisible="1"/>
                         </group>
                     </group>
@@ -52,6 +60,7 @@
             <search>
                 <field name="code"/>
                 <field name="name"/>
+                <field name="catalogue_title"/>
                 <field name="legal_ref"/>
                 <filter name="implemented" string="Implemented" domain="[('implemented', '=', True)]"/>
                 <filter name="not_implemented" string="Not Built Yet" domain="[('implemented', '=', False)]"/>
@@ -247,10 +256,14 @@
                         <field name="cat_a"/>
                         <field name="cat_b"/>
                         <field name="cat_c"/>
+                        <field name="cat_d"/>
+                        <field name="cat_e"/>
                     </group>
                     <group>
-                        <field name="cat_d"/>
+                        <field name="cat_f"/>
+                        <field name="cat_g"/>
                         <field name="cat_h"/>
+                        <field name="cat_i"/>
                     </group>
                 </group>
                 <group string="Data used">

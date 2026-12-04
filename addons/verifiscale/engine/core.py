@@ -7,6 +7,7 @@ Pure Python: no Odoo import. ``services/controls_runner.py`` builds a
 import calendar
 import dataclasses
 import datetime
+import re
 
 SEVERITIES = ("info", "low", "medium", "high", "critical")
 CATEGORIES = {
@@ -14,7 +15,11 @@ CATEGORIES = {
     "B": "Valuation and SIG",
     "C": "Corporate income tax (IS)",
     "D": "VAT (TVA)",
+    "E": "Payroll tax, withholding and TSR",
+    "F": "Supplier invoices (content and form)",
+    "G": "Cross-checks and consistency",
     "H": "LPF procedure",
+    "I": "Other annual taxes and contributions",
 }
 
 
@@ -47,6 +52,17 @@ class CaseData:
     donees: dict = dataclasses.field(default_factory=dict)  # normalised name -> approved
     invoices: dict = dataclasses.field(default_factory=dict)  # year -> [supplier invoices]
     returns: list = dataclasses.field(default_factory=list)  # declared returns
+
+
+# Engine codes are the catalogue codes (controls_catalog.json). Several checks
+# implementing one catalogue control get a suffix ("A13-1", "A13-2"); checks
+# with no catalogue equivalent are "<category>-X<n>" ("A-X1").
+_SUFFIX = re.compile(r"-\d+$")
+
+
+def base_code(code):
+    """Catalogue code an engine control implements: "A13-2" -> "A13"."""
+    return _SUFFIX.sub("", code)
 
 
 REGISTRY = {}

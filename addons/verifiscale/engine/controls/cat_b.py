@@ -1,13 +1,14 @@
 """Category B: valuation (stocks, fixed assets, depreciation) and SIG."""
 
 from ..core import closing, control, finding, fmt, movement, top, turnover
-from ..rates import max_depreciation_rate
+from ..rates import depreciation_check
 
 SYSCOHADA = "AUDCIF / SYSCOHADA Révisé"
 
 
-@control("B01", "B", "Stock accounts have no credit balance", f"{SYSCOHADA}, class 3", "high")
-def b01_negative_stock(data, year):
+@control("B-X1", "B", "Stock accounts have no credit balance", f"{SYSCOHADA}, class 3", "high")
+def b_x1_negative_stock(data, year):
+    """Not in the 143-control catalogue (engine-only check)."""
     wrong = [
         (r["account_code"], r["closing_credit"] - r["closing_debit"])
         for r in data.tb[year]
@@ -30,14 +31,15 @@ def _fa_by_prefix(fa, prefixes):
 
 
 @control(
-    "B02",
+    "B-X2",
     "B",
     "Fixed-asset register gross value matches the trial balance",
     f"{SYSCOHADA}, classes 21-24",
     "medium",
     needs=("tb", "fa"),
 )
-def b02_fa_gross(data, year):
+def b_x2_fa_gross(data, year):
+    """Not in the 143-control catalogue (engine-only check)."""
     prefixes = ("21", "22", "23", "24")
     register = sum(r["gross_value"] for r in _fa_by_prefix(data.fa[year], prefixes))
     ledger = closing(data.tb[year], prefixes)
@@ -54,14 +56,16 @@ def b02_fa_gross(data, year):
 
 
 @control(
-    "B03",
+    "B4-1",
     "B",
     "Accumulated depreciation matches the trial balance",
-    f"{SYSCOHADA}, account 28",
-    "medium",
+    "SYSCOHADA art. 45 + 49",
+    "high",
     needs=("tb", "fa"),
 )
-def b03_fa_depreciation(data, year):
+def b4_1_fa_depreciation(data, year):
+    """Depreciation must be booked even without profit: the register and
+    account 28 must agree."""
     register = sum(r["accumulated_depreciation"] for r in data.fa[year])
     ledger = -closing(data.tb[year], ("28",))
     if abs(register - ledger) > data.rates["tolerance"]:
@@ -75,14 +79,16 @@ def b03_fa_depreciation(data, year):
 
 
 @control(
-    "B04",
+    "B4-2",
     "B",
     "Depreciation charge matches the register",
-    f"{SYSCOHADA}, account 681",
-    "medium",
+    "SYSCOHADA art. 45 + 49",
+    "high",
     needs=("tb", "fa"),
 )
-def b04_depreciation_charge(data, year):
+def b4_2_depreciation_charge(data, year):
+    """Depreciation must be booked even without profit: the charge of the year
+    (681) must match the register."""
     register = sum(r["depreciation_year"] for r in data.fa[year])
     ledger = closing(data.tb[year], ("681",))
     if abs(register - ledger) > data.rates["tolerance"]:
@@ -101,14 +107,15 @@ def b04_depreciation_charge(data, year):
 
 
 @control(
-    "B05",
+    "B-X3",
     "B",
     "No asset is depreciated beyond its value",
     f"{SYSCOHADA}, fixed assets",
     "medium",
     needs=("fa",),
 )
-def b05_over_depreciated(data, year):
+def b_x3_over_depreciated(data, year):
+    """Not in the 143-control catalogue (engine-only check)."""
     over = [
         r
         for r in data.fa[year]
@@ -132,70 +139,60 @@ def b05_over_depreciated(data, year):
 
 
 @control(
-    "B06",
+    "B-X4",
     "B",
-    "Depreciation rates do not exceed the allowed rates",
-    "CGI: deductible depreciation (rates to confirm)",
+    "Depreciation rates do not exceed the CGI rates",
+    "CGI 2025 art. 7 (D): depreciation rates",
     "medium",
     needs=("fa",),
 )
-def b06_depreciation_rates(data, year):
+def b_x4_depreciation_rates(data, year):
+    """Each asset is classified by its name, else its account (CGI art. 7
+    table in rates.py); a charge above gross × (rate + 0.5 point) is flagged.
+
+    Not in the 143-control catalogue (engine-only check; the current app runs it
+    as a separate depreciation analysis)."""
     results = []
     for r in data.fa[year]:
-        allowed = max_depreciation_rate(data.rates, r["account_code"])
-        if allowed is None or not r["gross_value"]:
+        if not r["gross_value"]:
             continue
-        max_charge = r["gross_value"] * allowed
-        excess = r["depreciation_year"] - max_charge
-        if excess > data.rates["tolerance"]:
-            label = r.get("asset_code") or r["name"]
-            if allowed == 0:
-                text = (
-                    f"{label} ({r['account_code']}): land is not depreciable, "
-                    f"charge {fmt(r['depreciation_year'])}."
-                )
-            else:
-                text = (
-                    f"{label} ({r['account_code']}): charge {fmt(r['depreciation_year'])} "
-                    f"above {allowed:.0%} of {fmt(r['gross_value'])} = {fmt(max_charge)}."
-                )
-            results.append(
-                finding(
-                    text,
-                    impact=excess * data.rates["is_rate"],
-                    base=excess,
-                    account_code=r["account_code"],
-                )
+        cat, allowed, excess, flagged = depreciation_check(data.rates, r)
+        if not flagged:
+            continue
+        label = r.get("asset_code") or r["name"]
+        register = (
+            f" (register rate {r['depreciation_rate']:g} %)" if r.get("depreciation_rate") else ""
+        )
+        if not cat.rate:
+            text = (
+                f"{label} ({r['account_code']}): {cat.label}, "
+                f"charge {fmt(r['depreciation_year'])}{register}."
             )
+        else:
+            text = (
+                f"{label} ({r['account_code']}): {cat.label}, charge "
+                f"{fmt(r['depreciation_year'])}{register} above {cat.rate:.2%} of "
+                f"{fmt(r['gross_value'])} = {fmt(allowed)}."
+            )
+        results.append(
+            finding(
+                text,
+                impact=excess * data.rates["is_rate"],
+                base=excess,
+                account_code=r["account_code"],
+            )
+        )
     return results
 
 
 @control(
-    "B07",
+    "B12",
     "B",
-    "Bank accounts with a credit balance are overdrafts",
-    f"{SYSCOHADA}, accounts 52 and 565",
-    "low",
+    "Intermediate management balances (SIG)",
+    "SYSCOHADA Titre IX Chap. 4",
+    "medium",
 )
-def b07_bank_overdraft(data, year):
-    over = [
-        (r["account_code"], r["closing_credit"] - r["closing_debit"])
-        for r in data.tb[year]
-        if r["account_code"].startswith("52")
-        and r["closing_credit"] - r["closing_debit"] > data.rates["tolerance"]
-    ]
-    if over:
-        return [
-            finding(
-                "Bank credit balances to reclassify as overdrafts (565): "
-                + top(f"{c}: {fmt(b)}" for c, b in over)
-            )
-        ]
-    return []
-
-
-@control("B08", "B", "Intermediate management balances (SIG)", f"{SYSCOHADA}, SIG", "info")
-def b08_sig(data, year):
+def b12_sig(data, year):
     """Summary of the SIG; flags a negative gross operating surplus (EBE)."""
     tb = data.tb[year]
     sales = turnover(tb)

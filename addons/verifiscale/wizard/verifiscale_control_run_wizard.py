@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 
-CATEGORIES = ("A", "B", "C", "D", "H")
+CATEGORIES = ("A", "B", "C", "D", "E", "F", "G", "H", "I")
 
 
 class VerifiscaleControlRunWizard(models.TransientModel):
@@ -12,7 +12,11 @@ class VerifiscaleControlRunWizard(models.TransientModel):
     cat_b = fields.Boolean("B - Valuation and SIG", default=True)
     cat_c = fields.Boolean("C - Corporate income tax (IS)", default=True)
     cat_d = fields.Boolean("D - VAT (TVA)", default=True)
+    cat_e = fields.Boolean("E - Payroll tax, withholding and TSR", default=True)
+    cat_f = fields.Boolean("F - Supplier invoices (content and form)", default=True)
+    cat_g = fields.Boolean("G - Cross-checks and consistency", default=True)
     cat_h = fields.Boolean("H - LPF procedure", default=True)
+    cat_i = fields.Boolean("I - Other annual taxes and contributions", default=True)
     dataset_summary = fields.Html(compute="_compute_dataset_summary", sanitize=False)
 
     @api.depends("case_id")

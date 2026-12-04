@@ -95,7 +95,8 @@ class TestIsEngine(EngineCase):
             }
         ]
         lines = self.lines("depreciation", fa=fa)
-        self.assertEqual(lines[0]["add_back"], 500_000)
+        # "Truck" is a heavy vehicle (20 %), whatever its account: 3 M − 2 M
+        self.assertEqual(lines[0]["add_back"], 1_000_000)
         self.assertEqual(lines[0]["key"], "fa|T1")
 
 
@@ -179,8 +180,8 @@ class TestIsAnalyses(VeriFiscaleCase):
         run = (
             self.env["verifiscale.control.run"].with_user(self.auditor_a)._execute(self.case, ["C"])
         )
-        self.assertTrue(run)  # no TB, so C01 is skipped but the run is recorded
-        self.assertIn("C01", run.skipped)
+        self.assertTrue(run)  # no TB, so C1 is skipped but the run is recorded
+        self.assertIn("C1", run.skipped)
 
     def test_isolation(self):
         self._analysis()
@@ -206,6 +207,10 @@ class TestBeacRate(VeriFiscaleCase):
     def test_parse(self):
         html = "<td>TIAO</td><td>Taux</td><td>3,50 %</td>"
         self.assertEqual(beac_rates.parse_rate(html), 3.5)
+        html = "<p>Taux d'Intérêt des Appels d'Offres : 5 %</p>"
+        self.assertEqual(beac_rates.parse_rate(html), 5.0)
+        with self.assertRaises(beac_rates.FetchError):
+            beac_rates.parse_rate("TIAO " + "x" * 200 + " 4,75 %")
         with self.assertRaises(beac_rates.FetchError):
             beac_rates.parse_rate("<p>nothing here</p>")
 

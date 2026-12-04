@@ -37,6 +37,19 @@ class TestComplianceEngine(EngineCase):
             invoice_checks.check_invoice(dup, r, [GOOD_INVOICE, dup]),
         )
 
+    def test_invoice_controls_by_mention(self):
+        """Each mention is reported under its catalogue code (F1, F2, F4, F5);
+        the VAT impact is counted once, under the first control failed."""
+        bad = {**GOOD_INVOICE, "supplier_niu": "", "description": "", "amount_total": 1}
+        data = self.data()
+        data.invoices = {2024: [bad]}
+        found = self.codes(data, categories=["F"])
+        self.assertEqual(set(found), {"F1", "F4", "F5"})
+        self.assertEqual(found["F1"]["severity"], "critical")
+        self.assertEqual(found["F1"]["impact"], 192_500)
+        self.assertEqual(found["F4"]["impact"], 0)
+        self.assertIn("VAT counted under F1", found["F5"]["evidence"])
+
     def test_tb_gl_reconciliation(self):
         tb = [tb_line("601000", cd=1000), tb_line("521000", cc=1000)]
         gl = [
@@ -174,11 +187,13 @@ class TestCompliance(VeriFiscaleCase):
         self.assertEqual(bad.check_state, "issues")
         self.assertIn("NIU missing", bad.issues)
         run = (
-            self.env["verifiscale.control.run"].with_user(self.auditor_a)._execute(self.case, ["D"])
+            self.env["verifiscale.control.run"].with_user(self.auditor_a)._execute(self.case, ["F"])
         )
-        d10 = run.finding_ids.filtered(lambda f: f.code == "D10")
-        self.assertEqual(len(d10), 1)
-        self.assertEqual(d10.impact, 192_500)
+        f1 = run.finding_ids.filtered(lambda f: f.code == "F1")
+        self.assertEqual(len(f1), 1)
+        self.assertEqual(f1.impact, 192_500)
+        self.assertEqual(f1.control_id.code, "F1", "linked to the catalogue entry")
+        self.assertEqual(f1.legal_ref, "CGI art. 150 (5)")
 
     def test_isolation(self):
         self.env["verifiscale.supplier.invoice"].with_user(self.auditor_a).create(

@@ -82,7 +82,7 @@ class TestFlow(VeriFiscaleCase):
 
         run = env_aud["verifiscale.control.run"]._execute(case, ["A", "B", "C", "D", "H"])
         self.assertTrue(run.finding_ids)
-        cash = run.finding_ids.filtered(lambda f: f.code == "A08")
+        cash = run.finding_ids.filtered(lambda f: f.code == "A-X1")
         self.assertTrue(cash, "credit cash balance found")
         case.action_compute_is_analyses()
         case.action_run_reconciliations()
@@ -105,6 +105,7 @@ class TestFlow(VeriFiscaleCase):
         chief_case = case.with_user(self.chief_a)
         chief_case.write({"auditor_ids": [(4, self.auditor_a2.id)]})
         self.assertIn(self.auditor_a2, case.auditor_ids)
+        chief_case.action_to_contradictory()
         chief_case.action_to_report()
         chief_case.action_notify()
         chief_case.action_close()

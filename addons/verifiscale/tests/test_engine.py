@@ -8,7 +8,7 @@ from ..engine import core, rates
 
 
 def tb_line(code, cd=0.0, cc=0.0, od=0.0, oc=0.0, pd=None, pc=None, name=""):
-    # Movements default to closing − opening so that A03 holds.
+    # Movements default to closing − opening so that A13b holds.
     if pd is None and pc is None:
         net = (cd - cc) - (od - oc)
         pd, pc = max(net, 0.0), max(-net, 0.0)
@@ -76,7 +76,7 @@ class TestEngine(EngineCase):
     def test_sample_is_clean(self):
         tb = balanced_tb()
         self.assertEqual(sum(r["closing_debit"] for r in tb), sum(r["closing_credit"] for r in tb))
-        found = self.codes(self.data(tb=tb), categories=["A", "C", "D"])
+        found = self.codes(self.data(tb=tb), categories=["A", "C", "D", "G"])
         self.assertEqual(set(found), set(), found)
 
     def test_registry(self):
@@ -91,13 +91,13 @@ class TestEngine(EngineCase):
         tb[1]["closing_debit"] += 50_000
         tb[1]["period_debit"] += 50_000
         found = self.codes(self.data(tb=tb), categories=["A"])
-        self.assertIn("A01", found)
-        self.assertEqual(found["A01"]["base"], 50_000)
+        self.assertIn("A13-1", found)
+        self.assertEqual(found["A13-1"]["base"], 50_000)
 
     def test_cash_credit_balance(self):
         tb = balanced_tb() + [tb_line("571000", cc=200_000), tb_line("411100", cd=200_000)]
         found = self.codes(self.data(tb=tb), categories=["A"])
-        a08 = found["A08"]
+        a08 = found["A-X1"]
         self.assertEqual(a08["severity"], "high")
         self.assertEqual(a08["impact"], round(200_000 * 0.1925 + 200_000 * 0.33))
 
@@ -110,9 +110,9 @@ class TestEngine(EngineCase):
             gl_line("2024-03-02", "571000", credit=100_000, ref="P2"),
         ]
         found = self.codes(self.data(tb=balanced_tb(), gl=gl), categories=["C"])
-        self.assertIn("C03", found)
-        self.assertEqual(found["C03"]["base"], 100_000)
-        self.assertEqual(found["C03"]["impact"], round(100_000 * 0.275))
+        self.assertIn("C4", found)
+        self.assertEqual(found["C4"]["base"], 100_000)
+        self.assertEqual(found["C4"]["impact"], round(100_000 * 0.275))
 
     def test_is_due_and_minimum_tax(self):
         tb = balanced_tb()
@@ -123,10 +123,10 @@ class TestEngine(EngineCase):
         data = self.data(tb=tb)
         found = self.codes(data, categories=["C"])
         # Result 4,000,000 × 27.5 % (turnover ≤ 3 bn) = 1,100,000 > minimum 220,000
-        self.assertEqual(found["C01"]["impact"], 1_100_000)
+        self.assertEqual(found["C1"]["impact"], 1_100_000)
         data.add_backs = {2024: 1_000_000}
         found = self.codes(data, categories=["C"])
-        self.assertEqual(found["C01"]["impact"], round(5_000_000 * 0.275))
+        self.assertEqual(found["C1"]["impact"], round(5_000_000 * 0.275))
 
     def test_minimum_tax_on_loss(self):
         tb = [
@@ -135,16 +135,16 @@ class TestEngine(EngineCase):
             tb_line("521000", cc=2_000_000),
         ]
         found = self.codes(self.data(tb=tb), categories=["C"])
-        self.assertEqual(found["C01"]["impact"], round(10_000_000 * 0.022))
-        self.assertIn("C05", found)
+        self.assertEqual(found["C1"]["impact"], round(10_000_000 * 0.022))
+        self.assertIn("C3", found)
 
     def test_vat_collected_gap(self):
         tb = balanced_tb()
         tb[4]["closing_credit"] = tb[4]["period_credit"] = 1_000_000
         tb[1]["closing_debit"] -= 925_000
         tb[1]["period_debit"] -= 925_000
-        found = self.codes(self.data(tb=tb), categories=["D"])
-        self.assertEqual(found["D01"]["impact"], 925_000)
+        found = self.codes(self.data(tb=tb), categories=["G"])
+        self.assertEqual(found["G8"]["impact"], 925_000)
 
     def test_small_equipment_threshold_in_depreciation(self):
         fa = [
@@ -172,9 +172,9 @@ class TestEngine(EngineCase):
             },
         ]
         found, _ = core.run(self.data(fa=fa), categories=["B"])
-        b06 = [f for f in found if f["code"] == "B06"]
-        self.assertEqual(len(b06), 2)
-        self.assertEqual(sorted(f["base"] for f in b06), [500_000, 800_000])
+        bx4 = [f for f in found if f["code"] == "B-X4"]
+        self.assertEqual(len(bx4), 2)
+        self.assertEqual(sorted(f["base"] for f in bx4), [500_000, 1_300_000])
 
     def test_lpf_dates(self):
         data = self.data(
@@ -186,14 +186,14 @@ class TestEngine(EngineCase):
         )
         data.years = [2020, 2021, 2024]
         found = self.codes(data, categories=["H"])
-        self.assertEqual(set(found), {"H01", "H02", "H03", "H04"})
-        self.assertIn("2020", found["H04"]["evidence"])
-        self.assertNotIn("2021", found["H04"]["evidence"])
+        self.assertEqual(set(found), {"H1", "H2", "H3", "H4"})
+        self.assertIn("2020", found["H1"]["evidence"])
+        self.assertNotIn("2021", found["H1"]["evidence"])
 
     def test_missing_data_is_skipped(self):
         _findings, skipped = core.run(self.data(tb=balanced_tb()), categories=["A"])
-        self.assertIn("A04", skipped)  # needs a ledger
-        self.assertNotIn("A01", skipped)
+        self.assertIn("A13-3", skipped)  # needs a ledger
+        self.assertNotIn("A13-1", skipped)
 
     def test_gl_controls(self):
         gl = [
@@ -207,7 +207,73 @@ class TestEngine(EngineCase):
             gl_line("2024-06-01", "521000", credit=75_000, ref="E3"),
         ]
         found = self.codes(self.data(tb=balanced_tb(), gl=gl), categories=["A", "C"])
-        self.assertIn("A04", found)
-        self.assertIn("A05", found)
-        self.assertIn("A11", found)
-        self.assertEqual(found["C02"]["base"], 75_000)
+        self.assertIn("A13-3", found)
+        self.assertIn("A1", found)
+        self.assertIn("A-X3", found)
+        self.assertEqual(found["C19"]["base"], 75_000)
+
+    def test_catalogue_codes(self):
+        """Engine codes are catalogue codes (suffixed when several checks share
+        one), or "-X" codes for checks the catalogue does not list."""
+        self.assertEqual(
+            set(core.REGISTRY),
+            {
+                *("A1", "A5", "A9-1", "A9-2", "A13-1", "A13-2", "A13-3", "A13b", "A13c"),
+                *("A-X1", "A-X2", "A-X3", "A-X4"),
+                *("B4-1", "B4-2", "B12", "B-X1", "B-X2", "B-X3", "B-X4"),
+                *("C1", "C3", "C4", "C9", "C19"),
+                *("D3", "D11"),
+                *("F1", "F2", "F4", "F5", "F-X1"),
+                *("G2", "G8"),
+                *("H1", "H2", "H3", "H4", "H-X1"),
+            },
+        )
+        for code, ctl in core.REGISTRY.items():
+            self.assertEqual(ctl.category, code[0], code)
+        self.assertEqual(core.base_code("A13-2"), "A13")
+        self.assertEqual(core.base_code("A13b"), "A13b")
+        self.assertEqual(core.base_code("A-X1"), "A-X1")
+        self.assertEqual(core.REGISTRY["H2"].severity, "critical")  # catalogue BLOCKING
+        self.assertEqual(core.REGISTRY["H2"].legal_ref, "LPF art. L 13")
+
+    def test_depreciation_classification(self):
+        """CGI art. 7: asset name keywords first, then the account prefix."""
+        c = rates.classify_asset
+        self.assertIs(c("Ordinateur portable HP", "245000"), rates.IT_HARDWARE)
+        self.assertIs(c("Logiciel Sage", ""), rates.SOFTWARE)
+        self.assertIs(c("Camion benne", ""), rates.HEAVY_VEHICLES)
+        self.assertIs(c("Véhicule Toyota", ""), rates.LIGHT_VEHICLES)
+        self.assertIs(c("Climatiseur split", ""), rates.AIR_CONDITIONING)
+        self.assertIs(c("Terrain Bonabéri", "231000"), rates.LAND)
+        self.assertIs(c("Entrepôt Douala", ""), rates.INDUSTRIAL_BUILDINGS)
+        # Short keywords match whole words only: "car" not in "carrelage", "ac" not in "bac"
+        self.assertIs(c("Carrelage hall", ""), rates.FITTINGS)
+        self.assertIs(c("Bac de rétention", ""), rates.OTHER)
+        # Account fallback (SYSCOHADA Révisé)
+        self.assertIs(c("Bien 1", "221000"), rates.LAND)
+        self.assertIs(c("Bien 1", "213000"), rates.SOFTWARE)
+        self.assertIs(c("Bien 1", "232000"), rates.BUILDINGS)
+        self.assertIs(c("Bien 1", "241000"), rates.MACHINERY)
+        self.assertIs(c("Bien 1", "244200"), rates.IT_HARDWARE)
+        self.assertIs(c("Bien 1", "244400"), rates.OFFICE_FURNITURE)
+        self.assertIs(c("Bien 1", "245000"), rates.LIGHT_VEHICLES)
+        self.assertIs(c("Bien 1", "215000"), rates.OTHER)
+        self.assertEqual(rates.OTHER.rate, 0.20)
+        # Small equipment: 100 % only below the small-equipment limit
+        self.assertIs(c("Petit matériel", "", 200_000), rates.SMALL_TOOLS)
+        self.assertIs(c("Petit matériel", "", 600_000), rates.OTHER)
+
+    def test_depreciation_rate_tolerance(self):
+        """± 0.5 point: 25.4 % on IT hardware passes, 25.6 % is flagged."""
+        r = rates.get_rates(2024)
+        asset = {"name": "Serveur", "account_code": "244200", "gross_value": 10_000_000}
+        _cat, _allowed, excess, flagged = rates.depreciation_check(
+            r, {**asset, "depreciation_year": 2_540_000}
+        )
+        self.assertFalse(flagged)
+        self.assertEqual(excess, 0.0)
+        _cat, allowed, excess, flagged = rates.depreciation_check(
+            r, {**asset, "depreciation_year": 2_560_000}
+        )
+        self.assertTrue(flagged)
+        self.assertEqual((allowed, excess), (2_500_000, 60_000))
