@@ -13,7 +13,7 @@
     -->
     <menuitem id="menu_verifiscale_root"
               name="VeriFiscale"
-              web_icon="verifiscale,static/description/icon.png"
+              web_icon="verifiscale,static/description/icon.svg"
               groups="group_verifiscale_auditor"
               sequence="40"/>
 
