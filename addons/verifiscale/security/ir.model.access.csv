@@ -35,3 +35,4 @@ access_payment_proof_auditor,verifiscale.payment.proof auditor,model_verifiscale
 access_reconciliation_auditor,verifiscale.reconciliation auditor,model_verifiscale_reconciliation,group_verifiscale_auditor,1,1,1,1
 access_reconciliation_line_auditor,verifiscale.reconciliation.line auditor,model_verifiscale_reconciliation_line,group_verifiscale_auditor,1,1,1,1
 access_supplier_invoice_auditor,verifiscale.supplier.invoice auditor,model_verifiscale_supplier_invoice,group_verifiscale_auditor,1,1,1,1
+access_invite_wizard,verifiscale.invite.wizard,model_verifiscale_invite_wizard,group_verifiscale_admin,1,1,1,1

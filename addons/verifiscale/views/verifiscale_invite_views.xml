@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_verifiscale_invite_wizard_form" model="ir.ui.view">
+        <field name="name">verifiscale.invite.wizard.form</field>
+        <field name="model">verifiscale.invite.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Invite a User">
+                <p class="text-muted">
+                    The colleague receives an email with an Odoo signup link to choose
+                    their own password. They join this company only, with the role below.
+                </p>
+                <group>
+                    <field name="name" placeholder="Full name"/>
+                    <field name="email" widget="email" placeholder="name@example.com"/>
+                    <field name="role"/>
+                    <field name="company_id" options="{'no_open': True}"/>
+                    <field name="brigade_id" options="{'no_create': True}"/>
+                </group>
+                <footer>
+                    <button name="action_invite" type="object" string="Send Invitation"
+                            class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_invite_wizard" model="ir.actions.act_window">
+        <field name="name">Invite a User</field>
+        <field name="res_model">verifiscale.invite.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

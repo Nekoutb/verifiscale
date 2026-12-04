@@ -293,8 +293,26 @@
                             </field>
                         </page>
                         <page string="Report" name="report">
-                            <div class="alert alert-info mb-0" role="status">
-                                The consolidated findings report appears here (Phase 7).
+                            <div class="d-flex gap-2 mb-3">
+                                <button name="action_print_report" type="object" icon="fa-file-pdf-o"
+                                        string="Print Findings Report" class="btn-primary"/>
+                                <button name="action_export_donations" type="object" icon="fa-download"
+                                        string="Export Donations CSV" class="btn-secondary"/>
+                            </div>
+                            <group>
+                                <group string="Findings">
+                                    <field name="finding_count" string="Current Findings"/>
+                                    <field name="total_impact"/>
+                                </group>
+                                <group string="Other Results">
+                                    <field name="is_add_back_total"/>
+                                    <field name="invoice_issue_count" string="Invoices with Issues"/>
+                                </group>
+                            </group>
+                            <div class="text-muted small">
+                                The report lists the latest control run (dismissed findings excluded),
+                                the IS add-backs and the reconciliations with differences.
+                                Each print or export is written to the audit log.
                             </div>
                         </page>
                         <page string="Notes" name="notes">

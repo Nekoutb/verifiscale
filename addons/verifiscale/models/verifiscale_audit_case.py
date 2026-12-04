@@ -1,3 +1,7 @@
+import base64
+import csv
+import io
+
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
@@ -370,3 +374,94 @@ class VerifiscaleAuditCase(models.Model):
             raise AccessError(self.env._("Only a VeriFiscale administrator can reopen a case."))
         self._apply_state("planning")
         return True
+
+    # ------------------------------------------------------------------ exports
+    def _report_findings(self):
+        """Findings shown in the report: current ones, not dismissed, worst first."""
+        self.ensure_one()
+        return self.current_finding_ids.filtered(lambda f: f.verdict != "dismissed").sorted(
+            lambda f: (-f.severity_rank, f.category, f.code, -f.impact)
+        )
+
+    def _report_summary(self):
+        """Count and impact per severity, worst first, for the report."""
+        self.ensure_one()
+        labels = dict(self.env["verifiscale.control.finding"]._fields["severity"].selection)
+        rows = {}
+        for finding in self._report_findings():
+            row = rows.setdefault(
+                finding.severity,
+                {"label": labels.get(finding.severity), "count": 0, "impact": 0.0},
+            )
+            row["count"] += 1
+            row["impact"] += finding.impact
+        return list(rows.values())
+
+    def action_print_report(self):
+        """Consolidated findings report (PDF). Logged as an export."""
+        self.ensure_one()
+        self.check_access("read")
+        self.env["verifiscale.audit.log"]._record("export", self, "Findings report (PDF)")
+        return self.env.ref("verifiscale.action_report_verifiscale_case").report_action(self)
+
+    def _donations_csv(self):
+        self.ensure_one()
+        lines = self.is_analysis_ids.filtered(lambda a: a.kind == "donations").line_ids
+        out = io.StringIO()
+        writer = csv.writer(out, delimiter=";")
+        writer.writerow(
+            [
+                "Fiscal year",
+                "Date",
+                "Account",
+                "Donee",
+                "Label",
+                "Amount",
+                "Verdict",
+                "Add-back",
+                "Note",
+                "Override reason",
+            ]
+        )
+        verdicts = dict(lines._fields["final_verdict"].selection)
+        for line in lines.sorted(lambda ln: (ln.fiscal_year, ln.date or fields.Date.today())):
+            writer.writerow(
+                [
+                    line.fiscal_year,
+                    line.date or "",
+                    line.account_code or "",
+                    line.partner or "",
+                    line.label or "",
+                    f"{line.amount:.0f}",
+                    verdicts.get(line.final_verdict, ""),
+                    f"{line.final_add_back:.0f}",
+                    line.note or "",
+                    line.override_reason or "",
+                ]
+            )
+        # BOM so that Excel opens the accents correctly.
+        return "﻿" + out.getvalue(), len(lines)
+
+    def action_export_donations(self):
+        """Donations CSV from the IS donations analysis. Logged as an export."""
+        self.ensure_one()
+        self.check_access("read")
+        content, count = self._donations_csv()
+        if not count:
+            raise UserError(self.env._("No donations to export: compute the IS analyses first."))
+        filename = f"{self.name}_donations.csv".replace("/", "-")
+        attachment = self.env["ir.attachment"].create(
+            {
+                "name": filename,
+                "datas": base64.b64encode(content.encode("utf-8")),
+                "mimetype": "text/csv",
+                "res_model": self._name,
+                "res_id": self.id,
+            }
+        )
+        self.env["verifiscale.audit.log"]._record("export", self, f"Donations CSV ({count} lines)")
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{attachment.id}?download=true",
+            "target": "self",
+        }

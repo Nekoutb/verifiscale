@@ -105,6 +105,10 @@
     <menuitem id="menu_verifiscale_beac_rate" name="BEAC Rates"
               parent="menu_verifiscale_config" sequence="50"
               action="action_verifiscale_beac_rate"/>
+    <menuitem id="menu_verifiscale_invite" name="Invite a User"
+              parent="menu_verifiscale_config" sequence="15"
+              action="action_verifiscale_invite_wizard"
+              groups="verifiscale.group_verifiscale_admin"/>
     <menuitem id="menu_verifiscale_audit_log" name="Audit Log"
               parent="menu_verifiscale_config" sequence="90"
               action="action_verifiscale_audit_log"/>

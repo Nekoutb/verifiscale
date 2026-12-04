@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- No print-menu binding: the report is printed from the case button,
+         which writes the export to the audit log. -->
+    <record id="action_report_verifiscale_case" model="ir.actions.report">
+        <field name="name">Consolidated Findings Report</field>
+        <field name="model">verifiscale.audit.case</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">verifiscale.report_case</field>
+        <field name="report_file">verifiscale.report_case</field>
+        <field name="print_report_name">'%s - Findings' % (object.name or '').replace('/', '-')</field>
+    </record>
+
+    <template id="report_case">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="case">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Consolidated Findings Report</h2>
+                        <table class="table table-sm table-borderless mb-3">
+                            <tr>
+                                <td class="w-25"><strong>Case</strong></td>
+                                <td><span t-field="case.name"/> (<span t-field="case.case_type"/>)</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Taxpayer</strong></td>
+                                <td><span t-field="case.taxpayer_id"/> · NIU <span t-field="case.taxpayer_niu"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Fiscal years</strong></td>
+                                <td><span t-field="case.fiscal_years"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status</strong></td>
+                                <td><span t-field="case.state"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Auditors</strong></td>
+                                <td><span t-esc="', '.join(case.auditor_ids.mapped('name'))"/></td>
+                            </tr>
+                        </table>
+
+                        <t t-set="findings" t-value="case._report_findings()"/>
+                        <h4>Summary</h4>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Severity</th>
+                                    <th class="text-end">Findings</th>
+                                    <th class="text-end">Impact (XAF)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="case._report_summary()" t-as="row">
+                                    <td t-esc="row['label']"/>
+                                    <td class="text-end" t-esc="row['count']"/>
+                                    <td class="text-end" t-esc="'{:,.0f}'.format(row['impact']).replace(',', ' ')"/>
+                                </tr>
+                                <tr class="fw-bold">
+                                    <td>Total controls</td>
+                                    <td class="text-end" t-esc="len(findings)"/>
+                                    <td class="text-end" t-esc="'{:,.0f}'.format(sum(findings.mapped('impact'))).replace(',', ' ')"/>
+                                </tr>
+                                <tr>
+                                    <td>IS add-backs (analyses)</td>
+                                    <td/>
+                                    <td class="text-end" t-esc="'{:,.0f}'.format(case.is_add_back_total).replace(',', ' ')"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="text-muted small">
+                            Impacts are estimates from the controls; dismissed findings are excluded.
+                            Rates, account prefixes and legal references are provisional.
+                        </p>
+
+                        <h4>Findings</h4>
+                        <p t-if="not findings">No findings: run the controls first.</p>
+                        <table t-if="findings" class="table table-sm small">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Year</th>
+                                    <th>Finding</th>
+                                    <th>Severity</th>
+                                    <th>Verdict</th>
+                                    <th class="text-end">Impact (XAF)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="findings" t-as="f">
+                                    <td t-esc="f.code"/>
+                                    <td t-esc="f.fiscal_year or ''"/>
+                                    <td>
+                                        <strong t-esc="f.name"/>
+                                        <div t-esc="f.evidence"/>
+                                        <div class="text-muted" t-if="f.legal_ref" t-esc="f.legal_ref"/>
+                                        <div class="text-muted" t-if="f.verdict_reason">
+                                            Auditor: <span t-esc="f.verdict_reason"/>
+                                        </div>
+                                    </td>
+                                    <td><span t-field="f.severity"/></td>
+                                    <td>
+                                        <span t-field="f.verdict"/>
+                                        <span t-if="f.validated"> ✓</span>
+                                    </td>
+                                    <td class="text-end" t-esc="'{:,.0f}'.format(f.impact).replace(',', ' ')"/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-set="analyses" t-value="case.is_analysis_ids.filtered(lambda a: a.total_add_back)"/>
+                        <t t-if="analyses">
+                            <h4>IS Analyses</h4>
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Analysis</th>
+                                        <th class="text-end">Amount</th>
+                                        <th class="text-end">Add-back (XAF)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="analyses" t-as="a">
+                                        <td t-esc="a.name"/>
+                                        <td class="text-end" t-esc="'{:,.0f}'.format(a.total_amount).replace(',', ' ')"/>
+                                        <td class="text-end" t-esc="'{:,.0f}'.format(a.total_add_back).replace(',', ' ')"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <t t-set="recs" t-value="case.reconciliation_ids.filtered(lambda r: r.state == 'differences')"/>
+                        <t t-if="recs">
+                            <h4>Reconciliations with Differences</h4>
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Reconciliation</th>
+                                        <th class="text-end">Differences</th>
+                                        <th class="text-end">Net (XAF)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="recs" t-as="r">
+                                        <td t-esc="r.name"/>
+                                        <td class="text-end" t-esc="r.difference_count"/>
+                                        <td class="text-end" t-esc="'{:,.0f}'.format(r.total_difference).replace(',', ' ')"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
