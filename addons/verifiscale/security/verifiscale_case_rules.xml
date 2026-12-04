@@ -131,5 +131,47 @@
             <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
             <field name="domain_force">[(1, '=', 1)]</field>
         </record>
+        <record id="rule_verifiscale_is_analysis_company" model="ir.rule">
+            <field name="name">VeriFiscale is.analysis: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_is_analysis"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_is_analysis_case" model="ir.rule">
+            <field name="name">VeriFiscale is.analysis: own and brigade cases</field>
+            <field name="model_id" ref="model_verifiscale_is_analysis"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_auditor'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('case_id.auditor_ids', 'in', user.id),
+                ('case_id.create_uid', '=', user.id),
+                ('case_id.brigade_id.member_ids', 'in', user.id),
+                ('case_id.brigade_id.chief_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_verifiscale_is_analysis_admin" model="ir.rule">
+            <field name="name">VeriFiscale is.analysis: administrators see all company cases</field>
+            <field name="model_id" ref="model_verifiscale_is_analysis"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+        <record id="rule_verifiscale_is_analysis_line_company" model="ir.rule">
+            <field name="name">VeriFiscale is.analysis.line: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_is_analysis_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_is_analysis_line_case" model="ir.rule">
+            <field name="name">VeriFiscale is.analysis.line: own and brigade cases</field>
+            <field name="model_id" ref="model_verifiscale_is_analysis_line"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_auditor'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('case_id.auditor_ids', 'in', user.id),
+                ('case_id.create_uid', '=', user.id),
+                ('case_id.brigade_id.member_ids', 'in', user.id),
+                ('case_id.brigade_id.chief_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_verifiscale_is_analysis_line_admin" model="ir.rule">
+            <field name="name">VeriFiscale is.analysis.line: administrators see all company cases</field>
+            <field name="model_id" ref="model_verifiscale_is_analysis_line"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
     </data>
 </odoo>

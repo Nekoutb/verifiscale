@@ -6,6 +6,7 @@ from . import (
     test_gl_reader,
     test_import,
     test_install,
+    test_is_analyses,
     test_isolation,
     test_taxpayer,
 )

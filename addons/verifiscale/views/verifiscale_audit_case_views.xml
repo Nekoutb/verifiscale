@@ -197,9 +197,26 @@
                             </field>
                         </page>
                         <page string="IS Analyses" name="is_analyses">
-                            <div class="alert alert-info mb-0" role="status">
-                                Corporate income tax analyses and overrides appear here (Phase 4).
+                            <div class="d-flex align-items-center mb-2" name="is_buttons">
+                                <button name="action_compute_is_analyses" type="object"
+                                        string="Compute IS Analyses" class="btn-primary"
+                                        icon="fa-calculator" invisible="not id"/>
+                                <span class="ms-auto text-muted" invisible="not is_add_back_total">
+                                    Total to add back:
+                                    <field name="is_add_back_total" class="fw-bold"/> XAF
+                                </span>
                             </div>
+                            <field name="is_analysis_ids" readonly="1">
+                                <list>
+                                    <field name="kind"/>
+                                    <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                                    <field name="line_count" string="Lines"/>
+                                    <field name="review_count"/>
+                                    <field name="override_count"/>
+                                    <field name="total_amount"/>
+                                    <field name="total_add_back" sum="Total"/>
+                                </list>
+                            </field>
                         </page>
                         <page string="Returns" name="returns">
                             <div class="alert alert-info mb-0" role="status">

@@ -106,3 +106,22 @@ def build_case_data(case, add_backs=None):
 def run_controls(case, categories):
     data = build_case_data(case)
     return core.run(data, categories=categories)
+
+
+def add_registries(env, data):
+    """Registries and BEAC rates used by the IS analyses."""
+    from ..engine.is_analyses import normalise_name  # noqa: PLC0415
+
+    data.insurers = {
+        normalise_name(name) for name in env["verifiscale.insurer"].sudo().search([]).mapped("name")
+    }
+    data.donees = {
+        normalise_name(d.name): d.approved
+        for d in env["verifiscale.donee"].sudo().with_context(active_test=False).search([])
+        if d.active or not d.approved
+    }
+    Rate = env["verifiscale.beac.rate"]
+    for year in data.years:
+        rate = Rate._rate_at(f"{year}-12-31")
+        if rate is not None:
+            data.beac_rates[year] = rate

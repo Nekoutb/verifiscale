@@ -113,6 +113,10 @@ class VerifiscaleAuditCase(models.Model):
     gl_available = fields.Boolean(compute="_compute_gl_available")
     control_run_ids = fields.One2many("verifiscale.control.run", "case_id", string="Control Runs")
     finding_ids = fields.One2many("verifiscale.control.finding", "case_id", string="All Findings")
+    is_analysis_ids = fields.One2many("verifiscale.is.analysis", "case_id", string="IS Analyses")
+    is_add_back_total = fields.Float(
+        "IS Add-backs", compute="_compute_is_add_back_total", digits=(16, 0)
+    )
     current_finding_ids = fields.Many2many(
         "verifiscale.control.finding",
         compute="_compute_current_findings",
@@ -136,10 +140,20 @@ class VerifiscaleAuditCase(models.Model):
                 findings.filtered(lambda f: f.verdict != "dismissed").mapped("impact")
             )
 
+    @api.depends("is_analysis_ids.total_add_back")
+    def _compute_is_add_back_total(self):
+        for case in self:
+            case.is_add_back_total = sum(case.is_analysis_ids.mapped("total_add_back"))
+
     def _is_add_backs_by_year(self):
-        """IS add-backs per fiscal year, used by control C01 (filled by IS analyses)."""
+        """IS add-backs per fiscal year (from the IS analyses), used by control C01."""
         self.ensure_one()
-        return {}
+        totals = {}
+        for analysis in self.is_analysis_ids:
+            totals[analysis.fiscal_year] = (
+                totals.get(analysis.fiscal_year, 0.0) + analysis.total_add_back
+            )
+        return totals
 
     @api.depends("company_id")
     def _compute_gl_available(self):
@@ -295,6 +309,18 @@ class VerifiscaleAuditCase(models.Model):
             "name": self.env._("Run Controls"),
             "context": {"default_case_id": self.id},
         }
+
+    def action_compute_is_analyses(self):
+        self.ensure_one()
+        analyses = self.env["verifiscale.is.analysis"]._compute_for_case(self)
+        if not analyses:
+            raise UserError(
+                self.env._(
+                    "Nothing to analyse: import a general ledger, trial balance or "
+                    "fixed-asset register first."
+                )
+            )
+        return True
 
     def action_view_findings(self):
         self.ensure_one()

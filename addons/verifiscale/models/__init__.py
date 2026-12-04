@@ -7,5 +7,7 @@ from . import (
     verifiscale_control,
     verifiscale_control_run,
     verifiscale_dataset,
+    verifiscale_is_analysis,
+    verifiscale_registry,
     verifiscale_taxpayer,
 )

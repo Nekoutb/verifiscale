@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_verifiscale_is_analysis_list" model="ir.ui.view">
+        <field name="name">verifiscale.is.analysis.list</field>
+        <field name="model">verifiscale.is.analysis</field>
+        <field name="arch" type="xml">
+            <list string="IS Analyses" create="false">
+                <field name="case_id" optional="show"/>
+                <field name="kind"/>
+                <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                <field name="line_count" string="Lines"/>
+                <field name="review_count" optional="show"/>
+                <field name="override_count" optional="show"/>
+                <field name="total_amount" sum="Total"/>
+                <field name="total_add_back" sum="Total"/>
+                <field name="computed_on" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_is_analysis_form" model="ir.ui.view">
+        <field name="name">verifiscale.is.analysis.form</field>
+        <field name="model">verifiscale.is.analysis</field>
+        <field name="arch" type="xml">
+            <form string="IS Analysis" create="false">
+                <header>
+                    <button name="action_recompute" type="object" string="Recompute"
+                            confirm="Lines are recomputed from the latest data; overrides on unchanged lines are kept."/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="case_id" readonly="1"/>
+                            <field name="kind" readonly="1"/>
+                            <field name="fiscal_year" readonly="1" options="{'enable_formatting': False}"/>
+                            <field name="computed_on"/>
+                        </group>
+                        <group>
+                            <field name="total_amount"/>
+                            <field name="total_add_back" class="fw-bold"/>
+                            <field name="review_count"/>
+                            <field name="override_count"/>
+                        </group>
+                    </group>
+                    <div class="text-muted mb-2">
+                        Tick <i>Override</i> on a line to set your own verdict and add-back. A
+                        reason is required; the amount to add back updates at once.
+                    </div>
+                    <field name="line_ids">
+                        <list editable="bottom" create="false" delete="false"
+                              decoration-danger="final_verdict == 'add_back'"
+                              decoration-warning="final_verdict == 'review'">
+                            <field name="date"/>
+                            <field name="account_code"/>
+                            <field name="label"/>
+                            <field name="partner" optional="show"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="computed_verdict" optional="show"/>
+                            <field name="computed_add_back" optional="hide"/>
+                            <field name="note" optional="show"/>
+                            <field name="override" widget="boolean_toggle"/>
+                            <field name="override_verdict" readonly="not override"
+                                   required="override"/>
+                            <field name="override_add_back" readonly="not override or override_verdict == 'ok'"/>
+                            <field name="override_reason" readonly="not override" required="override"/>
+                            <field name="final_verdict" widget="badge"
+                                   decoration-danger="final_verdict == 'add_back'"
+                                   decoration-warning="final_verdict == 'review'"
+                                   decoration-success="final_verdict == 'ok'"/>
+                            <field name="final_add_back" sum="Total"/>
+                            <field name="overridden_by" optional="hide"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_is_analysis_search" model="ir.ui.view">
+        <field name="name">verifiscale.is.analysis.search</field>
+        <field name="model">verifiscale.is.analysis</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="case_id"/>
+                <field name="kind"/>
+                <filter name="with_add_back" string="With Add-back" domain="[('total_add_back', '>', 0)]"/>
+                <filter name="to_review" string="Lines to Review" domain="[('review_count', '>', 0)]"/>
+                <group>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                    <filter name="group_case" string="Case" context="{'group_by': 'case_id'}"/>
+                    <filter name="group_year" string="Fiscal Year" context="{'group_by': 'fiscal_year'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_is_analysis" model="ir.actions.act_window">
+        <field name="name">IS Analyses</field>
+        <field name="res_model">verifiscale.is.analysis</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_kind': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No IS analysis yet</p>
+            <p>Open a case and click <i>Compute IS Analyses</i> in its IS tab.</p>
+        </field>
+    </record>
+
+    <!-- Registries -->
+    <record id="view_verifiscale_insurer_list" model="ir.ui.view">
+        <field name="name">verifiscale.insurer.list</field>
+        <field name="model">verifiscale.insurer</field>
+        <field name="arch" type="xml">
+            <list string="Approved Insurers" editable="bottom">
+                <field name="name"/>
+                <field name="approval_ref"/>
+                <field name="niu"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_verifiscale_insurer" model="ir.actions.act_window">
+        <field name="name">Approved Insurers</field>
+        <field name="res_model">verifiscale.insurer</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add an approved insurer</p>
+            <p>Premiums paid to insurers outside this list are added back in the insurance analysis.
+               The registry is shared by all companies.</p>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_donee_list" model="ir.ui.view">
+        <field name="name">verifiscale.donee.list</field>
+        <field name="model">verifiscale.donee</field>
+        <field name="arch" type="xml">
+            <list string="Donees" editable="bottom">
+                <field name="name"/>
+                <field name="niu"/>
+                <field name="approved"/>
+                <field name="approval_ref"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_verifiscale_donee" model="ir.actions.act_window">
+        <field name="name">Donees</field>
+        <field name="res_model">verifiscale.donee</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a donee</p>
+            <p>Donations are deductible only to approved donees, within the limit. The registry is
+               shared by all companies.</p>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_beac_rate_list" model="ir.ui.view">
+        <field name="name">verifiscale.beac.rate.list</field>
+        <field name="model">verifiscale.beac.rate</field>
+        <field name="arch" type="xml">
+            <list string="BEAC Rates" editable="top">
+                <field name="date"/>
+                <field name="rate"/>
+                <field name="source" readonly="1"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_verifiscale_beac_rate" model="ir.actions.act_window">
+        <field name="name">BEAC Rates</field>
+        <field name="res_model">verifiscale.beac.rate</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No BEAC rate yet</p>
+            <p>The rate is read every day from the BEAC website, or entered here. The rate at year
+               end caps the deductible shareholder interest.</p>
+        </field>
+    </record>
+</odoo>

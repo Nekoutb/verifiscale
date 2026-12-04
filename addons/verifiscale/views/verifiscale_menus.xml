@@ -63,6 +63,9 @@
     <menuitem id="menu_verifiscale_control_runs" name="Control Runs"
               parent="menu_verifiscale_audit" sequence="45"
               action="action_verifiscale_control_run"/>
+    <menuitem id="menu_verifiscale_is_analysis" name="IS Analyses"
+              parent="menu_verifiscale_audit" sequence="50"
+              action="action_verifiscale_is_analysis"/>
 
     <!-- Reporting -->
     <menuitem id="menu_verifiscale_finding_analysis" name="Findings Analysis"
@@ -76,6 +79,15 @@
     <menuitem id="menu_verifiscale_control" name="Control Catalogue"
               parent="menu_verifiscale_config" sequence="30"
               action="action_verifiscale_control"/>
+    <menuitem id="menu_verifiscale_insurer" name="Approved Insurers"
+              parent="menu_verifiscale_config" sequence="40"
+              action="action_verifiscale_insurer"/>
+    <menuitem id="menu_verifiscale_donee" name="Donees"
+              parent="menu_verifiscale_config" sequence="45"
+              action="action_verifiscale_donee"/>
+    <menuitem id="menu_verifiscale_beac_rate" name="BEAC Rates"
+              parent="menu_verifiscale_config" sequence="50"
+              action="action_verifiscale_beac_rate"/>
     <menuitem id="menu_verifiscale_audit_log" name="Audit Log"
               parent="menu_verifiscale_config" sequence="90"
               action="action_verifiscale_audit_log"/>
