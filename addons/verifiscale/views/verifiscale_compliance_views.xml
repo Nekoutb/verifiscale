@@ -249,6 +249,50 @@
                             <field name="source"/>
                         </group>
                     </group>
+                    <notebook>
+                        <page string="Mentions" name="mentions">
+                            <group>
+                                <group string="Supplier">
+                                    <field name="supplier_address"/>
+                                    <field name="supplier_rccm"/>
+                                    <field name="supplier_regime"/>
+                                    <field name="supplier_fca_active"/>
+                                    <field name="dgi_reference"/>
+                                </group>
+                                <group string="Customer">
+                                    <field name="customer_name"/>
+                                    <field name="customer_niu"/>
+                                    <field name="vat_exempt"/>
+                                    <field name="exempt_mention" invisible="not vat_exempt"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Payment and Booking" name="booking">
+                            <group>
+                                <group>
+                                    <field name="payment_method"/>
+                                    <field name="payment_date"/>
+                                    <field name="vat_deduction_date"/>
+                                </group>
+                                <group>
+                                    <field name="account_code"/>
+                                    <field name="entry_ref"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Import" name="import">
+                            <group>
+                                <group>
+                                    <field name="is_import"/>
+                                    <field name="customs_ref" invisible="not is_import"/>
+                                </group>
+                                <group>
+                                    <field name="customs_value" invisible="not is_import"/>
+                                    <field name="forwarder" invisible="not is_import"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

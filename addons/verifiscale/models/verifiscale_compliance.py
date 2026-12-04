@@ -11,8 +11,38 @@ TAX_TYPES = [
     ("withholding", "Withholding on purchases (précompte)"),
     ("tsr", "Special income tax (TSR)"),
     ("excise", "Excise duties"),
+    ("cnps", "CNPS social contributions"),
+    ("cfc", "CFC housing levy"),
+    ("fne", "FNE employment fund levy"),
+    ("rav", "Audiovisual levy (RAV)"),
+    ("rent_withholding", "Rent withholding"),
+    ("ircm", "Investment income tax (IRCM)"),
+    ("patente", "Business licence (patente)"),
+    ("foncier", "Property tax (taxe foncière)"),
+    ("stamp", "Stamp duty"),
     ("other", "Other"),
 ]
+
+INVOICE_CONTEXT_FIELDS = (
+    "supplier_address",
+    "supplier_rccm",
+    "supplier_regime",
+    "supplier_fca_active",
+    "customer_name",
+    "customer_niu",
+    "dgi_reference",
+    "vat_exempt",
+    "exempt_mention",
+    "payment_method",
+    "payment_date",
+    "vat_deduction_date",
+    "account_code",
+    "entry_ref",
+    "is_import",
+    "customs_ref",
+    "customs_value",
+    "forwarder",
+)
 
 
 class VerifiscaleTaxReturn(models.Model):
@@ -30,7 +60,12 @@ class VerifiscaleTaxReturn(models.Model):
     )
     company_id = fields.Many2one(related="case_id.company_id", store=True, index=True)
     document_kind = fields.Selection(
-        [("monthly", "Monthly return"), ("dmm", "DMM"), ("annual", "Annual return")],
+        [
+            ("monthly", "Monthly return"),
+            ("dmm", "DMM"),
+            ("annual", "Annual return"),
+            ("notice", "Tax notice (avis)"),
+        ],
         string="Document",
         default="monthly",
         required=True,
@@ -284,6 +319,49 @@ class VerifiscaleSupplierInvoice(models.Model):
     amount_untaxed = fields.Float("Untaxed", digits=(16, 0))
     amount_vat = fields.Float("VAT", digits=(16, 0))
     amount_total = fields.Float("Total", digits=(16, 0))
+    # Mentions and context used by the F controls (CGI art. 143, 150; LPF L 8 bis)
+    supplier_address = fields.Char("Supplier Address")
+    supplier_rccm = fields.Char("Supplier RCCM")
+    supplier_regime = fields.Selection(
+        [("reel", "Actual regime"), ("simplified", "Simplified regime"), ("other", "Other")],
+        string="Supplier Regime",
+    )
+    supplier_fca_active = fields.Selection(
+        [("yes", "Active"), ("no", "Not active"), ("unknown", "Unknown")],
+        string="Supplier in FCA",
+        default="unknown",
+        help="Supplier active in the file of active taxpayers (FCA) at the invoice date.",
+    )
+    customer_name = fields.Char("Customer")
+    customer_niu = fields.Char("Customer NIU")
+    dgi_reference = fields.Char(
+        "DGI E-Invoice Ref.", help="Reference given by the DGI electronic invoicing system."
+    )
+    vat_exempt = fields.Boolean("VAT Exempt", help="The operation is exempt or paid by the State.")
+    exempt_mention = fields.Boolean(
+        "Exemption Mention Printed",
+        help="The invoice shows 'Exonéré' or 'Prise en charge État'.",
+    )
+    payment_method = fields.Selection(
+        [
+            ("bank", "Bank transfer"),
+            ("cheque", "Cheque"),
+            ("mobile", "Mobile money"),
+            ("cash", "Cash"),
+            ("other", "Other"),
+        ],
+        string="Paid By",
+    )
+    payment_date = fields.Date("Paid On")
+    vat_deduction_date = fields.Date(
+        "VAT Deducted On", help="Month in which the VAT of this invoice was deducted."
+    )
+    account_code = fields.Char("Booked To", help="Expense or asset account where it is booked.")
+    entry_ref = fields.Char("Entry Ref.", help="Journal entry reference in the general ledger.")
+    is_import = fields.Boolean("Import")
+    customs_ref = fields.Char("Customs Declaration (DAU)")
+    customs_value = fields.Float("Customs Value", digits=(16, 0))
+    forwarder = fields.Char("Forwarding Agent")
     file = fields.Binary(attachment=True)
     filename = fields.Char()
     source = fields.Selection(
@@ -306,6 +384,7 @@ class VerifiscaleSupplierInvoice(models.Model):
         "amount_untaxed",
         "amount_vat",
         "amount_total",
+        *INVOICE_CONTEXT_FIELDS,
         "case_id.supplier_invoice_ids.invoice_number",
         "case_id.supplier_invoice_ids.supplier_niu",
     )
@@ -330,7 +409,20 @@ class VerifiscaleSupplierInvoice(models.Model):
             "amount_untaxed": self.amount_untaxed,
             "amount_vat": self.amount_vat,
             "amount_total": self.amount_total,
+            **{f: self._engine_value(f) for f in INVOICE_CONTEXT_FIELDS},
         }
+
+    def _engine_value(self, fname):
+        """Engine format: False becomes "" (text), None (date, selection) or 0.0."""
+        value = self[fname]
+        ftype = self._fields[fname].type
+        if ftype == "boolean":
+            return bool(value)
+        if ftype == "float":
+            return value or 0.0
+        if ftype == "char":
+            return (value or "").strip()
+        return value or None
 
     @api.onchange("amount_untaxed")
     def _onchange_amount_untaxed(self):

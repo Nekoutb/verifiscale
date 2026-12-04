@@ -105,9 +105,39 @@ def build_case_data(case, add_backs=None):
         year = inv.invoice_date.year if inv.invoice_date else case.year_to
         data.invoices.setdefault(year, []).append(inv._engine_vals())
     data.returns = [
-        {"tax_type": r.tax_type, "period": r.period, "base": r.base, "tax_due": r.tax_due}
+        {
+            "id": r.id,
+            "tax_type": r.tax_type,
+            "document_kind": r.document_kind,
+            "period": r.period,
+            "fiscal_year": r.fiscal_year,
+            "base": r.base,
+            "tax_due": r.tax_due,
+            "tax_paid": r.tax_paid,
+            "date_filed": r.date_filed or None,
+            "reference": r.reference or "",
+        }
         for r in case.tax_return_ids
     ]
+    data.proofs = [
+        {
+            "return_id": p.return_id.id or None,
+            "tax_type": p.tax_type,
+            "date": p.date,
+            "amount": p.amount,
+            "reference": p.reference or "",
+        }
+        for p in case.payment_proof_ids
+    ]
+    taxpayer = case.taxpayer_id
+    data.taxpayer = {
+        "name": taxpayer.name or "",
+        "niu": taxpayer.niu or "",
+        "regime": taxpayer.regime or "reel",
+        "sector": taxpayer.sector or "",
+        "rccm": taxpayer.rccm or "",
+        "capital": taxpayer.capital or 0.0,
+    }
     return data
 
 

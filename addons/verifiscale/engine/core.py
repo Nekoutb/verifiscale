@@ -51,7 +51,10 @@ class CaseData:
     insurers: set = dataclasses.field(default_factory=set)  # normalised approved names
     donees: dict = dataclasses.field(default_factory=dict)  # normalised name -> approved
     invoices: dict = dataclasses.field(default_factory=dict)  # year -> [supplier invoices]
-    returns: list = dataclasses.field(default_factory=list)  # declared returns
+    returns: list = dataclasses.field(default_factory=list)  # declared returns and notices
+    proofs: list = dataclasses.field(default_factory=list)  # payment proofs
+    taxpayer: dict = dataclasses.field(default_factory=dict)  # name, niu, regime, sector...
+    payroll: dict = dataclasses.field(default_factory=dict)  # year -> [payroll lines]
 
 
 # Engine codes are the catalogue codes (controls_catalog.json). Several checks
