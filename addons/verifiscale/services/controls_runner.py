@@ -1,0 +1,108 @@
+"""Adapter: Odoo case records → engine.CaseData → engine.run."""
+
+from ..engine import core, rates
+
+TB_FIELDS = [
+    "account_code",
+    "account_name",
+    "opening_debit",
+    "opening_credit",
+    "period_debit",
+    "period_credit",
+    "closing_debit",
+    "closing_credit",
+]
+GL_FIELDS = [
+    "date",
+    "journal",
+    "entry_ref",
+    "account_code",
+    "account_name",
+    "label",
+    "partner",
+    "debit",
+    "credit",
+]
+FA_FIELDS = [
+    "asset_code",
+    "name",
+    "account_code",
+    "acquisition_date",
+    "gross_value",
+    "depreciation_rate",
+    "depreciation_year",
+    "accumulated_depreciation",
+    "net_value",
+]
+LPF_FIELDS = [
+    "date_notice",
+    "date_fieldwork_start",
+    "date_fieldwork_end",
+    "date_reassessment",
+    "date_final_notice",
+]
+
+
+def _lines(env, model, case, year, fields):
+    datasets = env["verifiscale.dataset"].search(
+        [
+            ("case_id", "=", case.id),
+            ("fiscal_year", "=", year),
+            ("state", "=", "done"),
+            (
+                "kind",
+                "=",
+                {
+                    "verifiscale.tb.line": "tb",
+                    "verifiscale.gl.line": "gl",
+                    "verifiscale.fa.line": "fa",
+                }[model],
+            ),
+        ]
+    )
+    if not datasets:
+        return []
+    rows = env[model].search_read([("dataset_id", "in", datasets.ids)], fields, order="id")
+    for row in rows:
+        row.pop("id", None)
+        for key, value in row.items():
+            if value is False and key not in ("date", "acquisition_date"):
+                row[key] = (
+                    ""
+                    if key
+                    in (
+                        "account_code",
+                        "account_name",
+                        "label",
+                        "partner",
+                        "journal",
+                        "entry_ref",
+                        "asset_code",
+                        "name",
+                    )
+                    else 0.0
+                )
+            elif value is False:
+                row[key] = None
+    return rows
+
+
+def build_case_data(case, add_backs=None):
+    env = case.env
+    years = list(range(case.year_from, case.year_to + 1))
+    data = core.CaseData(years=years, rates=rates.get_rates(case.year_to))
+    data.regime = case.taxpayer_id.regime or "reel"
+    labels = {f: case._fields[f].get_description(env)["string"] for f in LPF_FIELDS}
+    data.case = {f: case[f] or None for f in LPF_FIELDS}
+    data.case.update({"case_type": case.case_type, "state": case.state, "date_labels": labels})
+    for year in years:
+        data.tb[year] = _lines(env, "verifiscale.tb.line", case, year, TB_FIELDS)
+        data.gl[year] = _lines(env, "verifiscale.gl.line", case, year, GL_FIELDS)
+        data.fa[year] = _lines(env, "verifiscale.fa.line", case, year, FA_FIELDS)
+    data.add_backs = add_backs if add_backs is not None else case._is_add_backs_by_year()
+    return data
+
+
+def run_controls(case, categories):
+    data = build_case_data(case)
+    return core.run(data, categories=categories)

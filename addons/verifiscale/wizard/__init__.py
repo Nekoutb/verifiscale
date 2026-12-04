@@ -1,1 +1,5 @@
-from . import verifiscale_gl_pull_wizard, verifiscale_import_wizard
+from . import (
+    verifiscale_control_run_wizard,
+    verifiscale_gl_pull_wizard,
+    verifiscale_import_wizard,
+)

@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Catalogue -->
+    <record id="view_verifiscale_control_list" model="ir.ui.view">
+        <field name="name">verifiscale.control.list</field>
+        <field name="model">verifiscale.control</field>
+        <field name="arch" type="xml">
+            <list string="Control Catalogue" decoration-muted="not implemented">
+                <field name="code"/>
+                <field name="category"/>
+                <field name="name"/>
+                <field name="legal_ref"/>
+                <field name="severity" widget="badge"
+                       decoration-danger="severity in ('high', 'critical')"
+                       decoration-warning="severity == 'medium'"
+                       decoration-info="severity in ('low', 'info')"/>
+                <field name="implemented"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_control_form" model="ir.ui.view">
+        <field name="name">verifiscale.control.form</field>
+        <field name="model">verifiscale.control</field>
+        <field name="arch" type="xml">
+            <form string="Control">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="code" class="me-2"/> <field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="category"/>
+                            <field name="severity"/>
+                        </group>
+                        <group>
+                            <field name="legal_ref"/>
+                            <field name="implemented"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="What the control checks"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_verifiscale_control_search" model="ir.ui.view">
+        <field name="name">verifiscale.control.search</field>
+        <field name="model">verifiscale.control</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="legal_ref"/>
+                <filter name="implemented" string="Implemented" domain="[('implemented', '=', True)]"/>
+                <filter name="not_implemented" string="Not Built Yet" domain="[('implemented', '=', False)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_verifiscale_control" model="ir.actions.act_window">
+        <field name="name">Control Catalogue</field>
+        <field name="res_model">verifiscale.control</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_category': 1}</field>
+    </record>
+
+    <!-- Runs -->
+    <record id="view_verifiscale_control_run_list" model="ir.ui.view">
+        <field name="name">verifiscale.control.run.list</field>
+        <field name="model">verifiscale.control.run</field>
+        <field name="arch" type="xml">
+            <list string="Control Runs" create="false">
+                <field name="date"/>
+                <field name="case_id"/>
+                <field name="categories"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="finding_count" string="Findings"/>
+                <field name="total_impact" sum="Total"/>
+                <field name="skipped" optional="hide"/>
+                <button name="action_view_findings" type="object" string="Findings" icon="fa-list"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_verifiscale_control_run" model="ir.actions.act_window">
+        <field name="name">Control Runs</field>
+        <field name="res_model">verifiscale.control.run</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Findings -->
+    <record id="view_verifiscale_finding_list" model="ir.ui.view">
+        <field name="name">verifiscale.control.finding.list</field>
+        <field name="model">verifiscale.control.finding</field>
+        <field name="arch" type="xml">
+            <list string="Findings" create="false" decoration-muted="verdict == 'dismissed'">
+                <field name="case_id" optional="show"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="fiscal_year" options="{'enable_formatting': False}" optional="show"/>
+                <field name="severity" widget="badge"
+                       decoration-danger="severity in ('high', 'critical')"
+                       decoration-warning="severity == 'medium'"
+                       decoration-info="severity in ('low', 'info')"/>
+                <field name="legal_ref" optional="show"/>
+                <field name="evidence" optional="hide"/>
+                <field name="account_code" optional="hide"/>
+                <field name="impact" sum="Total"/>
+                <field name="verdict" widget="badge"
+                       decoration-success="verdict == 'confirmed'"
+                       decoration-muted="verdict == 'dismissed'"/>
+                <field name="validated" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_finding_form" model="ir.ui.view">
+        <field name="name">verifiscale.control.finding.form</field>
+        <field name="model">verifiscale.control.finding</field>
+        <field name="arch" type="xml">
+            <form string="Finding" create="false">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"
+                            invisible="verdict == 'confirmed'"/>
+                    <button name="action_dismiss" type="object" string="Dismiss"
+                            invisible="verdict == 'dismissed'"/>
+                    <button name="action_reset" type="object" string="Back to Review"
+                            invisible="verdict == 'pending'"/>
+                    <button name="action_validate" type="object" string="Validate"
+                            invisible="verdict == 'pending' or validated"
+                            groups="verifiscale.group_verifiscale_supervisor"/>
+                    <field name="verdict" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Validated" bg_color="text-bg-success"
+                            invisible="not validated"/>
+                    <div class="oe_title">
+                        <h1><field name="code" readonly="1" class="me-2"/> <field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="case_id" readonly="1"/>
+                            <field name="fiscal_year" readonly="1" options="{'enable_formatting': False}"/>
+                            <field name="severity" readonly="1"/>
+                            <field name="legal_ref" readonly="1"/>
+                            <field name="account_code" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="base" readonly="1"/>
+                            <field name="impact" readonly="1"/>
+                            <field name="verdict_user_id"/>
+                            <field name="validated_by" invisible="not validated"/>
+                            <field name="run_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Evidence">
+                        <field name="evidence" nolabel="1" colspan="2" readonly="1"/>
+                    </group>
+                    <group string="Verdict">
+                        <field name="verdict_reason" nolabel="1" colspan="2"
+                               placeholder="Reason (required to dismiss)"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_verifiscale_finding_search" model="ir.ui.view">
+        <field name="name">verifiscale.control.finding.search</field>
+        <field name="model">verifiscale.control.finding</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="case_id"/>
+                <field name="taxpayer_id"/>
+                <field name="code"/>
+                <field name="name"/>
+                <filter name="to_review" string="To Review" domain="[('verdict', '=', 'pending')]"/>
+                <filter name="confirmed" string="Confirmed" domain="[('verdict', '=', 'confirmed')]"/>
+                <filter name="not_validated" string="Not Validated"
+                        domain="[('verdict', '!=', 'pending'), ('validated', '=', False)]"/>
+                <separator/>
+                <filter name="serious" string="High and Critical"
+                        domain="[('severity', 'in', ('high', 'critical'))]"/>
+                <filter name="with_impact" string="With Impact" domain="[('impact', '>', 0)]"/>
+                <group>
+                    <filter name="group_severity" string="Severity" context="{'group_by': 'severity'}"/>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category'}"/>
+                    <filter name="group_case" string="Case" context="{'group_by': 'case_id'}"/>
+                    <filter name="group_verdict" string="Verdict" context="{'group_by': 'verdict'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_verifiscale_finding_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.control.finding.pivot</field>
+        <field name="model">verifiscale.control.finding</field>
+        <field name="arch" type="xml">
+            <pivot string="Findings Analysis">
+                <field name="category" type="row"/>
+                <field name="severity" type="col"/>
+                <field name="impact" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_verifiscale_finding_graph" model="ir.ui.view">
+        <field name="name">verifiscale.control.finding.graph</field>
+        <field name="model">verifiscale.control.finding</field>
+        <field name="arch" type="xml">
+            <graph string="Findings Analysis" type="bar">
+                <field name="category"/>
+                <field name="impact" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="action_verifiscale_finding" model="ir.actions.act_window">
+        <field name="name">Findings</field>
+        <field name="res_model">verifiscale.control.finding</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No findings yet</p>
+            <p>Run the controls on a case to see its findings, grouped by severity.</p>
+        </field>
+    </record>
+    <record id="action_verifiscale_finding_analysis" model="ir.actions.act_window">
+        <field name="name">Findings Analysis</field>
+        <field name="res_model">verifiscale.control.finding</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_confirmed': 1}</field>
+    </record>
+
+    <!-- Run wizard -->
+    <record id="view_verifiscale_control_run_wizard_form" model="ir.ui.view">
+        <field name="name">verifiscale.control.run.wizard.form</field>
+        <field name="model">verifiscale.control.run.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Run Controls">
+                <group>
+                    <field name="case_id" readonly="context.get('default_case_id')"
+                           options="{'no_create': True}"/>
+                </group>
+                <group string="Categories">
+                    <group>
+                        <field name="cat_a"/>
+                        <field name="cat_b"/>
+                        <field name="cat_c"/>
+                    </group>
+                    <group>
+                        <field name="cat_d"/>
+                        <field name="cat_h"/>
+                    </group>
+                </group>
+                <group string="Data used">
+                    <field name="dataset_summary" nolabel="1" colspan="2"/>
+                </group>
+                <footer>
+                    <button name="action_run" type="object" string="Run" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_verifiscale_control_run_wizard" model="ir.actions.act_window">
+        <field name="name">Run Controls</field>
+        <field name="res_model">verifiscale.control.run.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

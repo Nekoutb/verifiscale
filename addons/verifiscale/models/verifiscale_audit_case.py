@@ -111,8 +111,36 @@ class VerifiscaleAuditCase(models.Model):
     dataset_ids = fields.One2many("verifiscale.dataset", "case_id", string="Datasets")
     dataset_count = fields.Integer(compute="_compute_dataset_count")
     gl_available = fields.Boolean(compute="_compute_gl_available")
+    control_run_ids = fields.One2many("verifiscale.control.run", "case_id", string="Control Runs")
+    finding_ids = fields.One2many("verifiscale.control.finding", "case_id", string="All Findings")
+    current_finding_ids = fields.Many2many(
+        "verifiscale.control.finding",
+        compute="_compute_current_findings",
+        string="Findings",
+        help="Findings of the latest control run plus invoice checks.",
+    )
+    finding_count = fields.Integer(compute="_compute_current_findings")
+    total_impact = fields.Float("Impact (XAF)", compute="_compute_current_findings", digits=(16, 0))
 
     # ------------------------------------------------------------------ computes
+    @api.depends("control_run_ids", "finding_ids.impact", "finding_ids.verdict")
+    def _compute_current_findings(self):
+        for case in self:
+            latest = case.control_run_ids[:1]
+            findings = case.finding_ids.filtered(
+                lambda f, run=latest: f.source != "control" or f.run_id == run
+            )
+            case.current_finding_ids = findings
+            case.finding_count = len(findings)
+            case.total_impact = sum(
+                findings.filtered(lambda f: f.verdict != "dismissed").mapped("impact")
+            )
+
+    def _is_add_backs_by_year(self):
+        """IS add-backs per fiscal year, used by control C01 (filled by IS analyses)."""
+        self.ensure_one()
+        return {}
+
     @api.depends("company_id")
     def _compute_gl_available(self):
         for case in self:
@@ -255,6 +283,26 @@ class VerifiscaleAuditCase(models.Model):
             "verifiscale.action_verifiscale_import_wizard"
         )
         action["context"] = {"default_case_id": self.id, "default_fiscal_year": self.year_to}
+        return action
+
+    def action_run_controls(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "res_model": "verifiscale.control.run.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "name": self.env._("Run Controls"),
+            "context": {"default_case_id": self.id},
+        }
+
+    def action_view_findings(self):
+        self.ensure_one()
+        action = self.env["ir.actions.act_window"]._for_xml_id(
+            "verifiscale.action_verifiscale_finding"
+        )
+        action["domain"] = [("id", "in", self.current_finding_ids.ids)]
+        action["context"] = {"search_default_group_severity": 1}
         return action
 
     def action_pull_gl(self):

@@ -41,6 +41,9 @@
     <menuitem id="menu_verifiscale_taxpayer" name="Taxpayers"
               parent="menu_verifiscale_cases" sequence="30"
               action="action_verifiscale_taxpayer"/>
+    <menuitem id="menu_verifiscale_finding" name="Findings"
+              parent="menu_verifiscale_cases" sequence="40"
+              action="action_verifiscale_finding"/>
 
     <!-- Audit -->
     <menuitem id="menu_verifiscale_import" name="Import a File"
@@ -54,11 +57,25 @@
               parent="menu_verifiscale_audit" sequence="30" active="False"
               action="action_verifiscale_gl_pull_wizard"/>
     <function model="verifiscale.gl.pull.wizard" name="_sync_menu"/>
+    <menuitem id="menu_verifiscale_run_controls" name="Run Controls"
+              parent="menu_verifiscale_audit" sequence="40"
+              action="action_verifiscale_control_run_wizard"/>
+    <menuitem id="menu_verifiscale_control_runs" name="Control Runs"
+              parent="menu_verifiscale_audit" sequence="45"
+              action="action_verifiscale_control_run"/>
+
+    <!-- Reporting -->
+    <menuitem id="menu_verifiscale_finding_analysis" name="Findings Analysis"
+              parent="menu_verifiscale_reporting" sequence="10"
+              action="action_verifiscale_finding_analysis"/>
 
     <!-- Configuration -->
     <menuitem id="menu_verifiscale_brigade" name="Brigades"
               parent="menu_verifiscale_config" sequence="20"
               action="action_verifiscale_brigade"/>
+    <menuitem id="menu_verifiscale_control" name="Control Catalogue"
+              parent="menu_verifiscale_config" sequence="30"
+              action="action_verifiscale_control"/>
     <menuitem id="menu_verifiscale_audit_log" name="Audit Log"
               parent="menu_verifiscale_config" sequence="90"
               action="action_verifiscale_audit_log"/>

@@ -154,9 +154,47 @@
                             </field>
                         </page>
                         <page string="Controls" name="controls">
-                            <div class="alert alert-info mb-0" role="status">
-                                Control runs and findings appear here (Phase 3).
+                            <div class="d-flex align-items-center mb-2" name="control_buttons">
+                                <button name="action_run_controls" type="object" string="Run Controls"
+                                        class="btn-primary" icon="fa-play" invisible="not id"/>
+                                <button name="action_view_findings" type="object"
+                                        string="Findings by Severity" class="btn-secondary ms-2"
+                                        icon="fa-list" invisible="not finding_count"/>
+                                <span class="ms-auto text-muted" invisible="not finding_count">
+                                    <field name="finding_count" class="fw-bold"/> finding(s),
+                                    impact <field name="total_impact" class="fw-bold"/> XAF
+                                </span>
                             </div>
+                            <field name="current_finding_ids" readonly="1">
+                                <list decoration-muted="verdict == 'dismissed'">
+                                    <field name="code"/>
+                                    <field name="name"/>
+                                    <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                                    <field name="severity" widget="badge"
+                                           decoration-danger="severity in ('high', 'critical')"
+                                           decoration-warning="severity == 'medium'"
+                                           decoration-info="severity in ('low', 'info')"/>
+                                    <field name="legal_ref" optional="hide"/>
+                                    <field name="evidence" optional="show"/>
+                                    <field name="impact" sum="Total"/>
+                                    <field name="verdict" widget="badge"
+                                           decoration-success="verdict == 'confirmed'"/>
+                                    <field name="validated" optional="show"/>
+                                </list>
+                            </field>
+                            <separator string="Run History"/>
+                            <field name="control_run_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="categories"/>
+                                    <field name="user_id" widget="many2one_avatar_user"/>
+                                    <field name="finding_count" string="Findings"/>
+                                    <field name="total_impact"/>
+                                    <field name="skipped" optional="show"/>
+                                    <button name="action_view_findings" type="object"
+                                            string="Findings" icon="fa-list"/>
+                                </list>
+                            </field>
                         </page>
                         <page string="IS Analyses" name="is_analyses">
                             <div class="alert alert-info mb-0" role="status">

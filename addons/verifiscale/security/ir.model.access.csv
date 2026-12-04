@@ -14,3 +14,10 @@ access_fa_line_auditor,verifiscale.fa.line auditor,model_verifiscale_fa_line,gro
 access_import_wizard,verifiscale.import.wizard,model_verifiscale_import_wizard,group_verifiscale_auditor,1,1,1,1
 access_import_wizard_column,verifiscale.import.wizard.column,model_verifiscale_import_wizard_column,group_verifiscale_auditor,1,1,1,1
 access_gl_pull_wizard,verifiscale.gl.pull.wizard,model_verifiscale_gl_pull_wizard,group_verifiscale_auditor,1,1,1,1
+access_control_auditor,verifiscale.control auditor,model_verifiscale_control,group_verifiscale_auditor,1,0,0,0
+access_control_admin,verifiscale.control admin,model_verifiscale_control,group_verifiscale_admin,1,1,1,1
+access_control_run_auditor,verifiscale.control.run auditor,model_verifiscale_control_run,group_verifiscale_auditor,1,0,1,0
+access_control_run_admin,verifiscale.control.run admin,model_verifiscale_control_run,group_verifiscale_admin,1,1,1,1
+access_finding_auditor,verifiscale.control.finding auditor,model_verifiscale_control_finding,group_verifiscale_auditor,1,1,1,0
+access_finding_admin,verifiscale.control.finding admin,model_verifiscale_control_finding,group_verifiscale_admin,1,1,1,1
+access_control_run_wizard,verifiscale.control.run.wizard,model_verifiscale_control_run_wizard,group_verifiscale_auditor,1,1,1,1

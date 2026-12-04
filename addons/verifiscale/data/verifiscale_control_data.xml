@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Implemented controls come from the engine registry (engine/controls).
+         Re-run on every upgrade so titles, references and severities stay in
+         step with the code. -->
+    <function model="verifiscale.control" name="_sync_catalogue"/>
+</odoo>

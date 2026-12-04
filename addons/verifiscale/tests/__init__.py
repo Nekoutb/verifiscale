@@ -1,6 +1,8 @@
 from . import (
     test_audit_case,
     test_audit_log,
+    test_controls,
+    test_engine,
     test_gl_reader,
     test_import,
     test_install,
