@@ -437,9 +437,14 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ Payroll registers are read line by line (`verifiscale.payroll.line`); supplier invoices capture every legal mention (CGI art. 150) and the context of CGI art. 143; returns cover CNPS, CFC, FNE, RAV, rent withholding, IRCM, patente, property tax, stamp duty, annual IS, and tax notices
 - Each check's limits (data not captured, approximations) are in its docstring
 
-### Still open (to confirm with the user)
-- Readings to confirm: VAT deduction deadline (F10: 31 Dec of invoice year + 2); late interest counts each started month (H7); IS instalments 2.2 % / 5.5 % of monthly turnover (C2, G11; the catalogue's "¼ of IS N-1" is outdated); RAV scale, CFC employer 1.5 %, patente of N on turnover of N-1
-- Accounts used where the catalogue's differ from SYSCOHADA Révisé: 4451 VAT on assets (catalogue 4456), 4449 VAT credit (4431), rents 6221/6222 (6232 is leasing), land 22 (21)
+### Confirmed with the user (2026-12-04)
+- ☑ VAT deduction deadline: 31 Dec of invoice year + 2 (F10)
+- ☑ Late interest: each started month counts in full, 1.5 %, capped at 50 % (H7)
+- ☑ IS instalments: 2.2 % (actual regime) / 5.5 % (simplified) of monthly turnover (C2, G11); the catalogue's "¼ of IS N-1" is outdated
+- ☑ RAV scale, CFC employer 1.5 %, patente of N assessed on turnover of N-1
+- ☑ Accounts where the catalogue differs from SYSCOHADA Révisé: 4451 VAT on assets (catalogue 4456), 4449 VAT credit (4431), rents 6221/6222 (6232 is leasing), land 22 (21)
+
+### Still open
 - Not in the data: shareholders' holding % (C14, C18), expatriate status (C13), landlord status for the 5 %/10 % rent withholding (E16), patente activity class (I2), sector benchmarks (G3, G10: rate keys left empty), collected/deductible split on VAT returns (D22–D24 estimate it)
 ---
 
