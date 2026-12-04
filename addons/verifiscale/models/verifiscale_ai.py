@@ -1,6 +1,6 @@
 import base64
 
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.modules import module
 
@@ -15,6 +15,7 @@ class VerifiscaleAIMixin(models.AbstractModel):
 
     ai_available = fields.Boolean(compute="_compute_ai_available")
 
+    @api.depends_context("uid")
     def _compute_ai_available(self):
         available = ai_reader.available(self.env)
         for rec in self:

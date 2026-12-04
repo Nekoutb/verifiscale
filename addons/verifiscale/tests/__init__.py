@@ -6,6 +6,7 @@ from . import (
     test_controls,
     test_engine,
     test_exports,
+    test_flow,
     test_gl_reader,
     test_import,
     test_install,

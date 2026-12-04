@@ -128,7 +128,7 @@ class VerifiscaleControlFinding(models.Model):
     severity_rank = fields.Integer(compute="_compute_severity_rank", store=True)
     evidence = fields.Text()
     account_code = fields.Char()
-    fiscal_year = fields.Integer()
+    fiscal_year = fields.Integer(index=True)
     base = fields.Float("Base (XAF)", digits=(16, 0))
     impact = fields.Float("Impact (XAF)", digits=(16, 0), tracking=True)
     source = fields.Selection(
@@ -140,6 +140,7 @@ class VerifiscaleControlFinding(models.Model):
         [("pending", "To review"), ("confirmed", "Confirmed"), ("dismissed", "Dismissed")],
         default="pending",
         required=True,
+        index=True,
         tracking=True,
     )
     verdict_reason = fields.Text(tracking=True)

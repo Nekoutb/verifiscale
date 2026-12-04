@@ -32,6 +32,10 @@ TRANSITIONS = {
     "action_close": ("notified", "closed", "verifiscale.group_verifiscale_brigade_chief"),
 }
 
+# Assigning a case (auditors, brigade) is reserved to brigade chiefs and admins
+# (story 16). Provisional until the role split is approved.
+ASSIGNMENT_FIELDS = {"auditor_ids", "brigade_id"}
+
 # The five LPF procedure dates, in the order they must occur. Provisional
 # labels, to confirm against the current VerifiScale app.
 LPF_DATES = [
@@ -110,6 +114,7 @@ class VerifiscaleAuditCase(models.Model):
         "Reassessment Notice", tracking=True, help="Notification de redressement."
     )
     date_final_notice = fields.Date("Final Notice", tracking=True, help="Notification définitive.")
+    can_assign = fields.Boolean(compute="_compute_can_assign")
     lpf_progress = fields.Integer("LPF Steps Done", compute="_compute_lpf_progress")
     notes = fields.Html()
     dataset_ids = fields.One2many("verifiscale.dataset", "case_id", string="Datasets")
@@ -142,6 +147,12 @@ class VerifiscaleAuditCase(models.Model):
     total_impact = fields.Float("Impact (XAF)", compute="_compute_current_findings", digits=(16, 0))
 
     # ------------------------------------------------------------------ computes
+    @api.depends_context("uid")
+    def _compute_can_assign(self):
+        can = self.env.user.has_group("verifiscale.group_verifiscale_brigade_chief")
+        for case in self:
+            case.can_assign = can
+
     @api.depends("control_run_ids", "finding_ids.impact", "finding_ids.verdict")
     def _compute_current_findings(self):
         for case in self:
@@ -264,13 +275,22 @@ class VerifiscaleAuditCase(models.Model):
         cases = super().create(vals_list)
         if is_auditor:
             # The creator is assigned unless auditors were chosen explicitly.
-            cases.filtered(lambda c: not c.auditor_ids).auditor_ids = [(4, user.id)]
+            cases.filtered(lambda c: not c.auditor_ids).with_context(
+                verifiscale_self_assign=True
+            ).auditor_ids = [(4, user.id)]
         self.env["verifiscale.audit.log"]._record("create", cases)
         return cases
 
     def write(self, vals):
         if "state" in vals and not self.env.context.get("verifiscale_state_change"):
             raise UserError(self.env._("Use the status buttons to change a case's status."))
+        if (
+            ASSIGNMENT_FIELDS & set(vals)
+            and not self.env.context.get("verifiscale_self_assign")
+            and not self.env.su
+            and not self.env.user.has_group("verifiscale.group_verifiscale_brigade_chief")
+        ):
+            raise AccessError(self.env._("Only a brigade chief can assign or reassign a case."))
         return super().write(vals)
 
     def unlink(self):

@@ -102,8 +102,10 @@
                             </div>
                         </group>
                         <group>
-                            <field name="brigade_id"/>
-                            <field name="auditor_ids" widget="many2many_avatar_user"/>
+                            <field name="can_assign" invisible="1"/>
+                            <field name="brigade_id" readonly="id and not can_assign"/>
+                            <field name="auditor_ids" widget="many2many_avatar_user"
+                                   readonly="id and not can_assign"/>
                             <field name="risk_level"/>
                             <field name="company_id" groups="base.group_multi_company"
                                    readonly="id"/>
@@ -348,6 +350,41 @@
                     <filter name="group_taxpayer" string="Taxpayer" context="{'group_by': 'taxpayer_id'}"/>
                 </group>
             </search>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_audit_case_graph" model="ir.ui.view">
+        <field name="name">verifiscale.audit.case.graph</field>
+        <field name="model">verifiscale.audit.case</field>
+        <field name="arch" type="xml">
+            <graph string="Cases" type="bar" stacked="1">
+                <field name="state"/>
+                <field name="case_type"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_audit_case_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.audit.case.pivot</field>
+        <field name="model">verifiscale.audit.case</field>
+        <field name="arch" type="xml">
+            <pivot string="Cases" sample="1">
+                <field name="brigade_id" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_case_dashboard" model="ir.actions.act_window">
+        <field name="name">Cases Dashboard</field>
+        <field name="res_model">verifiscale.audit.case</field>
+        <field name="view_mode">graph,pivot,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('view_verifiscale_audit_case_graph')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_verifiscale_audit_case_pivot')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No cases yet</p>
+            <p>Cases by status, type and brigade.</p>
         </field>
     </record>
 

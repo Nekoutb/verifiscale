@@ -85,6 +85,9 @@
               action="action_verifiscale_supplier_invoice"/>
 
     <!-- Reporting -->
+    <menuitem id="menu_verifiscale_case_dashboard" name="Cases Dashboard"
+              parent="menu_verifiscale_reporting" sequence="5"
+              action="action_verifiscale_case_dashboard"/>
     <menuitem id="menu_verifiscale_finding_analysis" name="Findings Analysis"
               parent="menu_verifiscale_reporting" sequence="10"
               action="action_verifiscale_finding_analysis"/>
