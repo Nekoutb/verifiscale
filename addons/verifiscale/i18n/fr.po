@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261123\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 22:04+0000\n"
-"PO-Revision-Date: 2026-12-03 22:04+0000\n"
+"POT-Creation-Date: 2026-12-03 22:40+0000\n"
+"PO-Revision-Date: 2026-12-03 22:40+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -25,7 +25,9 @@ msgstr "Administrateur VerifiScale"
 msgid ""
 "All cases of the company, invitations, registries, settings and case "
 "deletion. Not an Odoo system administrator."
-msgstr "Tous les dossiers de la société, invitations, registres, paramètres et suppression de dossiers. Pas un administrateur système Odoo."
+msgstr ""
+"Tous les dossiers de la société, invitations, registres, paramètres et "
+"suppression de dossiers. Pas un administrateur système Odoo."
 
 #. module: verifiscale
 #: model:res.groups,comment:verifiscale.group_verifiscale_supervisor
@@ -36,6 +38,11 @@ msgstr "Tous les dossiers de sa brigade ; valide les verdicts."
 #: model:res.groups,comment:verifiscale.group_verifiscale_brigade_chief
 msgid "Also assigns cases and moves them to Report, Notified or Closed."
 msgstr "Affecte aussi les dossiers et les passe en Rapport, Notifié ou Clos."
+
+#. module: verifiscale
+#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_audit
+msgid "Audit"
+msgstr "Audit"
 
 #. module: verifiscale
 #: model:res.groups,name:verifiscale.group_verifiscale_auditor
@@ -57,7 +64,14 @@ msgstr "Dossiers"
 msgid ""
 "Cases assigned to them or in their brigade: upload data, run controls, set "
 "verdicts and overrides."
-msgstr "Dossiers qui lui sont affectés ou de sa brigade : chargement des données, lancement des contrôles, verdicts et corrections."
+msgstr ""
+"Dossiers qui lui sont affectés ou de sa brigade : chargement des données, "
+"lancement des contrôles, verdicts et corrections."
+
+#. module: verifiscale
+#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_compliance
+msgid "Compliance"
+msgstr "Conformité"
 
 #. module: verifiscale
 #: model:ir.ui.menu,name:verifiscale.menu_verifiscale_config
@@ -70,11 +84,6 @@ msgid "Dashboard"
 msgstr "Tableau de bord"
 
 #. module: verifiscale
-#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_data
-msgid "Data"
-msgstr "Données"
-
-#. module: verifiscale
 #: model:ir.module.category,name:verifiscale.module_category_verifiscale
 msgid "Fiscal Audit"
 msgstr "Audit fiscal"
@@ -84,7 +93,10 @@ msgstr "Audit fiscal"
 msgid ""
 "Fiscal audit for Cameroon (CGI 2025, SYSCOHADA Révisé, LPF). AI-assisted "
 "reading and General Ledger access settings will appear here."
-msgstr "Audit fiscal pour le Cameroun (CGI 2025, SYSCOHADA Révisé, LPF). Les paramètres de lecture assistée par IA et d'accès au grand livre apparaîtront ici."
+msgstr ""
+"Audit fiscal pour le Cameroun (CGI 2025, SYSCOHADA Révisé, LPF). Les "
+"paramètres de lecture assistée par IA et d'accès au grand livre apparaîtront"
+" ici."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.res_config_settings_view_form
@@ -92,19 +104,9 @@ msgid "General"
 msgstr "Général"
 
 #. module: verifiscale
-#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_is
-msgid "IS Analyses"
-msgstr "Analyses IS"
-
-#. module: verifiscale
-#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_reports
-msgid "Reports"
-msgstr "Rapports"
-
-#. module: verifiscale
-#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_returns
-msgid "Returns & Reconciliations"
-msgstr "Déclarations & Rapprochements"
+#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_reporting
+msgid "Reporting"
+msgstr "Analyse"
 
 #. module: verifiscale
 #: model:ir.actions.act_window,name:verifiscale.action_verifiscale_config_settings
@@ -116,11 +118,6 @@ msgstr "Paramètres"
 #: model:res.groups,name:verifiscale.group_verifiscale_supervisor
 msgid "Supervisor"
 msgstr "Superviseur"
-
-#. module: verifiscale
-#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_taxpayers
-msgid "Taxpayers"
-msgstr "Contribuables"
 
 #. module: verifiscale
 #: model:ir.ui.menu,name:verifiscale.menu_verifiscale_root

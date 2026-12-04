@@ -12,7 +12,7 @@ Start the stack (creates `.env` with a random DB password on first run):
 ```powershell
 ./scripts/dev.ps1 up
 ```
-Install the module in the dev database:
+Install the module (plus the full-screen app menu, OCA `web_responsive`) in the dev database:
 ```powershell
 ./scripts/dev.ps1 install
 ```

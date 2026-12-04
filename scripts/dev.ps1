@@ -3,7 +3,7 @@
     VeriFiscale developer helper (Docker Compose wrapper).
 .EXAMPLE
     ./scripts/dev.ps1 up
-    ./scripts/dev.ps1 install            # install verifiscale in the dev DB
+    ./scripts/dev.ps1 install            # install verifiscale + web_responsive (full-screen app menu) in the dev DB
     ./scripts/dev.ps1 upgrade
     ./scripts/dev.ps1 test               # fresh test DB, install + run tagged tests
     ./scripts/dev.ps1 i18n               # re-export addons/verifiscale/i18n/fr.po template
@@ -37,7 +37,7 @@ switch ($Command) {
     'up'      { docker compose up -d --build; Write-Host 'Odoo: http://localhost:8069' }
     'down'    { docker compose down }
     'logs'    { docker compose logs -f odoo }
-    'install' { docker compose up -d db; Invoke-Odoo @('-d', $Database, '-i', $Module, '--stop-after-init') }
+    'install' { docker compose up -d db; Invoke-Odoo @('-d', $Database, '-i', "$Module,web_responsive", '--stop-after-init') }
     'upgrade' { docker compose up -d db; Invoke-Odoo @('-d', $Database, '-u', $Module, '--stop-after-init') }
     'test' {
         docker compose up -d db

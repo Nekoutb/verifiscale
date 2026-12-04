@@ -109,52 +109,47 @@ addons/verifiscale/
 
 ## 3. Menu & screen structure
 
-### Top menu (app **VeriFiscale**)
+### Top menu (app **VeriFiscale**): layout 1, "Accounting style" *(chosen 2026-12-03)*
+
+Six top menus with grouped dropdowns, modelled on Odoo Enterprise Accounting. English source labels, French in `fr.po`.
 
 ```
 VeriFiscale
-├── Tableau de bord                          (overview: cases by status, findings by severity, XAF impact)
-├── Dossiers
-│   ├── Dossiers d'audit                     (kanban by status / list / form)
-│   ├── Mes dossiers                         (assigned to me)
-│   └── Constatations                        (all findings: list / pivot)
-├── Contribuables
-│   └── Contribuables
-├── Données
-│   ├── Importer un fichier                  (wizard: upload → mapping preview → balance check → confirm)
-│   ├── Jeux de données                      (datasets per case)
-│   ├── Balances (lignes)                    (technical, managers)
-│   ├── Grand livre (écritures / lignes)     (technical, managers)
-│   └── Lire le grand livre Odoo             (only if Accounting installed + allowed)
-├── Analyses IS
-│   ├── Paiements en espèces (Art. 7 bis)
-│   ├── Petit matériel
-│   ├── Intérêts associés (taux BEAC)
-│   ├── Dons
-│   ├── Primes d'assurance
-│   ├── Charges de personnel
-│   ├── Amortissements
-│   ├── Provisions
-│   └── Comptes associés & divers
-├── Déclarations & Rapprochements
-│   ├── Déclarations mensuelles
-│   ├── Justificatifs de paiement
-│   ├── Acomptes IS
-│   ├── Rapprochements
-│   └── Factures fournisseurs
-├── Rapports
-│   ├── Rapport consolidé (PDF)
-│   └── Export dons (CSV)
+├── Dashboard / Tableau de bord              (cases by status, findings by severity, XAF impact)
+├── Cases / Dossiers
+│   ├── Audit cases                          (kanban by status / list / form)
+│   ├── My cases                             (assigned to me)
+│   ├── Taxpayers
+│   └── Findings                             (all findings: list / pivot)
+├── Audit
+│   ├── Import a file                        (wizard: upload → mapping preview → balance check → confirm)
+│   ├── Datasets                             (datasets per case; TB / GL lines for managers)
+│   ├── Read Odoo ledger                     (only if Accounting installed + allowed)
+│   ├── Run controls
+│   └── IS analyses                          (one entry, filtered by kind: cash payments Art. 7 bis,
+│                                             petit matériel, shareholder interest, donations, insurance,
+│                                             personnel, depreciation, provisions, shareholder & sundry)
+├── Compliance / Conformité
+│   ├── Monthly returns
+│   ├── Payment proofs
+│   ├── IS instalments
+│   ├── Reconciliations
+│   └── Supplier invoices
+├── Reporting / Analyse
+│   ├── Findings analysis                    (pivot / graph)
+│   ├── Consolidated report (PDF)
+│   └── Donations export (CSV)
 └── Configuration                            (Administrateur VerifiScale)
-    ├── Paramètres                           (AI key & toggle, GL access, thresholds view)
+    ├── Settings                             (AI key & toggle, GL access)
     ├── Brigades
-    ├── Catalogue des contrôles
-    ├── Registre des assureurs
-    ├── Registre des donataires
-    ├── Taux BEAC
-    ├── Utilisateurs & invitations
-    └── Journal d'audit                      (read-only)
+    ├── Control catalogue
+    ├── Insurers · Donees                    (shared registries)
+    ├── BEAC rates
+    ├── Users & invitations
+    └── Audit log                            (read-only)
 ```
+
+Sections stay hidden until the phase that fills them adds sub-menus with actions.
 
 ### Audit case form (`verifiscale.audit.case`): notebook tabs
 | Tab | Content |
@@ -326,7 +321,7 @@ All business models have a `company_id` and a global multi-company rule. The sha
 | Service | Image | Notes |
 |---------|-------|-------|
 | `db` | `postgres:16` | volume `pgdata` |
-| `odoo` | `FROM odoo:19.0` | `./addons:/mnt/extra-addons`, `--dev=reload,xml,qweb`, ports 8069/8072, DB manager disabled (`list_db = False`) |
+| `odoo` | `FROM odoo:19.0` + OCA `web_responsive` | `./addons:/mnt/extra-addons`, `--dev=reload,xml,qweb`, ports 8069/8072, DB manager disabled (`list_db = False`); addons path `/mnt/extra-addons,/mnt/oca-addons` |
 | `pgadmin` *(optional profile)* | `dpage/pgadmin4` | port 5050 |
 
 Secrets go only in `.env`, never committed. The repo holds a `.env.example` with placeholders. The helper `scripts/dev.ps1` wraps the commands below (`up`, `install`, `upgrade`, `test`, `i18n`, `shell`, `logs`, `reset`) and creates `.env` with a random password on first use.
@@ -448,6 +443,8 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-03 | First roadmap (multi-module draft) |
 | 2026-12-03 | Rewritten from the *Specification & Migration Plan*: **single `verifiscale` module**, capabilities, menu and tab structure, phases aligned to the spec's user stories |
 | 2026-12-03 | **Phase 0 done:** Docker stack (Odoo 19 + Postgres 16), pre-commit (ruff, pylint-odoo), CI (lint, fresh install + tests, upgrade), `verifiscale` 19.0.0.1.0 with privilege + 4 roles, menu skeleton, settings app block, fr.po, 3 passing tests |
+| 2026-12-03 | Menu layout 1 (Accounting style) applied: Dashboard, Cases, Audit, Compliance, Reporting, Configuration |
+| 2026-12-03 | Full-screen app home page via OCA `web_responsive` 19.0 (pinned commit `caa6808`, baked into the Docker image, installed alongside `verifiscale`) |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))

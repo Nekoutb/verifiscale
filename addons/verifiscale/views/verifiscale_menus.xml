@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Menu skeleton from docs/ROADMAP.md §3. Odoo hides a menu that has no
-         action and no visible child, so empty sections stay hidden until the
-         phase that fills them adds their sub-menus. -->
+    <!-- Menu layout 1 ("Accounting style", docs/ROADMAP.md §3): six top menus
+         with grouped dropdowns. Odoo hides a menu that has no action and no
+         visible child, so each section stays hidden until the phase that fills
+         it adds its sub-menus:
+           Dashboard
+           Cases          Audit cases · My cases · Taxpayers · Findings
+           Audit          Import a file · Datasets · Read Odoo ledger · Run controls · IS analyses
+           Compliance     Monthly returns · Payment proofs · IS instalments · Reconciliations · Supplier invoices
+           Reporting      Findings analysis · Consolidated report · Donations export
+           Configuration  Settings · Brigades · Control catalogue · Registries · BEAC rates · Users · Audit log
+    -->
     <menuitem id="menu_verifiscale_root"
               name="VeriFiscale"
               web_icon="verifiscale,static/description/icon.png"
@@ -13,16 +21,12 @@
               parent="menu_verifiscale_root" sequence="10"/>
     <menuitem id="menu_verifiscale_cases" name="Cases"
               parent="menu_verifiscale_root" sequence="20"/>
-    <menuitem id="menu_verifiscale_taxpayers" name="Taxpayers"
+    <menuitem id="menu_verifiscale_audit" name="Audit"
               parent="menu_verifiscale_root" sequence="30"/>
-    <menuitem id="menu_verifiscale_data" name="Data"
+    <menuitem id="menu_verifiscale_compliance" name="Compliance"
               parent="menu_verifiscale_root" sequence="40"/>
-    <menuitem id="menu_verifiscale_is" name="IS Analyses"
+    <menuitem id="menu_verifiscale_reporting" name="Reporting"
               parent="menu_verifiscale_root" sequence="50"/>
-    <menuitem id="menu_verifiscale_returns" name="Returns &amp; Reconciliations"
-              parent="menu_verifiscale_root" sequence="60"/>
-    <menuitem id="menu_verifiscale_reports" name="Reports"
-              parent="menu_verifiscale_root" sequence="70"/>
 
     <menuitem id="menu_verifiscale_config" name="Configuration"
               parent="menu_verifiscale_root" sequence="100"

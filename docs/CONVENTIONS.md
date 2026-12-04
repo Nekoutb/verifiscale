@@ -60,3 +60,12 @@ addons/verifiscale/
 
 ## Commits
 - Odoo-style prefixes: `[ADD]`, `[FIX]`, `[IMP]`, `[REF]`, `[DOC]`, `[I18N]`, followed by `verifiscale:` and a short summary.
+
+## Third-party add-ons
+- Kept **outside** `addons/verifiscale` and never a dependency of it: VeriFiscale must still install on a bare Odoo 19 CE.
+- Baked into the Docker image at `/mnt/oca-addons`, each pinned to a reviewed commit (`docker/Dockerfile`, `ARG OCA_*_REF`). Bump the pin deliberately, then rebuild and rerun the tests.
+- Current list:
+
+| Add-on | Source | Why |
+|--------|--------|-----|
+| `web_responsive` | OCA/web 19.0 @ `caa6808` (2026-11-11), LGPL-3 | Full-screen app home page and menu search, as in Odoo Enterprise |

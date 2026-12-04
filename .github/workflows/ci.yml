@@ -32,7 +32,7 @@ jobs:
           docker compose up -d db
       - name: Fresh install with tests
         run: |
-          docker compose run --rm odoo odoo -d ci_test -i "$MODULES" \
+          docker compose run --rm odoo odoo -d ci_test -i "$MODULES,web_responsive" \
             --test-enable --test-tags "/$MODULES" --stop-after-init 2>&1 | tee install.log
           ! grep -E " (ERROR|CRITICAL) " install.log
       - name: Upgrade
