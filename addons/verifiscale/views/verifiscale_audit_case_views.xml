@@ -125,9 +125,30 @@
                             </group>
                         </page>
                         <page string="Data" name="data">
-                            <div class="alert alert-info mb-0" role="status">
-                                Imported trial balances, ledgers and other files appear here (Phase 2).
+                            <div class="mb-2" name="data_buttons">
+                                <button name="action_import_file" type="object" string="Import a File"
+                                        class="btn-primary" icon="fa-upload" invisible="not id"/>
                             </div>
+                            <field name="dataset_ids" readonly="1"
+                                   context="{'search_default_current': 1}">
+                                <list decoration-muted="state == 'replaced'"
+                                      decoration-danger="state == 'failed'">
+                                    <field name="kind"/>
+                                    <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                                    <field name="filename"/>
+                                    <field name="source" optional="hide"/>
+                                    <field name="line_count"/>
+                                    <field name="total_debit" optional="show"/>
+                                    <field name="total_credit" optional="show"/>
+                                    <field name="balanced" optional="show"/>
+                                    <field name="create_uid" string="Imported By" optional="show"/>
+                                    <field name="create_date" string="Imported On" optional="show"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'done'"
+                                           decoration-info="state == 'queued'"
+                                           decoration-danger="state == 'failed'"/>
+                                </list>
+                            </field>
                         </page>
                         <page string="Controls" name="controls">
                             <div class="alert alert-info mb-0" role="status">

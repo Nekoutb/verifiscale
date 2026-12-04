@@ -1,0 +1,311 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Datasets -->
+    <record id="view_verifiscale_dataset_list" model="ir.ui.view">
+        <field name="name">verifiscale.dataset.list</field>
+        <field name="model">verifiscale.dataset</field>
+        <field name="arch" type="xml">
+            <list string="Datasets" create="false"
+                  decoration-muted="state == 'replaced'" decoration-danger="state == 'failed'">
+                <field name="case_id"/>
+                <field name="kind"/>
+                <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                <field name="filename" optional="show"/>
+                <field name="source" optional="hide"/>
+                <field name="line_count" sum="Rows"/>
+                <field name="total_debit" optional="show"/>
+                <field name="total_credit" optional="show"/>
+                <field name="balanced" widget="boolean" optional="show"/>
+                <field name="balance_ack" optional="hide"/>
+                <field name="create_uid" string="Imported By" optional="show"/>
+                <field name="create_date" string="Imported On" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'" decoration-info="state == 'queued'"
+                       decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_dataset_form" model="ir.ui.view">
+        <field name="name">verifiscale.dataset.form</field>
+        <field name="model">verifiscale.dataset</field>
+        <field name="arch" type="xml">
+            <form string="Dataset" create="false" edit="false">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="queued,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_lines" type="object" class="oe_stat_button"
+                                icon="fa-list" invisible="not has_lines">
+                            <field name="line_count" widget="statinfo" string="Rows"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="balanced or not has_lines or kind == 'fa'">
+                        This file is not balanced; the imbalance was acknowledged at import.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'failed'">
+                        <field name="error_message"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="case_id"/>
+                            <field name="taxpayer_id"/>
+                            <field name="kind"/>
+                            <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                            <field name="source"/>
+                            <field name="file" filename="filename" invisible="source != 'upload'"/>
+                            <field name="filename" invisible="1"/>
+                        </group>
+                        <group invisible="not has_lines">
+                            <field name="total_debit" string="Total Debit" invisible="kind == 'fa'"/>
+                            <field name="total_credit" string="Total Credit" invisible="kind == 'fa'"/>
+                            <field name="difference" invisible="kind == 'fa'"/>
+                            <field name="total_debit" string="Gross Value" invisible="kind != 'fa'"/>
+                            <field name="total_credit" string="Accumulated Depreciation" invisible="kind != 'fa'"/>
+                            <field name="balanced" invisible="kind == 'fa'"/>
+                            <field name="balance_ack"/>
+                            <field name="create_uid" string="Imported By"/>
+                            <field name="create_date" string="Imported On"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_dataset_search" model="ir.ui.view">
+        <field name="name">verifiscale.dataset.search</field>
+        <field name="model">verifiscale.dataset</field>
+        <field name="arch" type="xml">
+            <search string="Datasets">
+                <field name="case_id"/>
+                <field name="taxpayer_id"/>
+                <field name="filename"/>
+                <filter name="current" string="Current" domain="[('state', 'in', ('done', 'queued'))]"/>
+                <filter name="unbalanced" string="Unbalanced"
+                        domain="[('balanced', '=', False), ('kind', 'in', ('tb', 'gl'))]"/>
+                <separator/>
+                <filter name="ledgers" string="TB / GL / Fixed assets"
+                        domain="[('kind', 'in', ('tb', 'gl', 'fa'))]"/>
+                <filter name="documents" string="Documents"
+                        domain="[('kind', 'not in', ('tb', 'gl', 'fa'))]"/>
+                <group>
+                    <filter name="group_case" string="Case" context="{'group_by': 'case_id'}"/>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_dataset" model="ir.actions.act_window">
+        <field name="name">Datasets</field>
+        <field name="res_model">verifiscale.dataset</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_current': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Import your first file</p>
+            <p>Trial balances, general ledgers and fixed-asset registers are read with a
+               column-mapping preview and a balance check.</p>
+        </field>
+    </record>
+
+    <!-- Lines (read-only, bulk-inserted) -->
+    <record id="view_verifiscale_tb_line_list" model="ir.ui.view">
+        <field name="name">verifiscale.tb.line.list</field>
+        <field name="model">verifiscale.tb.line</field>
+        <field name="arch" type="xml">
+            <list string="Trial Balance" create="false" edit="false" delete="false">
+                <field name="account_code"/>
+                <field name="account_name"/>
+                <field name="opening_debit" sum="Total" optional="show"/>
+                <field name="opening_credit" sum="Total" optional="show"/>
+                <field name="period_debit" sum="Total"/>
+                <field name="period_credit" sum="Total"/>
+                <field name="closing_debit" sum="Total"/>
+                <field name="closing_credit" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_tb_line_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.tb.line.pivot</field>
+        <field name="model">verifiscale.tb.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Trial Balance">
+                <field name="account_code" type="row"/>
+                <field name="closing_debit" type="measure"/>
+                <field name="closing_credit" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_verifiscale_tb_line_search" model="ir.ui.view">
+        <field name="name">verifiscale.tb.line.search</field>
+        <field name="model">verifiscale.tb.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="account_code" filter_domain="[('account_code', '=like', self + '%')]"/>
+                <field name="account_name"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_gl_line_list" model="ir.ui.view">
+        <field name="name">verifiscale.gl.line.list</field>
+        <field name="model">verifiscale.gl.line</field>
+        <field name="arch" type="xml">
+            <list string="General Ledger" create="false" edit="false" delete="false">
+                <field name="date"/>
+                <field name="journal"/>
+                <field name="entry_ref"/>
+                <field name="account_code"/>
+                <field name="account_name" optional="hide"/>
+                <field name="label"/>
+                <field name="partner" optional="show"/>
+                <field name="debit" sum="Total"/>
+                <field name="credit" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_gl_line_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.gl.line.pivot</field>
+        <field name="model">verifiscale.gl.line</field>
+        <field name="arch" type="xml">
+            <pivot string="General Ledger">
+                <field name="account_code" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="debit" type="measure"/>
+                <field name="credit" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_verifiscale_gl_line_search" model="ir.ui.view">
+        <field name="name">verifiscale.gl.line.search</field>
+        <field name="model">verifiscale.gl.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="account_code" filter_domain="[('account_code', '=like', self + '%')]"/>
+                <field name="label"/>
+                <field name="partner"/>
+                <field name="journal"/>
+                <field name="entry_ref"/>
+                <group>
+                    <filter name="group_account" string="Account" context="{'group_by': 'account_code'}"/>
+                    <filter name="group_journal" string="Journal" context="{'group_by': 'journal'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_fa_line_list" model="ir.ui.view">
+        <field name="name">verifiscale.fa.line.list</field>
+        <field name="model">verifiscale.fa.line</field>
+        <field name="arch" type="xml">
+            <list string="Fixed Assets" create="false" edit="false" delete="false">
+                <field name="asset_code" optional="show"/>
+                <field name="name"/>
+                <field name="account_code"/>
+                <field name="acquisition_date"/>
+                <field name="gross_value" sum="Total"/>
+                <field name="depreciation_rate"/>
+                <field name="depreciation_year" sum="Total"/>
+                <field name="accumulated_depreciation" sum="Total"/>
+                <field name="net_value" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_fa_line_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.fa.line.pivot</field>
+        <field name="model">verifiscale.fa.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Fixed Assets">
+                <field name="account_code" type="row"/>
+                <field name="gross_value" type="measure"/>
+                <field name="net_value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Import wizard -->
+    <record id="view_verifiscale_import_wizard_form" model="ir.ui.view">
+        <field name="name">verifiscale.import.wizard.form</field>
+        <field name="model">verifiscale.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import a File">
+                <field name="step" invisible="1"/>
+                <field name="needs_mapping" invisible="1"/>
+                <group invisible="step != 'upload'">
+                    <group>
+                        <field name="case_id" readonly="context.get('default_case_id')"
+                               options="{'no_create': True}"/>
+                        <field name="kind"/>
+                        <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                    </group>
+                    <group>
+                        <field name="file" filename="filename"/>
+                        <field name="filename" invisible="1"/>
+                        <div class="text-muted" colspan="2" invisible="not needs_mapping">
+                            CSV (separated by ; , or tab) or XLSX. The first sheet is read and
+                            the header row is found automatically.
+                        </div>
+                    </group>
+                </group>
+                <div invisible="step != 'mapping'">
+                    <div class="alert alert-danger" role="alert" invisible="not problems">
+                        <field name="problems"/>
+                    </div>
+                    <group>
+                        <group string="Check">
+                            <field name="row_count"/>
+                            <field name="total_debit" invisible="kind == 'fa'"/>
+                            <field name="total_credit" invisible="kind == 'fa'"/>
+                            <field name="difference" invisible="kind == 'fa'"
+                                   decoration-danger="not balanced" decoration-success="balanced"/>
+                            <field name="total_debit" string="Gross Value" invisible="kind != 'fa'"/>
+                            <field name="balanced" invisible="kind == 'fa'"/>
+                            <field name="balance_ack" invisible="balanced or kind == 'fa'"/>
+                        </group>
+                        <group string="File">
+                            <field name="case_id" readonly="1"/>
+                            <field name="kind" readonly="1"/>
+                            <field name="fiscal_year" readonly="1" options="{'enable_formatting': False}"/>
+                            <field name="filename" readonly="1"/>
+                        </group>
+                    </group>
+                    <separator string="Column Mapping"/>
+                    <field name="column_ids" nolabel="1">
+                        <list editable="bottom" create="false" delete="false">
+                            <field name="header"/>
+                            <field name="sample"/>
+                            <field name="field"/>
+                        </list>
+                    </field>
+                    <separator string="Preview (first rows, as they will be imported)"/>
+                    <field name="preview" nolabel="1"/>
+                </div>
+                <footer>
+                    <button name="action_read_file" type="object" string="Next" class="btn-primary"
+                            invisible="step != 'upload' or not needs_mapping"/>
+                    <button name="action_confirm" type="object" string="Import" class="btn-primary"
+                            invisible="step != 'upload' or needs_mapping"/>
+                    <button name="action_check" type="object" string="Check Again"
+                            invisible="step != 'mapping'"/>
+                    <button name="action_confirm" type="object" string="Confirm Import" class="btn-primary"
+                            invisible="step != 'mapping'"/>
+                    <button name="action_back" type="object" string="Back" invisible="step != 'mapping'"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import a File</field>
+        <field name="res_model">verifiscale.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

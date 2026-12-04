@@ -6,3 +6,10 @@ access_taxpayer_admin,verifiscale.taxpayer admin,model_verifiscale_taxpayer,grou
 access_case_auditor,verifiscale.audit.case auditor,model_verifiscale_audit_case,group_verifiscale_auditor,1,1,1,0
 access_case_admin,verifiscale.audit.case admin,model_verifiscale_audit_case,group_verifiscale_admin,1,1,1,1
 access_audit_log_admin,verifiscale.audit.log admin,model_verifiscale_audit_log,group_verifiscale_admin,1,0,0,0
+access_dataset_auditor,verifiscale.dataset auditor,model_verifiscale_dataset,group_verifiscale_auditor,1,1,1,0
+access_dataset_admin,verifiscale.dataset admin,model_verifiscale_dataset,group_verifiscale_admin,1,1,1,1
+access_tb_line_auditor,verifiscale.tb.line auditor,model_verifiscale_tb_line,group_verifiscale_auditor,1,0,0,0
+access_gl_line_auditor,verifiscale.gl.line auditor,model_verifiscale_gl_line,group_verifiscale_auditor,1,0,0,0
+access_fa_line_auditor,verifiscale.fa.line auditor,model_verifiscale_fa_line,group_verifiscale_auditor,1,0,0,0
+access_import_wizard,verifiscale.import.wizard,model_verifiscale_import_wizard,group_verifiscale_auditor,1,1,1,1
+access_import_wizard_column,verifiscale.import.wizard.column,model_verifiscale_import_wizard_column,group_verifiscale_auditor,1,1,1,1

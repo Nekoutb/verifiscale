@@ -42,6 +42,14 @@
               parent="menu_verifiscale_cases" sequence="30"
               action="action_verifiscale_taxpayer"/>
 
+    <!-- Audit -->
+    <menuitem id="menu_verifiscale_import" name="Import a File"
+              parent="menu_verifiscale_audit" sequence="10"
+              action="action_verifiscale_import_wizard"/>
+    <menuitem id="menu_verifiscale_dataset" name="Datasets"
+              parent="menu_verifiscale_audit" sequence="20"
+              action="action_verifiscale_dataset"/>
+
     <!-- Configuration -->
     <menuitem id="menu_verifiscale_brigade" name="Brigades"
               parent="menu_verifiscale_config" sequence="20"

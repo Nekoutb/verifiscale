@@ -106,8 +106,15 @@ class VerifiscaleAuditCase(models.Model):
     date_final_notice = fields.Date("Final Notice", tracking=True, help="Notification définitive.")
     lpf_progress = fields.Integer("LPF Steps Done", compute="_compute_lpf_progress")
     notes = fields.Html()
+    dataset_ids = fields.One2many("verifiscale.dataset", "case_id", string="Datasets")
+    dataset_count = fields.Integer(compute="_compute_dataset_count")
 
     # ------------------------------------------------------------------ computes
+    @api.depends("dataset_ids.state")
+    def _compute_dataset_count(self):
+        for case in self:
+            case.dataset_count = len(case.dataset_ids.filtered(lambda d: d.state != "replaced"))
+
     @api.depends("year_from", "year_to")
     def _compute_fiscal_years(self):
         for case in self:
@@ -233,6 +240,14 @@ class VerifiscaleAuditCase(models.Model):
 
     def action_close(self):
         return self._change_state("action_close")
+
+    def action_import_file(self):
+        self.ensure_one()
+        action = self.env["ir.actions.act_window"]._for_xml_id(
+            "verifiscale.action_verifiscale_import_wizard"
+        )
+        action["context"] = {"default_case_id": self.id, "default_fiscal_year": self.year_to}
+        return action
 
     def action_reset_to_planning(self):
         if not self.env.user.has_group("verifiscale.group_verifiscale_admin"):
