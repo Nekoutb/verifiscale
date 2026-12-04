@@ -114,6 +114,17 @@ class VerifiscaleAuditCase(models.Model):
     control_run_ids = fields.One2many("verifiscale.control.run", "case_id", string="Control Runs")
     finding_ids = fields.One2many("verifiscale.control.finding", "case_id", string="All Findings")
     is_analysis_ids = fields.One2many("verifiscale.is.analysis", "case_id", string="IS Analyses")
+    tax_return_ids = fields.One2many("verifiscale.tax.return", "case_id", string="Returns")
+    payment_proof_ids = fields.One2many(
+        "verifiscale.payment.proof", "case_id", string="Payment Proofs"
+    )
+    reconciliation_ids = fields.One2many(
+        "verifiscale.reconciliation", "case_id", string="Reconciliations"
+    )
+    supplier_invoice_ids = fields.One2many(
+        "verifiscale.supplier.invoice", "case_id", string="Supplier Invoices"
+    )
+    invoice_issue_count = fields.Integer(compute="_compute_invoice_issue_count")
     is_add_back_total = fields.Float(
         "IS Add-backs", compute="_compute_is_add_back_total", digits=(16, 0)
     )
@@ -144,6 +155,13 @@ class VerifiscaleAuditCase(models.Model):
     def _compute_is_add_back_total(self):
         for case in self:
             case.is_add_back_total = sum(case.is_analysis_ids.mapped("total_add_back"))
+
+    @api.depends("supplier_invoice_ids.check_state")
+    def _compute_invoice_issue_count(self):
+        for case in self:
+            case.invoice_issue_count = len(
+                case.supplier_invoice_ids.filtered(lambda i: i.check_state == "issues")
+            )
 
     def _is_add_backs_by_year(self):
         """IS add-backs per fiscal year (from the IS analyses), used by control C01."""
@@ -319,6 +337,14 @@ class VerifiscaleAuditCase(models.Model):
                     "Nothing to analyse: import a general ledger, trial balance or "
                     "fixed-asset register first."
                 )
+            )
+        return True
+
+    def action_run_reconciliations(self):
+        self.ensure_one()
+        if not self.env["verifiscale.reconciliation"]._run_for_case(self):
+            raise UserError(
+                self.env._("Nothing to reconcile: import a trial balance or a ledger first.")
             )
         return True
 

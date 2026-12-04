@@ -67,6 +67,23 @@
               parent="menu_verifiscale_audit" sequence="50"
               action="action_verifiscale_is_analysis"/>
 
+    <!-- Compliance -->
+    <menuitem id="menu_verifiscale_tax_return" name="Monthly Returns"
+              parent="menu_verifiscale_compliance" sequence="10"
+              action="action_verifiscale_tax_return"/>
+    <menuitem id="menu_verifiscale_payment_proof" name="Payment Proofs"
+              parent="menu_verifiscale_compliance" sequence="20"
+              action="action_verifiscale_payment_proof"/>
+    <menuitem id="menu_verifiscale_is_instalment" name="IS Instalments"
+              parent="menu_verifiscale_compliance" sequence="30"
+              action="action_verifiscale_is_instalment"/>
+    <menuitem id="menu_verifiscale_reconciliation" name="Reconciliations"
+              parent="menu_verifiscale_compliance" sequence="40"
+              action="action_verifiscale_reconciliation"/>
+    <menuitem id="menu_verifiscale_supplier_invoice" name="Supplier Invoices"
+              parent="menu_verifiscale_compliance" sequence="50"
+              action="action_verifiscale_supplier_invoice"/>
+
     <!-- Reporting -->
     <menuitem id="menu_verifiscale_finding_analysis" name="Findings Analysis"
               parent="menu_verifiscale_reporting" sequence="10"

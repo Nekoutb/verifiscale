@@ -173,5 +173,110 @@
             <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
             <field name="domain_force">[(1, '=', 1)]</field>
         </record>
+        <record id="rule_verifiscale_tax_return_company" model="ir.rule">
+            <field name="name">VeriFiscale tax.return: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_tax_return"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_tax_return_case" model="ir.rule">
+            <field name="name">VeriFiscale tax.return: own and brigade cases</field>
+            <field name="model_id" ref="model_verifiscale_tax_return"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_auditor'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('case_id.auditor_ids', 'in', user.id),
+                ('case_id.create_uid', '=', user.id),
+                ('case_id.brigade_id.member_ids', 'in', user.id),
+                ('case_id.brigade_id.chief_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_verifiscale_tax_return_admin" model="ir.rule">
+            <field name="name">VeriFiscale tax.return: administrators see all company cases</field>
+            <field name="model_id" ref="model_verifiscale_tax_return"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+        <record id="rule_verifiscale_payment_proof_company" model="ir.rule">
+            <field name="name">VeriFiscale payment.proof: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_payment_proof"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_payment_proof_case" model="ir.rule">
+            <field name="name">VeriFiscale payment.proof: own and brigade cases</field>
+            <field name="model_id" ref="model_verifiscale_payment_proof"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_auditor'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('case_id.auditor_ids', 'in', user.id),
+                ('case_id.create_uid', '=', user.id),
+                ('case_id.brigade_id.member_ids', 'in', user.id),
+                ('case_id.brigade_id.chief_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_verifiscale_payment_proof_admin" model="ir.rule">
+            <field name="name">VeriFiscale payment.proof: administrators see all company cases</field>
+            <field name="model_id" ref="model_verifiscale_payment_proof"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+        <record id="rule_verifiscale_reconciliation_company" model="ir.rule">
+            <field name="name">VeriFiscale reconciliation: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_reconciliation"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_reconciliation_case" model="ir.rule">
+            <field name="name">VeriFiscale reconciliation: own and brigade cases</field>
+            <field name="model_id" ref="model_verifiscale_reconciliation"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_auditor'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('case_id.auditor_ids', 'in', user.id),
+                ('case_id.create_uid', '=', user.id),
+                ('case_id.brigade_id.member_ids', 'in', user.id),
+                ('case_id.brigade_id.chief_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_verifiscale_reconciliation_admin" model="ir.rule">
+            <field name="name">VeriFiscale reconciliation: administrators see all company cases</field>
+            <field name="model_id" ref="model_verifiscale_reconciliation"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+        <record id="rule_verifiscale_reconciliation_line_company" model="ir.rule">
+            <field name="name">VeriFiscale reconciliation.line: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_reconciliation_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_reconciliation_line_case" model="ir.rule">
+            <field name="name">VeriFiscale reconciliation.line: own and brigade cases</field>
+            <field name="model_id" ref="model_verifiscale_reconciliation_line"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_auditor'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('case_id.auditor_ids', 'in', user.id),
+                ('case_id.create_uid', '=', user.id),
+                ('case_id.brigade_id.member_ids', 'in', user.id),
+                ('case_id.brigade_id.chief_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_verifiscale_reconciliation_line_admin" model="ir.rule">
+            <field name="name">VeriFiscale reconciliation.line: administrators see all company cases</field>
+            <field name="model_id" ref="model_verifiscale_reconciliation_line"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+        <record id="rule_verifiscale_supplier_invoice_company" model="ir.rule">
+            <field name="name">VeriFiscale supplier.invoice: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_supplier_invoice"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_supplier_invoice_case" model="ir.rule">
+            <field name="name">VeriFiscale supplier.invoice: own and brigade cases</field>
+            <field name="model_id" ref="model_verifiscale_supplier_invoice"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_auditor'))]"/>
+            <field name="domain_force">['|', '|', '|',
+                ('case_id.auditor_ids', 'in', user.id),
+                ('case_id.create_uid', '=', user.id),
+                ('case_id.brigade_id.member_ids', 'in', user.id),
+                ('case_id.brigade_id.chief_id', '=', user.id)]</field>
+        </record>
+        <record id="rule_verifiscale_supplier_invoice_admin" model="ir.rule">
+            <field name="name">VeriFiscale supplier.invoice: administrators see all company cases</field>
+            <field name="model_id" ref="model_verifiscale_supplier_invoice"/>
+            <field name="groups" eval="[(4, ref('group_verifiscale_admin'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
     </data>
 </odoo>

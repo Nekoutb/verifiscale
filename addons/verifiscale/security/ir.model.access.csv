@@ -30,3 +30,8 @@ access_donee_auditor,verifiscale.donee auditor,model_verifiscale_donee,group_ver
 access_donee_admin,verifiscale.donee admin,model_verifiscale_donee,group_verifiscale_admin,1,1,1,1
 access_beac_rate_auditor,verifiscale.beac.rate auditor,model_verifiscale_beac_rate,group_verifiscale_auditor,1,0,0,0
 access_beac_rate_admin,verifiscale.beac.rate admin,model_verifiscale_beac_rate,group_verifiscale_admin,1,1,1,1
+access_tax_return_auditor,verifiscale.tax.return auditor,model_verifiscale_tax_return,group_verifiscale_auditor,1,1,1,1
+access_payment_proof_auditor,verifiscale.payment.proof auditor,model_verifiscale_payment_proof,group_verifiscale_auditor,1,1,1,1
+access_reconciliation_auditor,verifiscale.reconciliation auditor,model_verifiscale_reconciliation,group_verifiscale_auditor,1,1,1,1
+access_reconciliation_line_auditor,verifiscale.reconciliation.line auditor,model_verifiscale_reconciliation_line,group_verifiscale_auditor,1,1,1,1
+access_supplier_invoice_auditor,verifiscale.supplier.invoice auditor,model_verifiscale_supplier_invoice,group_verifiscale_auditor,1,1,1,1

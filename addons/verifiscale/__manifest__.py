@@ -1,6 +1,6 @@
 {
     "name": "VeriFiscale",
-    "version": "19.0.0.6.0",
+    "version": "19.0.0.7.0",
     "summary": "Fiscal audit for Cameroon: taxpayers, audit cases, "
     "accounting imports, legal controls (CGI, SYSCOHADA, LPF)",
     "description": """
@@ -27,6 +27,7 @@ return findings with a legal reference and an estimated impact in XAF.
         "views/verifiscale_gl_pull_views.xml",
         "views/verifiscale_control_views.xml",
         "views/verifiscale_is_analysis_views.xml",
+        "views/verifiscale_compliance_views.xml",
         "views/verifiscale_audit_case_views.xml",
         "views/verifiscale_taxpayer_views.xml",
         "views/verifiscale_brigade_views.xml",

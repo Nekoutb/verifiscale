@@ -219,19 +219,78 @@
                             </field>
                         </page>
                         <page string="Returns" name="returns">
-                            <div class="alert alert-info mb-0" role="status">
-                                Monthly returns, payment proofs and IS instalments appear here (Phase 5).
-                            </div>
+                            <div class="mb-2" name="return_buttons"/>
+                            <field name="tax_return_ids" context="{'default_case_id': id}">
+                                <list decoration-danger="balance_due &gt; 0" decoration-warning="late">
+                                    <field name="period" widget="date" options="{'format': 'MM/yyyy'}"/>
+                                    <field name="tax_type"/>
+                                    <field name="document_kind" optional="show"/>
+                                    <field name="base" sum="Total"/>
+                                    <field name="tax_due" sum="Total"/>
+                                    <field name="tax_paid" sum="Total"/>
+                                    <field name="balance_due" sum="Total"/>
+                                    <field name="date_filed" optional="show"/>
+                                    <field name="late" optional="show"/>
+                                    <field name="source" optional="hide"/>
+                                </list>
+                            </field>
+                            <separator string="Payment Proofs"/>
+                            <field name="payment_proof_ids" context="{'default_case_id': id}">
+                                <list editable="bottom">
+                                    <field name="case_id" column_invisible="1"/>
+                                    <field name="return_id" options="{'no_create': True}"/>
+                                    <field name="tax_type"/>
+                                    <field name="date"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="reference"/>
+                                    <field name="file" filename="filename"/>
+                                    <field name="filename" column_invisible="1"/>
+                                </list>
+                            </field>
                         </page>
                         <page string="Reconciliations" name="reconciliations">
-                            <div class="alert alert-info mb-0" role="status">
-                                Reconciliations appear here (Phase 5).
+                            <div class="mb-2">
+                                <button name="action_run_reconciliations" type="object"
+                                        string="Run Reconciliations" class="btn-primary"
+                                        icon="fa-refresh" invisible="not id"/>
                             </div>
+                            <field name="reconciliation_ids" readonly="1">
+                                <list decoration-danger="state == 'differences'"
+                                      decoration-success="state == 'ok'">
+                                    <field name="kind"/>
+                                    <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                                    <field name="label_a" optional="show"/>
+                                    <field name="label_b" optional="show"/>
+                                    <field name="difference_count"/>
+                                    <field name="total_difference"/>
+                                    <field name="state" widget="badge"
+                                           decoration-danger="state == 'differences'"
+                                           decoration-success="state == 'ok'"/>
+                                    <field name="refreshed_on" optional="show"/>
+                                </list>
+                            </field>
                         </page>
                         <page string="Invoices" name="invoices">
-                            <div class="alert alert-info mb-0" role="status">
-                                Supplier invoices and their checks appear here (Phase 5).
+                            <div class="mb-2 text-muted" name="invoice_buttons">
+                                Each invoice is checked for the mandatory mentions (CGI art. 150,
+                                LPF L 8 bis). Irregular invoices also appear as findings (control
+                                D10) when the controls are run.
                             </div>
+                            <field name="supplier_invoice_ids" context="{'default_case_id': id}">
+                                <list decoration-danger="check_state == 'issues'">
+                                    <field name="supplier_name"/>
+                                    <field name="supplier_niu"/>
+                                    <field name="invoice_number"/>
+                                    <field name="invoice_date"/>
+                                    <field name="amount_untaxed" sum="Total"/>
+                                    <field name="amount_vat" sum="Total"/>
+                                    <field name="amount_total" sum="Total"/>
+                                    <field name="check_state" widget="badge"
+                                           decoration-danger="check_state == 'issues'"
+                                           decoration-success="check_state == 'ok'"/>
+                                    <field name="issues" optional="show"/>
+                                </list>
+                            </field>
                         </page>
                         <page string="Report" name="report">
                             <div class="alert alert-info mb-0" role="status">

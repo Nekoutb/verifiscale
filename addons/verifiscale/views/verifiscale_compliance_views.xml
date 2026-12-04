@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Returns -->
+    <record id="view_verifiscale_tax_return_list" model="ir.ui.view">
+        <field name="name">verifiscale.tax.return.list</field>
+        <field name="model">verifiscale.tax.return</field>
+        <field name="arch" type="xml">
+            <list string="Returns" decoration-danger="balance_due &gt; 0" decoration-warning="late">
+                <field name="case_id" optional="show"/>
+                <field name="period" widget="date" options="{'format': 'MM/yyyy'}"/>
+                <field name="tax_type"/>
+                <field name="document_kind" optional="show"/>
+                <field name="base" sum="Total"/>
+                <field name="tax_due" sum="Total"/>
+                <field name="tax_paid" sum="Total"/>
+                <field name="balance_due" sum="Total"/>
+                <field name="date_filed" optional="show"/>
+                <field name="late" optional="show"/>
+                <field name="source" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_tax_return_form" model="ir.ui.view">
+        <field name="name">verifiscale.tax.return.form</field>
+        <field name="model">verifiscale.tax.return</field>
+        <field name="arch" type="xml">
+            <form string="Return">
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="case_id" options="{'no_create': True}"/>
+                            <field name="document_kind"/>
+                            <field name="tax_type"/>
+                            <field name="period"/>
+                            <field name="date_filed"/>
+                            <field name="late"/>
+                            <field name="reference"/>
+                        </group>
+                        <group>
+                            <field name="base"/>
+                            <field name="tax_due"/>
+                            <field name="tax_paid"/>
+                            <field name="balance_due"/>
+                            <field name="file" filename="filename"/>
+                            <field name="filename" invisible="1"/>
+                            <field name="source"/>
+                        </group>
+                    </group>
+                    <field name="proof_ids" context="{'default_case_id': case_id, 'default_tax_type': tax_type}">
+                        <list editable="bottom">
+                            <field name="case_id" column_invisible="1"/>
+                            <field name="date"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="reference"/>
+                            <field name="tax_type" column_invisible="1"/>
+                            <field name="file" filename="filename"/>
+                            <field name="filename" column_invisible="1"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_verifiscale_tax_return_search" model="ir.ui.view">
+        <field name="name">verifiscale.tax.return.search</field>
+        <field name="model">verifiscale.tax.return</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="case_id"/>
+                <field name="tax_type"/>
+                <filter name="unpaid" string="Unpaid" domain="[('balance_due', '>', 0)]"/>
+                <filter name="late" string="Filed Late" domain="[('late', '=', True)]"/>
+                <separator/>
+                <filter name="instalments" string="IS Instalments" domain="[('tax_type', '=', 'is_instalment')]"/>
+                <filter name="not_instalments" string="Monthly Returns" domain="[('tax_type', '!=', 'is_instalment')]"/>
+                <group>
+                    <filter name="group_type" string="Tax" context="{'group_by': 'tax_type'}"/>
+                    <filter name="group_case" string="Case" context="{'group_by': 'case_id'}"/>
+                    <filter name="group_period" string="Month" context="{'group_by': 'period:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_verifiscale_tax_return" model="ir.actions.act_window">
+        <field name="name">Monthly Returns</field>
+        <field name="res_model">verifiscale.tax.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_not_instalments': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record a return</p>
+            <p>Attach the return or DMM PDF and enter the declared base and tax.</p>
+        </field>
+    </record>
+    <record id="action_verifiscale_is_instalment" model="ir.actions.act_window">
+        <field name="name">IS Instalments</field>
+        <field name="res_model">verifiscale.tax.return</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('tax_type', '=', 'is_instalment')]</field>
+        <field name="context">{'default_tax_type': 'is_instalment'}</field>
+    </record>
+
+    <!-- Payment proofs -->
+    <record id="view_verifiscale_payment_proof_list" model="ir.ui.view">
+        <field name="name">verifiscale.payment.proof.list</field>
+        <field name="model">verifiscale.payment.proof</field>
+        <field name="arch" type="xml">
+            <list string="Payment Proofs" editable="bottom">
+                <field name="case_id" options="{'no_create': True}"/>
+                <field name="return_id" options="{'no_create': True}"/>
+                <field name="tax_type"/>
+                <field name="date"/>
+                <field name="amount" sum="Total"/>
+                <field name="reference"/>
+                <field name="file" filename="filename"/>
+                <field name="filename" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_verifiscale_payment_proof" model="ir.actions.act_window">
+        <field name="name">Payment Proofs</field>
+        <field name="res_model">verifiscale.payment.proof</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Reconciliations -->
+    <record id="view_verifiscale_reconciliation_list" model="ir.ui.view">
+        <field name="name">verifiscale.reconciliation.list</field>
+        <field name="model">verifiscale.reconciliation</field>
+        <field name="arch" type="xml">
+            <list string="Reconciliations" create="false" decoration-danger="state == 'differences'"
+                  decoration-success="state == 'ok'">
+                <field name="case_id" optional="show"/>
+                <field name="kind"/>
+                <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                <field name="difference_count"/>
+                <field name="total_difference"/>
+                <field name="state" widget="badge" decoration-danger="state == 'differences'"
+                       decoration-success="state == 'ok'"/>
+                <field name="refreshed_on" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_reconciliation_form" model="ir.ui.view">
+        <field name="name">verifiscale.reconciliation.form</field>
+        <field name="model">verifiscale.reconciliation</field>
+        <field name="arch" type="xml">
+            <form string="Reconciliation" create="false" edit="false">
+                <header>
+                    <button name="action_refresh" type="object" string="Refresh" class="btn-primary"
+                            icon="fa-refresh"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="case_id"/>
+                            <field name="label_a"/>
+                            <field name="label_b"/>
+                        </group>
+                        <group>
+                            <field name="difference_count"/>
+                            <field name="total_difference"/>
+                            <field name="refreshed_on"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list decoration-danger="has_difference">
+                            <field name="label"/>
+                            <field name="value_a" sum="Total"/>
+                            <field name="value_b" sum="Total"/>
+                            <field name="difference" sum="Total"/>
+                            <field name="has_difference" column_invisible="1"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_verifiscale_reconciliation" model="ir.actions.act_window">
+        <field name="name">Reconciliations</field>
+        <field name="res_model">verifiscale.reconciliation</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No reconciliation yet</p>
+            <p>Open a case and click <i>Run Reconciliations</i> in its Reconciliations tab.</p>
+        </field>
+    </record>
+
+    <!-- Supplier invoices -->
+    <record id="view_verifiscale_supplier_invoice_list" model="ir.ui.view">
+        <field name="name">verifiscale.supplier.invoice.list</field>
+        <field name="model">verifiscale.supplier.invoice</field>
+        <field name="arch" type="xml">
+            <list string="Supplier Invoices" decoration-danger="check_state == 'issues'">
+                <field name="case_id" optional="show"/>
+                <field name="supplier_name"/>
+                <field name="supplier_niu"/>
+                <field name="invoice_number"/>
+                <field name="invoice_date"/>
+                <field name="amount_untaxed" sum="Total"/>
+                <field name="amount_vat" sum="Total"/>
+                <field name="amount_total" sum="Total"/>
+                <field name="check_state" widget="badge" decoration-danger="check_state == 'issues'"
+                       decoration-success="check_state == 'ok'"/>
+                <field name="issues" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_supplier_invoice_form" model="ir.ui.view">
+        <field name="name">verifiscale.supplier.invoice.form</field>
+        <field name="model">verifiscale.supplier.invoice</field>
+        <field name="arch" type="xml">
+            <form string="Supplier Invoice">
+                <sheet>
+                    <div class="oe_title"><h1><field name="display_name"/></h1></div>
+                    <div class="alert alert-danger" role="alert" invisible="check_state != 'issues'">
+                        <field name="issues"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="case_id" options="{'no_create': True}"/>
+                            <field name="supplier_name"/>
+                            <field name="supplier_niu"/>
+                            <field name="invoice_number"/>
+                            <field name="invoice_date"/>
+                            <field name="description"/>
+                        </group>
+                        <group>
+                            <field name="amount_untaxed"/>
+                            <field name="amount_vat"/>
+                            <field name="amount_total"/>
+                            <field name="check_state"/>
+                            <field name="file" filename="filename"/>
+                            <field name="filename" invisible="1"/>
+                            <field name="source"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_verifiscale_supplier_invoice_search" model="ir.ui.view">
+        <field name="name">verifiscale.supplier.invoice.search</field>
+        <field name="model">verifiscale.supplier.invoice</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="supplier_name"/>
+                <field name="supplier_niu"/>
+                <field name="invoice_number"/>
+                <field name="case_id"/>
+                <filter name="issues" string="With Issues" domain="[('check_state', '=', 'issues')]"/>
+                <group>
+                    <filter name="group_supplier" string="Supplier" context="{'group_by': 'supplier_name'}"/>
+                    <filter name="group_case" string="Case" context="{'group_by': 'case_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_verifiscale_supplier_invoice" model="ir.actions.act_window">
+        <field name="name">Supplier Invoices</field>
+        <field name="res_model">verifiscale.supplier.invoice</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record a supplier invoice</p>
+            <p>Each invoice is checked for the mandatory mentions (CGI art. 150, LPF L 8 bis).</p>
+        </field>
+    </record>
+</odoo>

@@ -45,6 +45,8 @@ class CaseData:
     beac_rates: dict = dataclasses.field(default_factory=dict)  # year -> rate (0.035)
     insurers: set = dataclasses.field(default_factory=set)  # normalised approved names
     donees: dict = dataclasses.field(default_factory=dict)  # normalised name -> approved
+    invoices: dict = dataclasses.field(default_factory=dict)  # year -> [supplier invoices]
+    returns: list = dataclasses.field(default_factory=list)  # declared returns
 
 
 REGISTRY = {}

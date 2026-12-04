@@ -100,6 +100,13 @@ def build_case_data(case, add_backs=None):
         data.gl[year] = _lines(env, "verifiscale.gl.line", case, year, GL_FIELDS)
         data.fa[year] = _lines(env, "verifiscale.fa.line", case, year, FA_FIELDS)
     data.add_backs = add_backs if add_backs is not None else case._is_add_backs_by_year()
+    for inv in case.supplier_invoice_ids:
+        year = inv.invoice_date.year if inv.invoice_date else case.year_to
+        data.invoices.setdefault(year, []).append(inv._engine_vals())
+    data.returns = [
+        {"tax_type": r.tax_type, "period": r.period, "base": r.base, "tax_due": r.tax_due}
+        for r in case.tax_return_ids
+    ]
     return data
 
 
