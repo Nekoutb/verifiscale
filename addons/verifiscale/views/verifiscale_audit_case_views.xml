@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_verifiscale_audit_case_list" model="ir.ui.view">
+        <field name="name">verifiscale.audit.case.list</field>
+        <field name="model">verifiscale.audit.case</field>
+        <field name="arch" type="xml">
+            <list string="Audit Cases">
+                <field name="name"/>
+                <field name="taxpayer_id"/>
+                <field name="taxpayer_niu" optional="show"/>
+                <field name="case_type"/>
+                <field name="fiscal_years" string="Fiscal Years"/>
+                <field name="brigade_id" optional="show"/>
+                <field name="auditor_ids" widget="many2many_avatar_user" optional="show"/>
+                <field name="risk_level" optional="show"/>
+                <field name="date_notice" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'planning'"
+                       decoration-warning="state in ('fieldwork', 'report')"
+                       decoration-primary="state == 'notified'"
+                       decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_audit_case_kanban" model="ir.ui.view">
+        <field name="name">verifiscale.audit.case.kanban</field>
+        <field name="model">verifiscale.audit.case</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column" quick_create="false"
+                    group_create="false" group_delete="false" group_edit="false"
+                    records_draggable="false" sample="1">
+                <field name="state"/>
+                <progressbar field="activity_state"
+                             colors='{"planned": "success", "today": "warning", "overdue": "danger"}'/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-baseline">
+                            <field class="fw-bold me-2" name="name"/>
+                            <field class="ms-auto" name="case_type"/>
+                        </div>
+                        <field class="text-truncate" name="taxpayer_id"/>
+                        <div class="d-flex mt8 text-muted">
+                            <field name="fiscal_years"/>
+                            <field class="ms-2" name="risk_level" widget="label_selection"
+                                   options="{'classes': {'low': 'success', 'medium': 'warning', 'high': 'danger'}}"/>
+                        </div>
+                        <footer>
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field class="ms-auto" name="auditor_ids" widget="many2many_avatar_user"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_audit_case_form" model="ir.ui.view">
+        <field name="name">verifiscale.audit.case.form</field>
+        <field name="model">verifiscale.audit.case</field>
+        <field name="arch" type="xml">
+            <form string="Audit Case">
+                <header>
+                    <button name="action_start_fieldwork" type="object" string="Start Fieldwork"
+                            class="btn-primary" invisible="state != 'planning' or not id"/>
+                    <button name="action_to_report" type="object" string="Move to Report"
+                            class="btn-primary" invisible="state != 'fieldwork'"
+                            groups="verifiscale.group_verifiscale_brigade_chief"/>
+                    <button name="action_notify" type="object" string="Mark Notified"
+                            class="btn-primary" invisible="state != 'report'"
+                            groups="verifiscale.group_verifiscale_brigade_chief"/>
+                    <button name="action_close" type="object" string="Close Case"
+                            class="btn-primary" invisible="state != 'notified'"
+                            groups="verifiscale.group_verifiscale_brigade_chief"/>
+                    <button name="action_reset_to_planning" type="object" string="Reopen"
+                            invisible="state == 'planning'"
+                            groups="verifiscale.group_verifiscale_admin"
+                            confirm="Reopen this case and set it back to Planning?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1" invisible="name == '/'"/>
+                            <span invisible="name != '/'">New Case</span>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="taxpayer_id" readonly="state != 'planning'"
+                                   options="{'no_quick_create': True}"/>
+                            <field name="taxpayer_niu"/>
+                            <field name="case_type" readonly="state != 'planning'"/>
+                            <label for="year_from" string="Fiscal Years"/>
+                            <div class="o_row">
+                                <field name="year_from" readonly="state != 'planning'"
+                                       options="{'enable_formatting': False}"/>
+                                <span>to</span>
+                                <field name="year_to" readonly="state != 'planning'"
+                                       options="{'enable_formatting': False}"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="brigade_id"/>
+                            <field name="auditor_ids" widget="many2many_avatar_user"/>
+                            <field name="risk_level"/>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   readonly="id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="LPF Procedure" name="lpf">
+                            <group>
+                                <group>
+                                    <field name="date_notice"/>
+                                    <field name="date_fieldwork_start"/>
+                                    <field name="date_fieldwork_end"/>
+                                </group>
+                                <group>
+                                    <field name="date_reassessment"/>
+                                    <field name="date_final_notice"/>
+                                    <field name="lpf_progress" string="Steps Done"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Data" name="data">
+                            <div class="alert alert-info mb-0" role="status">
+                                Imported trial balances, ledgers and other files appear here (Phase 2).
+                            </div>
+                        </page>
+                        <page string="Controls" name="controls">
+                            <div class="alert alert-info mb-0" role="status">
+                                Control runs and findings appear here (Phase 3).
+                            </div>
+                        </page>
+                        <page string="IS Analyses" name="is_analyses">
+                            <div class="alert alert-info mb-0" role="status">
+                                Corporate income tax analyses and overrides appear here (Phase 4).
+                            </div>
+                        </page>
+                        <page string="Returns" name="returns">
+                            <div class="alert alert-info mb-0" role="status">
+                                Monthly returns, payment proofs and IS instalments appear here (Phase 5).
+                            </div>
+                        </page>
+                        <page string="Reconciliations" name="reconciliations">
+                            <div class="alert alert-info mb-0" role="status">
+                                Reconciliations appear here (Phase 5).
+                            </div>
+                        </page>
+                        <page string="Invoices" name="invoices">
+                            <div class="alert alert-info mb-0" role="status">
+                                Supplier invoices and their checks appear here (Phase 5).
+                            </div>
+                        </page>
+                        <page string="Report" name="report">
+                            <div class="alert alert-info mb-0" role="status">
+                                The consolidated findings report appears here (Phase 7).
+                            </div>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Internal notes on this case"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_audit_case_search" model="ir.ui.view">
+        <field name="name">verifiscale.audit.case.search</field>
+        <field name="model">verifiscale.audit.case</field>
+        <field name="arch" type="xml">
+            <search string="Audit Cases">
+                <field name="name"/>
+                <field name="taxpayer_id"/>
+                <field name="taxpayer_niu"/>
+                <field name="brigade_id"/>
+                <field name="auditor_ids"/>
+                <filter name="my_cases" string="My Cases" domain="[('auditor_ids', 'in', uid)]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('state', '!=', 'closed')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="high_risk" string="High Risk" domain="[('risk_level', '=', 'high')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_brigade" string="Brigade" context="{'group_by': 'brigade_id'}"/>
+                    <filter name="group_type" string="Case Type" context="{'group_by': 'case_type'}"/>
+                    <filter name="group_taxpayer" string="Taxpayer" context="{'group_by': 'taxpayer_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_audit_case" model="ir.actions.act_window">
+        <field name="name">Audit Cases</field>
+        <field name="res_model">verifiscale.audit.case</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Open your first audit case</p>
+            <p>A case covers one taxpayer and one or more fiscal years.</p>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_my_cases" model="ir.actions.act_window">
+        <field name="name">My Cases</field>
+        <field name="res_model">verifiscale.audit.case</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_my_cases': 1}</field>
+    </record>
+</odoo>

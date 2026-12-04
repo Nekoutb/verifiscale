@@ -1,0 +1,241 @@
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+CASE_TYPES = [
+    ("vgc", "VGC - General accounting audit"),
+    ("vp", "VP - Targeted audit"),
+    ("csp", "CSP - Desk audit"),
+    ("ci", "CI"),
+    ("ct", "CT"),
+    ("ef", "EF"),
+]
+
+# Status flow: (from_state, to_state, group required). Provisional until the
+# role split (spec A4/Q7) is decided; groups are configurable here only.
+STATES = [
+    ("planning", "Planning"),
+    ("fieldwork", "Fieldwork"),
+    ("report", "Report"),
+    ("notified", "Notified"),
+    ("closed", "Closed"),
+]
+TRANSITIONS = {
+    "action_start_fieldwork": ("planning", "fieldwork", "verifiscale.group_verifiscale_auditor"),
+    "action_to_report": ("fieldwork", "report", "verifiscale.group_verifiscale_brigade_chief"),
+    "action_notify": ("report", "notified", "verifiscale.group_verifiscale_brigade_chief"),
+    "action_close": ("notified", "closed", "verifiscale.group_verifiscale_brigade_chief"),
+}
+
+# The five LPF procedure dates, in the order they must occur. Provisional
+# labels, to confirm against the current VerifiScale app.
+LPF_DATES = [
+    "date_notice",
+    "date_fieldwork_start",
+    "date_fieldwork_end",
+    "date_reassessment",
+    "date_final_notice",
+]
+
+
+class VerifiscaleAuditCase(models.Model):
+    _name = "verifiscale.audit.case"
+    _description = "Audit Case"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _order = "id desc"
+    _check_company_auto = True
+
+    name = fields.Char(
+        "Reference", required=True, readonly=True, copy=False, default="/", index=True
+    )
+    taxpayer_id = fields.Many2one(
+        "verifiscale.taxpayer",
+        required=True,
+        tracking=True,
+        index=True,
+        check_company=True,
+        ondelete="restrict",
+    )
+    taxpayer_niu = fields.Char(related="taxpayer_id.niu", string="NIU")
+    company_id = fields.Many2one(
+        "res.company", required=True, index=True, default=lambda self: self.env.company
+    )
+    case_type = fields.Selection(CASE_TYPES, string="Case Type", required=True, tracking=True)
+    state = fields.Selection(
+        STATES,
+        default="planning",
+        required=True,
+        readonly=True,
+        tracking=True,
+        copy=False,
+        index=True,
+        group_expand=True,
+    )
+    risk_level = fields.Selection(
+        [("low", "Low"), ("medium", "Medium"), ("high", "High")],
+        string="Risk Level",
+        tracking=True,
+    )
+    year_from = fields.Integer(
+        "From Fiscal Year", required=True, default=lambda self: fields.Date.today().year - 1
+    )
+    year_to = fields.Integer(
+        "To Fiscal Year", required=True, default=lambda self: fields.Date.today().year - 1
+    )
+    fiscal_years = fields.Char(compute="_compute_fiscal_years")
+    brigade_id = fields.Many2one(
+        "verifiscale.brigade", tracking=True, check_company=True, index=True
+    )
+    auditor_ids = fields.Many2many(
+        "res.users",
+        "verifiscale_case_auditor_rel",
+        "case_id",
+        "user_id",
+        string="Auditors",
+        check_company=True,
+        domain="[('share', '=', False)]",
+    )
+    # LPF procedure (see LPF_DATES for the required order)
+    date_notice = fields.Date(
+        "Audit Notice", tracking=True, help="Avis de vérification sent to the taxpayer."
+    )
+    date_fieldwork_start = fields.Date("Fieldwork Start", tracking=True)
+    date_fieldwork_end = fields.Date("Fieldwork End", tracking=True)
+    date_reassessment = fields.Date(
+        "Reassessment Notice", tracking=True, help="Notification de redressement."
+    )
+    date_final_notice = fields.Date("Final Notice", tracking=True, help="Notification définitive.")
+    lpf_progress = fields.Integer("LPF Steps Done", compute="_compute_lpf_progress")
+    notes = fields.Html()
+
+    # ------------------------------------------------------------------ computes
+    @api.depends("year_from", "year_to")
+    def _compute_fiscal_years(self):
+        for case in self:
+            if case.year_from == case.year_to:
+                case.fiscal_years = str(case.year_from or "")
+            else:
+                case.fiscal_years = f"{case.year_from}–{case.year_to}"
+
+    @api.depends(*LPF_DATES)
+    def _compute_lpf_progress(self):
+        for case in self:
+            case.lpf_progress = sum(1 for f in LPF_DATES if case[f])
+
+    @api.depends("name", "taxpayer_id.name")
+    def _compute_display_name(self):
+        for case in self:
+            case.display_name = (
+                f"{case.name} - {case.taxpayer_id.name}" if case.taxpayer_id else case.name
+            )
+
+    # --------------------------------------------------------------- constraints
+    @api.constrains("year_from", "year_to")
+    def _check_years(self):
+        for case in self:
+            if case.year_from > case.year_to:
+                raise ValidationError(
+                    self.env._("The first fiscal year must not be after the last one.")
+                )
+            if not 1990 <= case.year_from <= 2100:
+                raise ValidationError(self.env._("Enter a valid fiscal year."))
+
+    @api.constrains(*LPF_DATES)
+    def _check_lpf_order(self):
+        labels = {f: self._fields[f].get_description(self.env)["string"] for f in LPF_DATES}
+        for case in self:
+            filled = [(f, case[f]) for f in LPF_DATES if case[f]]
+            for (f1, d1), (f2, d2) in zip(filled, filled[1:], strict=False):
+                if d2 < d1:
+                    raise ValidationError(
+                        self.env._(
+                            "%(later)s cannot be before %(earlier)s.",
+                            later=labels[f2],
+                            earlier=labels[f1],
+                        )
+                    )
+
+    # ---------------------------------------------------------------------- CRUD
+    @api.model
+    def _next_reference(self, company):
+        """CAS-YYYY-NNNN, numbered per company and restarting each year."""
+        Sequence = self.env["ir.sequence"].sudo()
+        code = "verifiscale.audit.case"
+        sequence = Sequence.search([("code", "=", code), ("company_id", "=", company.id)], limit=1)
+        if not sequence:
+            sequence = Sequence.create(
+                {
+                    "name": f"Audit case reference ({company.name})",
+                    "code": code,
+                    "company_id": company.id,
+                    "prefix": "CAS-%(range_year)s-",
+                    "padding": 4,
+                    "use_date_range": True,
+                }
+            )
+        return sequence.with_company(company).next_by_id()
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        user = self.env.user
+        is_auditor = user.has_group("verifiscale.group_verifiscale_auditor")
+        for vals in vals_list:
+            company = self.env["res.company"].browse(vals.get("company_id") or self.env.company.id)
+            if vals.get("name", "/") == "/":
+                vals["name"] = self._next_reference(company)
+        cases = super().create(vals_list)
+        if is_auditor:
+            # The creator is assigned unless auditors were chosen explicitly.
+            cases.filtered(lambda c: not c.auditor_ids).auditor_ids = [(4, user.id)]
+        self.env["verifiscale.audit.log"]._record("create", cases)
+        return cases
+
+    def write(self, vals):
+        if "state" in vals and not self.env.context.get("verifiscale_state_change"):
+            raise UserError(self.env._("Use the status buttons to change a case's status."))
+        return super().write(vals)
+
+    def unlink(self):
+        self.env["verifiscale.audit.log"]._record("delete", self)
+        return super().unlink()
+
+    # ------------------------------------------------------------- status flow
+    def _change_state(self, method):
+        from_state, to_state, group = TRANSITIONS[method]
+        if not self.env.user.has_group(group):
+            raise AccessError(self.env._("You are not allowed to perform this status change."))
+        for case in self:
+            if case.state != from_state:
+                raise UserError(
+                    self.env._(
+                        "Case %(case)s must be in status %(state)s for this action.",
+                        case=case.name,
+                        state=dict(STATES)[from_state],
+                    )
+                )
+        self._apply_state(to_state)
+        return True
+
+    def _apply_state(self, to_state):
+        old = {case: dict(STATES)[case.state] for case in self}
+        self.with_context(verifiscale_state_change=True).write({"state": to_state})
+        new_label = dict(STATES)[to_state]
+        for case in self:
+            self.env["verifiscale.audit.log"]._record("state", case, f"{old[case]} → {new_label}")
+
+    def action_start_fieldwork(self):
+        return self._change_state("action_start_fieldwork")
+
+    def action_to_report(self):
+        return self._change_state("action_to_report")
+
+    def action_notify(self):
+        return self._change_state("action_notify")
+
+    def action_close(self):
+        return self._change_state("action_close")
+
+    def action_reset_to_planning(self):
+        if not self.env.user.has_group("verifiscale.group_verifiscale_admin"):
+            raise AccessError(self.env._("Only a VeriFiscale administrator can reopen a case."))
+        self._apply_state("planning")
+        return True

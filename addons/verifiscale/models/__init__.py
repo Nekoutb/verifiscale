@@ -1,1 +1,6 @@
-# Models are added from Phase 1 onwards (see docs/ROADMAP.md).
+from . import (
+    verifiscale_audit_case,
+    verifiscale_audit_log,
+    verifiscale_brigade,
+    verifiscale_taxpayer,
+)

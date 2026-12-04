@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Fictitious data for demos and manual testing. -->
+    <record id="demo_brigade_1" model="verifiscale.brigade">
+        <field name="name">Brigade 1 - Douala</field>
+        <field name="code">B1-DLA</field>
+        <field name="chief_id" ref="base.user_admin"/>
+        <field name="member_ids" eval="[(4, ref('base.user_demo'))]"/>
+    </record>
+
+    <record id="demo_taxpayer_alpha" model="verifiscale.taxpayer">
+        <field name="name">SOCIETE ALPHA DISTRIBUTION SARL</field>
+        <field name="niu">M041200012345A</field>
+        <field name="rccm">RC/DLA/2012/B/1234</field>
+        <field name="regime">reel</field>
+        <field name="sector">Wholesale trade</field>
+        <field name="capital">10000000</field>
+        <field name="city">Douala</field>
+        <field name="phone">+237 600 00 00 01</field>
+    </record>
+    <record id="demo_taxpayer_beta" model="verifiscale.taxpayer">
+        <field name="name">BETA BTP SA</field>
+        <field name="niu">M051300067890B</field>
+        <field name="rccm">RC/YAO/2013/B/5678</field>
+        <field name="regime">reel</field>
+        <field name="sector">Construction</field>
+        <field name="capital">100000000</field>
+        <field name="city">Yaoundé</field>
+    </record>
+    <record id="demo_taxpayer_gamma" model="verifiscale.taxpayer">
+        <field name="name">GAMMA SERVICES ETS</field>
+        <field name="niu">P011900054321C</field>
+        <field name="regime">simplifie</field>
+        <field name="sector">Services</field>
+        <field name="city">Bafoussam</field>
+    </record>
+
+    <record id="demo_case_alpha" model="verifiscale.audit.case">
+        <field name="taxpayer_id" ref="demo_taxpayer_alpha"/>
+        <field name="case_type">vgc</field>
+        <field name="year_from">2022</field>
+        <field name="year_to">2024</field>
+        <field name="risk_level">high</field>
+        <field name="brigade_id" ref="demo_brigade_1"/>
+        <field name="auditor_ids" eval="[(4, ref('base.user_demo'))]"/>
+        <field name="date_notice" eval="(DateTime.today() - relativedelta(days=40)).strftime('%Y-%m-%d')"/>
+        <field name="date_fieldwork_start" eval="(DateTime.today() - relativedelta(days=25)).strftime('%Y-%m-%d')"/>
+    </record>
+    <record id="demo_case_beta" model="verifiscale.audit.case">
+        <field name="taxpayer_id" ref="demo_taxpayer_beta"/>
+        <field name="case_type">vp</field>
+        <field name="year_from">2024</field>
+        <field name="year_to">2024</field>
+        <field name="risk_level">medium</field>
+        <field name="brigade_id" ref="demo_brigade_1"/>
+    </record>
+    <record id="demo_case_gamma" model="verifiscale.audit.case">
+        <field name="taxpayer_id" ref="demo_taxpayer_gamma"/>
+        <field name="case_type">csp</field>
+        <field name="year_from">2023</field>
+        <field name="year_to">2023</field>
+        <field name="risk_level">low</field>
+    </record>
+    <function model="verifiscale.audit.case" name="action_start_fieldwork">
+        <value eval="[ref('demo_case_alpha')]"/>
+    </function>
+</odoo>

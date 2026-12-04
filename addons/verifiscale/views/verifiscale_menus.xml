@@ -31,6 +31,24 @@
     <menuitem id="menu_verifiscale_config" name="Configuration"
               parent="menu_verifiscale_root" sequence="100"
               groups="group_verifiscale_admin"/>
+    <!-- Cases -->
+    <menuitem id="menu_verifiscale_case_all" name="Audit Cases"
+              parent="menu_verifiscale_cases" sequence="10"
+              action="action_verifiscale_audit_case"/>
+    <menuitem id="menu_verifiscale_case_mine" name="My Cases"
+              parent="menu_verifiscale_cases" sequence="20"
+              action="action_verifiscale_my_cases"/>
+    <menuitem id="menu_verifiscale_taxpayer" name="Taxpayers"
+              parent="menu_verifiscale_cases" sequence="30"
+              action="action_verifiscale_taxpayer"/>
+
+    <!-- Configuration -->
+    <menuitem id="menu_verifiscale_brigade" name="Brigades"
+              parent="menu_verifiscale_config" sequence="20"
+              action="action_verifiscale_brigade"/>
+    <menuitem id="menu_verifiscale_audit_log" name="Audit Log"
+              parent="menu_verifiscale_config" sequence="90"
+              action="action_verifiscale_audit_log"/>
     <menuitem id="menu_verifiscale_config_settings" name="Settings"
               parent="menu_verifiscale_config" sequence="10"
               action="action_verifiscale_config_settings"

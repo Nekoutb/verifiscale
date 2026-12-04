@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_brigade_auditor,verifiscale.brigade auditor,model_verifiscale_brigade,group_verifiscale_auditor,1,0,0,0
+access_brigade_admin,verifiscale.brigade admin,model_verifiscale_brigade,group_verifiscale_admin,1,1,1,1
+access_taxpayer_auditor,verifiscale.taxpayer auditor,model_verifiscale_taxpayer,group_verifiscale_auditor,1,1,1,0
+access_taxpayer_admin,verifiscale.taxpayer admin,model_verifiscale_taxpayer,group_verifiscale_admin,1,1,1,1
+access_case_auditor,verifiscale.audit.case auditor,model_verifiscale_audit_case,group_verifiscale_auditor,1,1,1,0
+access_case_admin,verifiscale.audit.case admin,model_verifiscale_audit_case,group_verifiscale_admin,1,1,1,1
+access_audit_log_admin,verifiscale.audit.log admin,model_verifiscale_audit_log,group_verifiscale_admin,1,0,0,0

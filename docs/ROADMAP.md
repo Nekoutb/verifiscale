@@ -359,11 +359,19 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ `verifiscale` skeleton: manifest, app menu root, empty menus from §3, privilege + 4 groups, `fr.po`
 - **Done when:** the app installs on an empty Odoo 19 CE database without warnings and CI is green.
 
-### Phase 1 — Core: tenancy, taxpayers, cases · M
-- ☐ Brigade, taxpayer, audit case (sequence, statuses, LPF dates, chatter), case form tabs (empty placeholders)
-- ☐ Multi-company and brigade record rules; audit log model
-- ☐ **Access tests first:** company A cannot read, open or export company B's records (spec story 13)
+### Phase 1 — Core: tenancy, taxpayers, cases · M · ☑ done 2026-12-04
+- ☑ Brigade, taxpayer, audit case (per-company `CAS-YYYY-NNNN` sequence, statuses, LPF dates in order, chatter), case form tabs (empty placeholders), kanban by status
+- ☑ Multi-company and brigade record rules; append-only audit log (create, status change, delete)
+- ☑ **Access tests first:** company A cannot read, open, export or create in company B (spec story 13); 25 tests pass
+- ☑ Demo data (1 brigade, 3 taxpayers, 3 cases), French translations
 - **Done when:** spec stories 1, 2, 6 and 13 pass as automated tests.
+- ⏳ **Provisional, to confirm against the current VerifiScale code or with the user:**
+  - NIU format `^[A-Z]\d{12}[A-Z]$` (14 characters), unique per company
+  - Case types: VGC, VP, CSP named; CI, CT, EF kept as codes only until their labels are confirmed
+  - Statuses Planning → Fieldwork → Report → Notified → Closed; reopen by Administrator only
+  - Transitions: Auditor starts fieldwork; Brigade Chief moves to report, notifies and closes (Q6/Q7)
+  - LPF dates: notice, fieldwork start/end, reassessment notice, final notice
+  - Auditor sees cases assigned to them, created by them, or in a brigade they belong to or lead
 
 ### Phase 2 — Data import pipeline · L
 - ☐ Dataset, TB, GL and fixed-asset line models; CSV/XLSX readers; heuristic column mapping
@@ -445,6 +453,7 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-03 | **Phase 0 done:** Docker stack (Odoo 19 + Postgres 16), pre-commit (ruff, pylint-odoo), CI (lint, fresh install + tests, upgrade), `verifiscale` 19.0.0.1.0 with privilege + 4 roles, menu skeleton, settings app block, fr.po, 3 passing tests |
 | 2026-12-03 | Menu layout 1 (Accounting style) applied: Dashboard, Cases, Audit, Compliance, Reporting, Configuration |
 | 2026-12-03 | Full-screen app home page via OCA `web_responsive` 19.0 (pinned commit `caa6808`, baked into the Docker image, installed alongside `verifiscale`) |
+| 2026-12-04 | **Phase 1 done:** brigades, taxpayers (NIU), audit cases (sequence, status flow with role checks, LPF dates, kanban, tabs), append-only audit log, company and brigade record rules, demo data, French translations; `verifiscale` 19.0.0.2.0, 25 passing tests |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))

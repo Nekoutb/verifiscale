@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_verifiscale_taxpayer_list" model="ir.ui.view">
+        <field name="name">verifiscale.taxpayer.list</field>
+        <field name="model">verifiscale.taxpayer</field>
+        <field name="arch" type="xml">
+            <list string="Taxpayers">
+                <field name="niu"/>
+                <field name="name"/>
+                <field name="regime" optional="show"/>
+                <field name="sector" optional="show"/>
+                <field name="city" optional="show"/>
+                <field name="case_count" string="Cases" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_taxpayer_form" model="ir.ui.view">
+        <field name="name">verifiscale.taxpayer.form</field>
+        <field name="model">verifiscale.taxpayer</field>
+        <field name="arch" type="xml">
+            <form string="Taxpayer">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_cases" type="object" class="oe_stat_button"
+                                icon="fa-folder-open" invisible="not id">
+                            <field name="case_count" widget="statinfo" string="Cases"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="SOCIETE ALPHA SARL"/></h1>
+                    </div>
+                    <group>
+                        <group string="Identification">
+                            <field name="niu" placeholder="M041200012345A"/>
+                            <field name="rccm"/>
+                            <field name="regime"/>
+                            <field name="sector"/>
+                            <field name="capital"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Contact">
+                            <field name="partner_id"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="street"/>
+                            <field name="city"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_verifiscale_taxpayer_search" model="ir.ui.view">
+        <field name="name">verifiscale.taxpayer.search</field>
+        <field name="model">verifiscale.taxpayer</field>
+        <field name="arch" type="xml">
+            <search string="Taxpayers">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('niu', 'ilike', self)]"/>
+                <field name="niu"/>
+                <field name="sector"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_regime" string="Tax Regime" context="{'group_by': 'regime'}"/>
+                    <filter name="group_sector" string="Sector" context="{'group_by': 'sector'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_taxpayer" model="ir.actions.act_window">
+        <field name="name">Taxpayers</field>
+        <field name="res_model">verifiscale.taxpayer</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first taxpayer</p>
+            <p>Each taxpayer is identified by its NIU, unique within your company.</p>
+        </field>
+    </record>
+</odoo>
