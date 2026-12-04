@@ -1,7 +1,8 @@
 """All tax rates and thresholds in one place (yearly Loi de Finances update).
 
-Values are for CGI 2025 and are PROVISIONAL: confirm each one against the
-current VerifiScale app (``rates.py``) and the Loi de Finances before go-live.
+Values are for CGI 2025, confirmed by the user on 2026-12-04, except the
+maximum depreciation rates, which stay PROVISIONAL until checked against the
+current VerifiScale app.
 A yearly change is an edit here plus a module version bump.
 """
 
@@ -24,6 +25,7 @@ BASE = {
     "shareholder_interest_margin": 0.02,
     "beac_rate_default": 0.035,
     # Maximum depreciation rates by SYSCOHADA account prefix (longest prefix wins)
+    # PROVISIONAL: not yet confirmed.
     "depreciation_max_rates": {
         "21": 0.20,  # intangible assets (software, etc.)
         "22": 0.0,  # land: not depreciable
@@ -36,7 +38,7 @@ BASE = {
         "2444": 0.25,  # computer equipment
         "245": 0.25,  # transport equipment
     },
-    # LPF procedure
+    # LPF procedure (confirmed 2026-12-04)
     "lpf_notice_min_days": 15,
     "lpf_fieldwork_max_months": 3,
     "lpf_reply_days": 30,

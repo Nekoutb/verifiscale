@@ -3,8 +3,8 @@
 Pure Python. Each line is a dict with ``key`` (stable, so an auditor's
 override survives a recompute), ``date``, ``account_code``, ``label``,
 ``partner``, ``amount``, ``verdict`` (ok / add_back / review), ``add_back`` and
-``note``. Account prefixes and thresholds are PROVISIONAL (to align with the
-current VerifiScale app).
+``note``. SYSCOHADA account prefixes and thresholds confirmed by the user
+on 2026-12-04.
 """
 
 import re

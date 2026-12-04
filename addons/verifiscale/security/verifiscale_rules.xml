@@ -24,7 +24,7 @@
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
 
-        <!-- Brigade scoping (spec Q6/Q7, provisional): auditors, supervisors and
+        <!-- Brigade scoping (spec Q6/Q7, confirmed 2026-12-04): auditors, supervisors and
              brigade chiefs see the cases assigned to them, created by them, or
              belonging to a brigade they are a member or chief of. -->
         <record id="rule_verifiscale_audit_case_brigade" model="ir.rule">

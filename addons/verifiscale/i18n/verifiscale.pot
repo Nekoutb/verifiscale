@@ -1958,7 +1958,7 @@ msgstr "Impact (XAF)"
 #: model_terms:ir.ui.view,arch_db:verifiscale.report_case
 msgid ""
 "Impacts are estimates from the controls; dismissed findings are excluded.\n"
-"                            Rates, account prefixes and legal references are provisional."
+"                            Depreciation rates and legal references are provisional."
 msgstr ""
 "Les impacts sont des estimations issues des contrôles ; les constats écartés"
 " sont exclus. Les taux, préfixes de comptes et références légales sont "

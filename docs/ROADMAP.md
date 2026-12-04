@@ -262,7 +262,7 @@ All business models have a `company_id` and a global multi-company rule. The sha
 | **Chef de brigade** | Also **assign cases** and move them to *Rapport / Notifié / Clos* ⏳ |
 | **Administrateur VerifiScale** | All cases of the company, invitations, registries, settings, case deletion (not an Odoo system admin) |
 
-⏳ Separating the rights of the four roles, and brigade scoping, are open decisions in the spec (A4, Q6, Q7). The implementation keeps them **configurable** (separate groups and rules), so either answer is a data change rather than a redesign.
+☑ Separate rights for the four roles, and brigade scoping (spec A4, Q6, Q7), were approved as built on 2026-12-04. They stay **configurable** (separate groups and rules).
 
 ### Record rules
 - **Global** multi-company rule on every business model: `[('company_id', 'in', company_ids)]`. This fixes weakness 1, including access by URL, RPC and export.
@@ -276,7 +276,7 @@ All business models have a `company_id` and a global multi-company rule. The sha
 
 | Integration | How | Control |
 |-------------|-----|---------|
-| **Anthropic API** (column reading, PDF/invoice/DMM reading, donation & personnel analysis) | `services/ai_reader.py`, using the model and key set in Settings | Off by default. Key visible to system admins only. Every call logged. ⏳ The client must agree that taxpayer data may be sent to the API (Q9). |
+| **Anthropic API** (column reading, PDF/invoice/DMM reading, donation & personnel analysis) | `services/ai_reader.py`, using the model and key set in Settings | Off by default. Key visible to system admins only. Every call logged. ☑ Sending taxpayer documents approved, opt-in (Q9, 2026-12-04). |
 | **BEAC rates** | Daily cron reading beac.int, stored in `verifiscale.beac.rate` | Fails safely: keeps the last known rate and posts an activity for the admins |
 | **Email** | Odoo outgoing mail server + `mail.template` (invitations, notifications) | No passwords in emails |
 | **Files** | `ir.attachment` | Company-scoped |
@@ -407,18 +407,26 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ Invitation wizard (VeriFiscale admin): Odoo signup link, no password, one role, inviter's company only, optional brigade; logged
 - ☑ Tests for stories 3, 5 and 12
 
-### Phase 8 — Roles split & hardening · M · ☑ done 2026-12-04 (role split provisional)
+### Phase 8 — Roles split & hardening · M · ☑ done 2026-12-04
 - ☑ Supervisor validation; brigade chief transitions; assignment of auditors and brigade reserved to chiefs and admins
 - ☑ Cases Dashboard (graph, pivot); indexes on hot filters
 - ☑ End-to-end flow test as restricted users only (stories 14–16)
 - Deviation: no browser tour (no Chrome in the image); the flow test drives the same server actions.
-- ⏳ A4/Q6/Q7 still need the user's approval; the rules are in one place (`TRANSITIONS`, `ASSIGNMENT_FIELDS`).
+- ☑ A4/Q6/Q7 approved as built on 2026-12-04; the rules are in one place (`TRANSITIONS`, `ASSIGNMENT_FIELDS`).
+
+### Decided with the user (2026-12-04)
+- ☑ Role split and brigade scoping (A4, Q6, Q7): kept as built, four roles with brigades
+- ☑ AI reading (Q9): taxpayer documents may be sent to Anthropic, opt-in per database (off by default, key set by a system admin, every call logged)
+- ☑ Tax rates and limits in `engine/rates.py` for 2025: VAT 19.25 %, IS 33 % / 27.5 % (turnover ≤ 3 bn), minimum tax 2.2 % / 5.5 %, cash payments ≥ 100,000, small equipment ≥ 500,000, donations ≤ 0.5 % of turnover, shareholder interest ≤ BEAC + 2 points
+- ☑ LPF and filing deadlines: notice ≥ 15 days, fieldwork ≤ 3 months, 30 days to reply, 4-year prescription, monthly returns by the 15th of the next month
+- ☑ NIU format `^[A-Z]\d{12}[A-Z]$`, unique per company
+- ☑ SYSCOHADA account prefixes of the IS analyses
 
 ### Still provisional (to confirm with the user or the current VerifiScale code)
-- Tax rates and limits in `engine/rates.py` (VAT 19.25 %, IS 33 % / 27.5 %, minimum tax, 100k cash limit, 500k small equipment, donation ratio, BEAC margin)
-- SYSCOHADA account prefixes used by controls, IS analyses and reconciliations
-- Legal references (kept general where the exact article was uncertain)
+- Maximum depreciation rates by account (control B05)
+- Legal references: kept general for now, to refine from the current catalogue
 - The 26 dataset kinds; only TB, GL and fixed-asset register are read line by line
+- The supplier-invoice mandatory mentions; labels of case types CI, CT, EF; LPF date labels
 - The BEAC page pattern used to read the daily rate
 - 34 controls implemented out of the 143 in the catalogue
 ---
@@ -442,8 +450,8 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 |---|----------|---------|
 | Q2 | Users: tax-administration auditors (brigades, LPF) or a firm auditing itself or its clients? | Roles, brigades, LPF tab |
 | Q5 | One organisation = one Odoo company? (proposed: yes) | Multi-company design |
-| Q6/Q7 | Keep brigades? Separate rights for Superviseur and Chef de brigade? | Phase 8 |
-| Q9 | Keep Anthropic? Whose key? May taxpayer data be sent? | Phase 6 |
+| Q6/Q7 | ☑ Decided 2026-12-04: keep brigades and separate Superviseur and Chef de brigade rights | Phase 8 |
+| Q9 | ☑ Decided 2026-12-04: Anthropic kept, opt-in per database with the client's own key | Phase 6 |
 | Q10/Q11 | Source language; licence | Manifest, i18n |
 | — | Full list of the 26 file kinds, case statuses and IS analysis fields | Phases 1–4: read from the current VerifiScale code |
 | — | `queue_job` vs native cron for large imports | Phase 2 |

@@ -16,8 +16,8 @@ CASE_TYPES = [
     ("ef", "EF"),
 ]
 
-# Status flow: (from_state, to_state, group required). Provisional until the
-# role split (spec A4/Q7) is decided; groups are configurable here only.
+# Status flow: (from_state, to_state, group required). Role split (spec A4,
+# Q6, Q7) confirmed by the user on 2026-12-04.
 STATES = [
     ("planning", "Planning"),
     ("fieldwork", "Fieldwork"),
@@ -33,7 +33,7 @@ TRANSITIONS = {
 }
 
 # Assigning a case (auditors, brigade) is reserved to brigade chiefs and admins
-# (story 16). Provisional until the role split is approved.
+# (story 16). Confirmed with the role split on 2026-12-04.
 ASSIGNMENT_FIELDS = {"auditor_ids", "brigade_id"}
 
 # The five LPF procedure dates, in the order they must occur. Provisional

@@ -78,7 +78,7 @@ class VerifiscaleTaxReturn(models.Model):
 
     @api.depends("period", "date_filed")
     def _compute_late(self):
-        """Monthly returns are due by the 15th of the following month (provisional)."""
+        """Monthly returns are due by the 15th of the following month."""
         for rec in self:
             if rec.period and rec.date_filed and rec.document_kind != "annual":
                 month = rec.period.month % 12 + 1

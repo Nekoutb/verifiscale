@@ -4,7 +4,7 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 # Cameroon NIU: 14 characters, a letter, 12 digits and a letter (e.g. M041200012345A).
-# Provisional rule, to confirm against the DGI specification.
+# Format confirmed by the user on 2026-12-04.
 NIU_PATTERN = re.compile(r"^[A-Z]\d{12}[A-Z]$")
 
 

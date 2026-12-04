@@ -190,7 +190,7 @@ class VerifiscaleControlFinding(models.Model):
         self._set_verdict("pending", False)
 
     def action_validate(self):
-        """Supervisor validation of the auditor's verdict (spec A4, provisional)."""
+        """Supervisor validation of the auditor's verdict (spec A4, confirmed)."""
         if not self.env.user.has_group("verifiscale.group_verifiscale_supervisor"):
             raise AccessError(self.env._("Only a supervisor can validate verdicts."))
         if any(rec.verdict == "pending" for rec in self):
