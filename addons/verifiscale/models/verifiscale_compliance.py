@@ -73,7 +73,7 @@ class VerifiscaleTaxReturn(models.Model):
     )
     tax_type = fields.Selection(TAX_TYPES, required=True, default="tva")
     period = fields.Date(required=True, help="First day of the month declared.")
-    fiscal_year = fields.Integer(compute="_compute_fiscal_year", store=True)
+    fiscal_year = fields.Integer(aggregator=False, compute="_compute_fiscal_year", store=True)
     base = fields.Float("Declared Base", digits=(16, 0))
     tax_due = fields.Float("Declared Tax", digits=(16, 0))
     # VAT split as printed on the return (CGI art. 149): optional, makes the
@@ -235,7 +235,7 @@ class VerifiscaleReconciliation(models.Model):
     )
     company_id = fields.Many2one(related="case_id.company_id", store=True, index=True)
     kind = fields.Selection(reconciliations.KINDS, required=True)
-    fiscal_year = fields.Integer(required=True)
+    fiscal_year = fields.Integer(aggregator=False, required=True)
     label_a = fields.Char("Source A", readonly=True)
     label_b = fields.Char("Source B", readonly=True)
     line_ids = fields.One2many("verifiscale.reconciliation.line", "reconciliation_id")

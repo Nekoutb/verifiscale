@@ -106,7 +106,7 @@ class VerifiscaleDataset(models.Model):
     company_id = fields.Many2one(related="case_id.company_id", store=True, index=True)
     taxpayer_id = fields.Many2one(related="case_id.taxpayer_id", store=True)
     kind = fields.Selection(DATASET_KINDS, required=True, index=True)
-    fiscal_year = fields.Integer(required=True)
+    fiscal_year = fields.Integer(aggregator=False, required=True)
     source = fields.Selection(
         [("upload", "File upload"), ("odoo_gl", "Odoo General Ledger")],
         default="upload",
