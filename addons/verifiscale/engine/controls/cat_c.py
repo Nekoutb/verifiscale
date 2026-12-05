@@ -74,11 +74,17 @@ def _describe(lines):
     )
 
 
-def _counted_in_c1(data, year):
+COUNTED_IN_C1 = " Add-back counted in C1 through the IS analyses."
+
+
+def _counted_in_c1(data, year, kind):
     """C1 adds the IS-analysis add-backs of the year to the taxable result.
-    When analyses are recorded for the year, a C finding that duplicates one
-    of them carries no impact, so the add-back is not counted twice."""
-    return year in data.add_backs
+    When the IS analysis ``kind`` is recorded for the year, the C finding that
+    duplicates it carries no impact, so the add-back is not counted twice.
+    Without the list of analyses (``data.analysed``), any add-back recorded
+    for the year counts."""
+    kinds = data.analysed.get(year)
+    return kind in kinds if kinds is not None else year in data.add_backs
 
 
 def _taxable(data, year):
@@ -179,7 +185,9 @@ def c19_penalties(data, year):
 )
 def c4_cash_payments(data, year):
     """Cash outflows (credit on 57) at or above the limit; the detail and the
-    line-by-line verdicts are in the IS analysis *Cash payments*."""
+    line-by-line verdicts are in the IS analysis *Cash payments*. Once that
+    analysis is recorded for the year, its add-back is counted in C1 and this
+    finding carries no impact."""
     limit = data.rates["cash_payment_limit"]
     lines = [
         r for r in data.gl[year] if r["account_code"].startswith("57") and r["credit"] >= limit
@@ -187,11 +195,13 @@ def c4_cash_payments(data, year):
     if lines:
         total = sum(r["credit"] for r in lines)
         sales = turnover(data.tb.get(year, []))
+        counted = _counted_in_c1(data, year, "cash_payments")
         return [
             finding(
                 f"{len(lines)} cash payment(s) of {fmt(limit)} or more, total {fmt(total)}: "
-                + top(f"{r['date']} {r.get('label') or ''}: {fmt(r['credit'])}" for r in lines),
-                impact=total * is_rate(data, sales),
+                + top(f"{r['date']} {r.get('label') or ''}: {fmt(r['credit'])}" for r in lines)
+                + (COUNTED_IN_C1 if counted else ""),
+                impact=0.0 if counted else total * is_rate(data, sales),
                 base=total,
                 account_code="57",
             )
@@ -213,11 +223,13 @@ def c9_donations(data, year):
     limit = max(sales, 0.0) * data.rates["donation_turnover_ratio"]
     excess = donations - limit
     if excess > data.rates["tolerance"]:
+        counted = _counted_in_c1(data, year, "donations")
         return [
             finding(
                 f"Donations {fmt(donations)} above the limit {fmt(limit)} "
-                f"({data.rates['donation_turnover_ratio']:.1%} of turnover {fmt(sales)}).",
-                impact=excess * is_rate(data, sales),
+                f"({data.rates['donation_turnover_ratio']:.1%} of turnover {fmt(sales)})."
+                + (COUNTED_IN_C1 if counted else ""),
+                impact=0.0 if counted else excess * is_rate(data, sales),
                 base=excess,
                 account_code="658",
             )
@@ -810,12 +822,12 @@ def c14_interest_rate(data, year):
     interest, average, allowed_rate, excess = _shareholder_interest(data, year)
     if excess <= data.rates["tolerance"]:
         return []
-    counted = _counted_in_c1(data, year)
+    counted = _counted_in_c1(data, year, "shareholder_interest")
     return [
         finding(
             f"Shareholder interest {fmt(interest)} above the average current account "
             f"{fmt(average)} × {allowed_rate:.2%} = {fmt(average * allowed_rate)}."
-            + (" Add-back counted in C1 through the IS analyses." if counted else ""),
+            + (COUNTED_IN_C1 if counted else ""),
             impact=0.0 if counted else excess * is_rate(data, turnover(data.tb[year])),
             base=excess,
             account_code="674",
@@ -906,7 +918,7 @@ def c15_small_equipment(data, year):
     if not lines:
         return []
     total = sum(line["add_back"] for line in lines)
-    counted = _counted_in_c1(data, year)
+    counted = _counted_in_c1(data, year, "small_equipment")
     return [
         finding(
             f"{len(lines)} small-equipment line(s) of {fmt(data.rates['small_equipment_limit'])} "
@@ -915,7 +927,7 @@ def c15_small_equipment(data, year):
                 f"{line['date']} {line['account_code']} {line['label']}: {fmt(line['amount'])}"
                 for line in lines
             )
-            + (" Add-back counted in C1 through the IS analyses." if counted else ""),
+            + (COUNTED_IN_C1 if counted else ""),
             impact=0.0 if counted else total * is_rate(data, turnover(data.tb.get(year, []))),
             base=total,
             account_code="605",

@@ -23,7 +23,7 @@ class VerifiscaleControlRunWizard(models.TransientModel):
     def _compute_dataset_summary(self):
         for wiz in self:
             datasets = wiz.case_id.dataset_ids.filtered(
-                lambda d: d.state == "done" and d.kind in ("tb", "gl", "fa")
+                lambda d: d.state == "done" and d.kind in ("tb", "gl", "fa", "payroll")
             )
             if not datasets:
                 wiz.dataset_summary = self.env._(

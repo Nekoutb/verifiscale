@@ -118,6 +118,9 @@ def build_case_data(case, add_backs=None):
         data.fa[year] = _lines(env, "verifiscale.fa.line", case, year, FA_FIELDS)
         data.payroll[year] = _lines(env, "verifiscale.payroll.line", case, year, PAYROLL_FIELDS)
     data.add_backs = add_backs if add_backs is not None else case._is_add_backs_by_year()
+    if add_backs is None:
+        for analysis in case.is_analysis_ids:
+            data.analysed.setdefault(analysis.fiscal_year, set()).add(analysis.kind)
     for inv in case.supplier_invoice_ids:
         year = inv.invoice_date.year if inv.invoice_date else case.year_to
         data.invoices.setdefault(year, []).append(inv._engine_vals())

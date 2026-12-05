@@ -113,6 +113,13 @@ class TestEngine(EngineCase):
         self.assertIn("C4", found)
         self.assertEqual(found["C4"]["base"], 100_000)
         self.assertEqual(found["C4"]["impact"], round(100_000 * 0.275))
+        # Once the cash-payments analysis is recorded, C1 carries its add-back:
+        # C4 keeps the finding but no impact (no double counting).
+        data = self.data(tb=balanced_tb(), gl=gl)
+        data.add_backs, data.analysed = {2024: 100_000}, {2024: {"cash_payments"}}
+        self.assertEqual(self.codes(data, categories=["C"])["C4"]["impact"], 0)
+        data.analysed = {2024: {"donations"}}
+        self.assertEqual(self.codes(data, categories=["C"])["C4"]["impact"], round(100_000 * 0.275))
 
     def test_is_due_and_minimum_tax(self):
         tb = balanced_tb()
