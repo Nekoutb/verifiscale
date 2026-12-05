@@ -101,6 +101,22 @@ class TestControlRun(VeriFiscaleCase):
         log = self.env["verifiscale.audit.log"].search([("event", "=", "run")])
         self.assertEqual(log.res_id, self.case.id)
 
+    def test_years_not_summed(self):
+        """A year is a label: grouped lists never add years up."""
+        year_fields = [
+            ("verifiscale.audit.case", "year_from"),
+            ("verifiscale.audit.case", "year_to"),
+            ("verifiscale.control.finding", "fiscal_year"),
+            ("verifiscale.dataset", "fiscal_year"),
+            ("verifiscale.tax.return", "fiscal_year"),
+            ("verifiscale.reconciliation", "fiscal_year"),
+            ("verifiscale.is.analysis", "fiscal_year"),
+            ("verifiscale.is.analysis.line", "fiscal_year"),
+        ]
+        for model, name in year_fields:
+            with self.subTest(model=model, field=name):
+                self.assertFalse(self.env[model]._fields[name].aggregator)
+
     def test_lpf_procedure_optional(self):
         """A company that does not follow the LPF procedure runs no H control."""
         self.assertTrue(self.case.lpf_procedure, "on by default")
