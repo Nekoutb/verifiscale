@@ -45,7 +45,7 @@ DEFAULTS = {
     "fees_withholding_rate": 0.05,  # art. 92 bis: fees of liberal professions
     "agents_withholding_rate": 0.10,  # art. 93 bis: agents and direct sellers
     "rent_withholding_min_rate": 0.05,  # art. 92-93: 5 % or 10 % by landlord
-    # Rate by landlord status, as the current app's control list has it
+    # Rate by landlord status (confirmed with the user 2026-12-05)
     # (docs/tax-controls-design.md: "5 % bailleurs particuliers / 10 % autres").
     # "exempt" is a landlord whose rents bear no withholding: the auditor
     # records it, the law's list of exempt landlords is not modelled.

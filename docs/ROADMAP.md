@@ -450,6 +450,8 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ Users (Q2): **audit and accounting firms**. Brigades are shown as **teams** (technical names unchanged); the LPF procedure tab and the H controls are **optional per company** (Settings → Audit Procedure, on by default)
 - ☑ One organisation = one Odoo company (Q5)
 - ☑ Licence stays **LGPL-3** (Q11)
+- ☑ Rent withholding (E16): 5 % for an individual landlord, 10 % for any other, exempt landlords recorded by the auditor
+- ☑ Patente (I2): rate entered per taxpayer for its activity class; the scale by class is not modelled
 
 ### Completed (2026-12-05, `verifiscale` 19.0.1.4.0)
 - ☑ Captured data: shareholders with holding % (C14-2/3 ≥ 25 %, C18 ≥ 10 %), landlords with status (E16 per landlord), expatriate flag on payroll lines (C13), patente rate and class on the taxpayer (I2), sector benchmarks table (G3, G10; ships empty)
@@ -460,7 +462,6 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 
 ### Still open
 - Needs the user: production server, domain, SMTP account; access to the old server to run the export and the switchover date; AI reading checked with the user's own Anthropic key
-- To confirm: rent withholding rates of 5 % (individual landlord) / 10 % (other), taken from the old app's design notes (E16); the patente scale by class is not modelled (rate entered per taxpayer)
 - H8 stays manual (penalty rate depends on the auditor's good-faith assessment)
 - Known overlaps reported by the trial, kept for now: E13 and E14 on the same missing CNPS month; E10 (twice) and G7 on the same unpaid bonuses; the VAT reconciliation still reads VAT after settlement entries (D controls use `cat_d.vat_books`); a comparative N-1 trial balance adds its year to the case
 ---
