@@ -4,6 +4,7 @@ import datetime
 
 from odoo.tests import tagged
 
+from ..engine import core
 from .test_engine import EngineCase, balanced_tb, gl_line, tb_line
 
 D = datetime.date
@@ -46,6 +47,10 @@ def invoice(**vals):
     }
     inv.update(vals)
     return inv
+
+
+def holder(name, percentage, kind="individual"):
+    return {"name": name, "percentage": percentage, "kind": kind, "niu": ""}
 
 
 def asset(name, account, gross, dep, net, acquired):
@@ -191,6 +196,30 @@ class TestCatC(EngineCase):
         gl[1]["debit"] = 150_000
         self.assertNotIn("C13", self.found(self.data(tb=balanced_tb(), gl=gl)))
 
+    def test_c13_expatriates_of_the_payroll_register(self):
+        """The base is the gross salary of the register's expatriates."""
+        gl = [
+            gl_line("2024-01-31", "662100", debit=1_000_000, label="Salaire expatrié"),
+            gl_line("2024-01-31", "664200", debit=200_000, label="Cotisation retraite expatrié"),
+        ]
+
+        def line(name, gross, expatriate):
+            return {"employee_name": name, "gross_salary": gross, "expatriate": expatriate}
+
+        data = self.data(tb=balanced_tb(), gl=gl)
+        data.payroll[2024] = [line("DUPONT Jean", 2_000_000, True), line("NGO Paul", 900_000, 0.0)]
+        self.assertNotIn("C13", self.found(data), "200,000 within 15 % of 2,000,000")
+        data.payroll[2024][0]["gross_salary"] = 800_000
+        c13 = self.found(data)["C13"]
+        self.assertEqual(c13["base"], 80_000, "200,000 above 15 % of 800,000")
+        self.assertEqual(c13["impact"], round(80_000 * IS_RATE))
+        self.assertIn("payroll register", c13["evidence"])
+        # No expatriate marked in the register: the non-national salary account, as before.
+        data.payroll[2024][0]["expatriate"] = False
+        c13 = self.found(data)["C13"]
+        self.assertEqual(c13["base"], 50_000)
+        self.assertNotIn("payroll register", c13["evidence"])
+
     # ------------------------------------------------------------------ C14
     def test_c14_shareholder_interest(self):
         tb = balanced_tb() + [
@@ -224,6 +253,82 @@ class TestCatC(EngineCase):
         self.assertEqual(found["C14-3"]["base"], 25_000)
         tb[3]["closing_debit"] = 9_000_000
         self.assertNotIn("C14-3", self.found(self.data(tb=tb)))
+
+    def c14_tb(self, kamga, fotso):
+        return balanced_tb() + [
+            tb_line("462100", cc=kamga, oc=kamga, name="C/C associé KAMGA Paul"),
+            tb_line("462200", cc=fotso, oc=fotso, name="C/C associé FOTSO SARL"),
+            tb_line("674100", cd=1_000_000),
+        ]
+
+    def c14_gl(self, kamga, fotso):
+        gl = [
+            gl_line("2024-12-31", "674100", debit=kamga, label="Intérêts compte courant"),
+            gl_line("2024-12-31", "674100", debit=fotso, label="Intérêts compte courant"),
+        ]
+        gl[0]["partner"], gl[1]["partner"] = "KAMGA PAUL", "Fotso"
+        return gl
+
+    def test_c14_no_shareholder_recorded(self):
+        """Without holdings the equity and result limits cover all interest."""
+        found = self.found(self.data(tb=self.c14_tb(6_000_000, 4_000_000)))
+        self.assertEqual(found["C14-1"]["base"], 450_000)
+        self.assertEqual(found["C14-2"]["base"], round(550_000 * 0.25))
+        self.assertNotIn("Limited to", found["C14-2"]["evidence"])
+
+    def test_c14_only_small_shareholders(self):
+        """No shareholder reaches 25 %: only the rate limit applies."""
+        data = self.data(tb=self.c14_tb(6_000_000, 4_000_000))
+        data.taxpayer = {"shareholders": [holder(f"Associé {i}", 20) for i in range(5)]}
+        found = self.found(data)
+        self.assertEqual(found["C14-1"]["base"], 450_000, "the rate limit concerns everyone")
+        self.assertNotIn("C14-2", found)
+        self.assertNotIn("C14-3", found)
+        # 80 % of the capital is not recorded: a 25 % shareholder may exist.
+        data.taxpayer = {"shareholders": [holder("Associé 1", 20)]}
+        c14_2 = self.found(data)["C14-2"]
+        self.assertEqual(c14_2["base"], round(550_000 * 0.25))
+        self.assertIn("not all shareholders are recorded", c14_2["evidence"])
+
+    def test_c14_shareholders_of_25_percent(self):
+        """Advances and interest of a shareholder below 25 % are left out."""
+        holders = [holder("Kamga Paul", 60), holder("FOTSO SARL", 15, "company")]
+        data = self.data(tb=self.c14_tb(6_000_000, 4_000_000), gl=self.c14_gl(600_000, 400_000))
+        data.taxpayer = {"shareholders": holders}
+        found = self.found(data)
+        self.assertEqual(found["C14-1"]["base"], 450_000)
+        self.assertNotIn("C14-2", found, "6,000,000 within 1.5 × equity 5,000,000")
+        self.assertNotIn("C14-3", found)
+        data = self.data(tb=self.c14_tb(9_000_000, 1_000_000), gl=self.c14_gl(900_000, 100_000))
+        data.taxpayer = {"shareholders": holders}
+        found = self.found(data)
+        # Kamga: 90 % of the 550,000 left after the rate limit; 1,500,000 of his
+        # 9,000,000 is above 1.5 × equity
+        self.assertEqual(found["C14-2"]["base"], round(550_000 * 0.9 * 1_500_000 / 9_000_000))
+        self.assertIn("Kamga Paul", found["C14-2"]["evidence"])
+        # Both at 25 % or more: same figures as without holdings
+        data.taxpayer = {"shareholders": [holder("Kamga Paul", 60), holder("FOTSO SARL", 40)]}
+        self.assertEqual(self.found(data)["C14-2"]["base"], round(550_000 * 0.25))
+
+    def test_c14_earnings_stripping_scope(self):
+        tb = [
+            tb_line("101000", cc=50_000_000),
+            tb_line("462100", cc=500_000, oc=500_000, name="Compte courant KAMGA Paul"),
+            tb_line("462200", cc=500_000, oc=500_000, name="Compte courant NJOYA Awa"),
+            tb_line("674100", cd=20_000, name="Intérêts KAMGA Paul"),
+            tb_line("674200", cd=30_000, name="Intérêts NJOYA Awa"),
+            tb_line("601000", cd=9_900_000),
+            tb_line("701000", cc=10_000_000),
+        ]
+        data = self.data(tb=tb)
+        self.assertEqual(self.found(data)["C14-3"]["base"], 25_000)
+        # Only Kamga (40 %) is in scope: 20,000 against 25 % × (50,000 + 20,000)
+        data.taxpayer = {"shareholders": [holder("Kamga Paul", 40), holder("Njoya Awa", 10)]}
+        c14_3 = self.found(data)["C14-3"]
+        self.assertEqual(c14_3["base"], 2_500)
+        self.assertIn("Limited to", c14_3["evidence"])
+        data.taxpayer = {"shareholders": [holder("Kamga Paul", 20), holder("Njoya Awa", 80)]}
+        self.assertEqual(self.found(data)["C14-3"]["base"], 30_000 - 0.25 * 80_000)
 
     # ------------------------------------------------------------ C15, C16
     def test_c15_small_equipment(self):
@@ -282,6 +387,43 @@ class TestCatC(EngineCase):
         gl[1]["partner"] = "KAMGA PAUL"
         self.assertEqual(self.found(self.data(tb=balanced_tb(), gl=gl))["C18"]["base"], 500_000)
         self.assertNotIn("C18", self.found(self.data(tb=balanced_tb(), gl=gl[2:4])))
+
+    def test_c18_recorded_shareholders(self):
+        gl = [
+            gl_line("2024-03-01", "622300", debit=300_000, label="Location engin", ref="R1"),
+            gl_line("2024-03-01", "462100", credit=300_000, label="Loyer engin", ref="R1"),
+            gl_line("2024-04-01", "622300", debit=200_000, label="Location camion", ref="R3"),
+            gl_line("2024-04-01", "521000", credit=200_000, ref="R3"),
+            gl_line("2024-05-01", "622300", debit=100_000, label="Location grue", ref="R4"),
+            gl_line("2024-05-01", "462200", credit=100_000, ref="R4"),
+        ]
+        gl[0]["partner"] = gl[1]["partner"] = "KAMGA PAUL"
+        gl[2]["partner"] = "Ets FOTSO"
+        gl[4]["partner"] = gl[5]["partner"] = "Mbarga Luc"
+
+        def c18(*holders):
+            data = self.data(tb=balanced_tb(), gl=gl)
+            data.taxpayer = {"shareholders": list(holders)}
+            findings, _skipped = core.run(data, codes=["C18"])
+            return findings
+
+        # Nothing recorded: the ledger heuristic, holding to be confirmed (as before)
+        (res,) = c18()
+        self.assertEqual(res["base"], 400_000)
+        self.assertIn("if the shareholder holds 10 % or more", res["evidence"])
+        # Kamga holds 40 %: confirmed; Mbarga is unknown: still to confirm
+        confirmed, unknown = c18(holder("Kamga Paul", 40))
+        self.assertEqual(confirmed["base"], 300_000)
+        self.assertEqual(confirmed["impact"], round(300_000 * IS_RATE))
+        self.assertIn("Kamga Paul 40 %", confirmed["evidence"])
+        self.assertEqual(unknown["base"], 100_000)
+        self.assertIn("not among the recorded shareholders", unknown["evidence"])
+        # Below 10 %: the rent is deductible
+        self.assertFalse(c18(holder("Kamga Paul", 9.99), holder("Mbarga Luc", 5)))
+        # A 10 % shareholder paid through the bank, with no shareholder account
+        (res,) = c18(holder("Kamga Paul", 5), holder("Mbarga Luc", 5), holder("Fotso", 10))
+        self.assertEqual(res["base"], 200_000)
+        self.assertIn("Fotso 10 %", res["evidence"])
 
     # ------------------------------------------------------------ C21, C22
     def test_c21_tax_credits(self):

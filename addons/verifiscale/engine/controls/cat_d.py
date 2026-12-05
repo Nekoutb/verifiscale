@@ -22,11 +22,20 @@ with the split are compared exactly; months without it are estimated
 Those detailed gaps carry no impact: D27 consolidates the year and alone
 carries the VAT not declared, so nothing is counted twice. Payment checks
 (D19, D21) follow D3: they report the unpaid amount as base, not as impact.
+The VAT of an irregular supplier invoice is counted once, by the category F
+control it fails first: D4 and D12 name it without counting it again.
+
+The VAT of the books is the VAT invoiced (443) and deductible (445) before
+its monthly settlement (liquidation): the entries that clear 443 and 445 into
+the VAT payable or the VAT credit (444) are not movements of VAT, nor are the
+opening entries (à-nouveaux) of the ledger. See ``_vat_lines`` and
+``vat_books``.
 
 Return-based controls register ``needs=()`` (run every year) and stay silent
-when no VAT return is imported. Missing returns (D17) and the yearly synthesis
-(D27) only run when at least one VAT return was imported for the case: with
-none, "not filed" cannot be told apart from "not imported yet".
+when no VAT return is imported. Missing returns (D17) only run when at least
+one VAT return was imported for the case: with none, "not filed" cannot be
+told apart from "not imported yet". The yearly synthesis (D27) needs a monthly
+return of the year itself: a year without any return entered is D17's.
 """
 
 import datetime
@@ -35,6 +44,8 @@ import unicodedata
 from collections import defaultdict
 
 from ..core import add_months, closing, control, finding, fmt, movement, starts, top, turnover
+from ..invoice_checks import invoice_issues
+from .cat_a import movements
 
 # ------------------------------------------------------------------ rates
 # Read with data.rates.get(key, DEFAULT) so that rates.py may override them.
@@ -50,6 +61,15 @@ COLLECTED = ("443",)  # TVA facturée
 DEDUCTIBLE = ("445",)  # TVA récupérable
 ASSET_VAT = ("4451",)  # TVA récupérable sur immobilisations (SYSCOHADA Révisé)
 VAT_CREDIT = ("4449",)  # État, crédit de TVA à reporter
+VAT_PAYABLE = ("4441",)  # État, TVA due
+VAT_SETTLED = ("444",)  # VAT payable or credit: where 443 and 445 are settled
+# D16: income other than sales (70) that belongs to the VAT base: other
+# operating income (75, with the current disposals of assets 754) and the
+# proceeds of asset disposals (82).
+OTHER_TAXABLE_INCOME = ("75", "82")
+# D16: annual returns whose base is the turnover of the year. The base of the
+# annual income tax return (is) is the taxable result (C22).
+TURNOVER_RETURNS = ("tva", "is_instalment", "other")
 FIXED_ASSETS = ("21", "23", "24")  # depreciable fixed assets (land 22 bears no VAT)
 NON_REAL_REGIMES = ("simplifie", "simplified", "liberatoire")
 MONTHLY_KINDS = ("monthly", "dmm")
@@ -115,14 +135,16 @@ def _label(period):
     return period.strftime("%m/%Y")
 
 
-def _gl_months(data, year, prefixes, credit=True):
-    """Net GL amounts by month of ``year`` (credit − debit when ``credit``)."""
-    months = defaultdict(float)
-    for r in data.gl.get(year, []):
-        if r.get("date") and r["date"].year == year and starts(r["account_code"], prefixes):
-            amount = r["credit"] - r["debit"]
-            months[r["date"].month] += amount if credit else -amount
-    return months
+def _monthly_captured(data, year):
+    """A monthly return of the year was entered, whatever the tax."""
+    return any(
+        r.get("document_kind") in MONTHLY_KINDS and r.get("period") and r["period"].year == year
+        for r in data.returns
+    )
+
+
+def _entry_key(line):
+    return (line.get("journal") or "", line["entry_ref"])
 
 
 def _entries(gl):
@@ -130,13 +152,98 @@ def _entries(gl):
     entries = defaultdict(list)
     for r in gl:
         if r.get("entry_ref"):
-            entries[(r.get("journal") or "", r["entry_ref"])].append(r)
+            entries[_entry_key(r)].append(r)
     return entries
 
 
 def _net(lines, prefixes, credit=False):
     amount = sum(r["debit"] - r["credit"] for r in lines if starts(r["account_code"], prefixes))
     return -amount if credit else amount
+
+
+def _settlements(gl):
+    """VAT settlement entries (liquidation) of a ledger, by entry key: they
+    clear the VAT collected (443) or the deductible VAT (445) into the VAT
+    payable or the VAT credit (444) and move State accounts (44) only. Lines
+    without an entry reference cannot be grouped and are never settlements."""
+    keys = {
+        _entry_key(r) for r in gl if r.get("entry_ref") and starts(r["account_code"], VAT_SETTLED)
+    }
+    if not keys:
+        return {}
+    entries = defaultdict(list)
+    for r in gl:
+        if r.get("entry_ref") and _entry_key(r) in keys:
+            entries[_entry_key(r)].append(r)
+    return {
+        key: lines
+        for key, lines in entries.items()
+        if all(r["account_code"].startswith("44") for r in lines)
+        and any(starts(r["account_code"], COLLECTED + DEDUCTIBLE) for r in lines)
+    }
+
+
+def _vat_lines(data, year):
+    """Ledger lines of the year that create VAT: the opening entries
+    (à-nouveaux) and the VAT settlement entries are left out. Kept on the
+    case data for the next control, as long as the ledger is the same list."""
+    gl = data.gl.get(year, [])
+    memo = data.__dict__.setdefault("_vat_lines", {})
+    cached = memo.get(year)
+    if cached and cached[0] is gl and cached[1] == len(gl):
+        return cached[2]
+    lines = movements(gl)
+    settled = _settlements(lines)
+    if settled:
+        lines = [r for r in lines if not (r.get("entry_ref") and _entry_key(r) in settled)]
+    memo[year] = (gl, len(gl), lines)
+    return lines
+
+
+def _gl_months(data, year, prefixes, credit=True):
+    """Net GL amounts by month of ``year`` (credit − debit when ``credit``),
+    opening and VAT settlement entries left out."""
+    months = defaultdict(float)
+    for r in _vat_lines(data, year):
+        if r.get("date") and r["date"].year == year and starts(r["account_code"], prefixes):
+            amount = r["credit"] - r["debit"]
+            months[r["date"].month] += amount if credit else -amount
+    return months
+
+
+def vat_books(data, year, closing_fallback=False):
+    """``(collected, deducted)``: VAT collected (443) and deductible VAT (445)
+    booked over the year, before their settlement into 444.
+
+    The trial balance gives the net movements of 443 and 445 (the closing
+    balances with ``closing_fallback`` when it has no movement). What the
+    settlement entries cleared is added back:
+
+    * from the ledger of the year, entry by entry (exact);
+    * without a ledger, from the trial balance: the net VAT settled is what
+      444 received (credits of 444 less the VAT credit booked, debits of
+      4449; payments debit 4441 and do not count), all the debits of 443 are
+      read as settlements, and the deductible VAT follows. The net VAT of the
+      year is exact; collected and deducted are both overstated by the VAT of
+      the credit notes issued."""
+    tb = data.tb.get(year, [])
+    collected, deducted = -movement(tb, COLLECTED), movement(tb, DEDUCTIBLE)
+    if closing_fallback:
+        collected = collected or -closing(tb, COLLECTED)
+        deducted = deducted or closing(tb, DEDUCTIBLE)
+    gl = data.gl.get(year)
+    if gl:
+        lines = [r for entry in _settlements(movements(gl)).values() for r in entry]
+        return collected + _net(lines, COLLECTED), deducted + _net(lines, DEDUCTIBLE, credit=True)
+    settled = sum(
+        r["period_credit"] - (r["period_debit"] if starts(r["account_code"], VAT_CREDIT) else 0.0)
+        for r in tb
+        if starts(r["account_code"], VAT_SETTLED)
+    )
+    if abs(settled) <= data.rates["tolerance"]:
+        return collected, deducted
+    gross = sum(r["period_credit"] for r in tb if starts(r["account_code"], COLLECTED))
+    return gross, gross - (collected - deducted + settled)
 
 
 def _proofs(data, ret):
@@ -171,6 +278,13 @@ def _inv_label(inv):
         f"{inv.get('supplier_name') or '?'} n° {inv.get('invoice_number') or '?'} "
         f"of {inv.get('invoice_date') or '?'}"
     )
+
+
+def _counted_under(data, inv):
+    """Category F control that already counts the VAT of this invoice as not
+    deductible (the first one it fails), or None."""
+    issues = invoice_issues(inv, data.rates, taxpayer=data.taxpayer)
+    return issues[0][0] if issues else None
 
 
 def _excluded_vat(data, year, matches, accounts=()):
@@ -286,7 +400,7 @@ def d2_vat_regime(data, year):
     if regime not in NON_REAL_REGIMES:
         return []
     results = []
-    collected = -movement(tb, COLLECTED)
+    collected, _deducted = vat_books(data, year)
     if collected > data.rates["tolerance"]:
         results.append(
             finding(
@@ -320,19 +434,30 @@ def d2_vat_regime(data, year):
 )
 def d4_deduction_conditions(data, year):
     """Per supplier invoice with VAT: supplier active in the FCA, supplier in
-    the real regime, invoice issued through the DGI system (reference), not
-    paid in cash from the cash limit, VAT deducted by the end of the second
-    year after the invoice. The supplier NIU is checked by F1 (not repeated)."""
+    the real regime, invoice issued through the DGI system (reference; not
+    before the rate key e_invoicing_start), not paid in cash from the cash
+    limit, VAT deducted by the end of the second year after the invoice. The
+    supplier NIU is checked by F1 (not repeated). The first three conditions
+    do not apply to a foreign supplier (import).
+
+    These conditions are also the invoice checks F7 to F10, which count the
+    VAT of an irregular invoice once, under the first category F control it
+    fails. D4 lists the invoices as the VAT synthesis and carries the VAT
+    only when no category F control does."""
     limit = _rate(data, "cash_payment_limit", CASH_PAYMENT_LIMIT)
     years = _rate(data, "vat_deduction_years", VAT_DEDUCTION_YEARS)
+    start = data.rates.get("e_invoicing_start")
     results = []
     for inv in _vat_invoices(data, year):
         issues = []
-        if inv.get("supplier_fca_active") == "no":
+        local = not inv.get("is_import")
+        if local and inv.get("supplier_fca_active") == "no":
             issues.append("supplier not active in the FCA")
-        if inv.get("supplier_regime") == "simplified":
+        if local and inv.get("supplier_regime") == "simplified":
             issues.append("supplier in the simplified regime")
-        if not inv.get("dgi_reference"):
+        issued = inv.get("invoice_date")
+        in_scope = local and not (start and issued and issued < start)
+        if in_scope and not inv.get("dgi_reference"):
             issues.append("no DGI e-invoicing reference")
         if inv.get("payment_method") == "cash" and (inv.get("amount_total") or 0.0) >= limit:
             issues.append(f"paid in cash ({fmt(inv.get('amount_total') or 0.0)} ≥ {fmt(limit)})")
@@ -340,12 +465,15 @@ def d4_deduction_conditions(data, year):
         if issued and deducted and deducted.year - issued.year > years:
             issues.append(f"VAT deducted on {deducted}, after the {years}-year limit")
         if issues:
+            counted = _counted_under(data, inv)
+            note = f" VAT counted under {counted}." if counted else ""
             results.append(
                 finding(
                     f"{_inv_label(inv)}: VAT {fmt(inv['amount_vat'])} not deductible: "
                     + "; ".join(issues)
-                    + ".",
-                    impact=inv["amount_vat"],
+                    + "."
+                    + note,
+                    impact=0.0 if counted else inv["amount_vat"],
                     base=inv.get("amount_untaxed") or 0.0,
                     account_code="445",
                 )
@@ -506,7 +634,7 @@ def d10_prorata(data, year):
     tb = data.tb[year]
     sales = turnover(tb)
     declared = sum(r["base"] or 0.0 for rets in months.values() for r in rets)
-    deducted = movement(tb, DEDUCTIBLE)
+    _collected, deducted = vat_books(data, year)
     minimum = _rate(data, "vat_prorata_min", VAT_PRORATA_MIN)
     if sales <= 0 or deducted <= data.rates["tolerance"] or declared / sales >= minimum:
         return []
@@ -532,7 +660,9 @@ def d10_prorata(data, year):
 )
 def d12_refund_cash(data, year):
     """When a VAT credit (4449) is carried at year end, the VAT of supplier
-    invoices paid in cash cannot back its refund."""
+    invoices paid in cash cannot back its refund. Impact: that VAT, up to the
+    credit, less the VAT already counted as not deductible by a category F
+    control (F9 for a cash payment from the limit)."""
     credit = closing(data.tb[year], VAT_CREDIT)
     if credit <= data.rates["tolerance"]:
         return []
@@ -540,12 +670,16 @@ def d12_refund_cash(data, year):
     vat = sum(inv["amount_vat"] for inv in cash)
     if not cash:
         return []
+    counted = sum(inv["amount_vat"] for inv in cash if _counted_under(data, inv))
+    note = f" VAT {fmt(counted)} is counted by the invoice checks (F)." if counted else ""
     return [
         finding(
             f"VAT credit (4449) {fmt(credit)} at year end; {len(cash)} invoice(s) paid in cash "
             f"with VAT {fmt(vat)} cannot back a refund: "
-            + top(f"{_inv_label(inv)} VAT {fmt(inv['amount_vat'])}" for inv in cash),
-            impact=min(vat, credit),
+            + top(f"{_inv_label(inv)} VAT {fmt(inv['amount_vat'])}" for inv in cash)
+            + "."
+            + note,
+            impact=min(vat - counted, credit),
             base=vat,
             account_code="4449",
         )
@@ -625,24 +759,42 @@ def d15_net_vat(data, year):
 def d16_turnover(data, year):
     """Turnover declared on the VAT returns against the ledger sales (70):
     the GL months covered by a return, or the TB turnover when the 12 months
-    are declared. Turnover on the annual return(s) of the year against the TB
-    turnover."""
+    are declared. Sales above the turnover declared are flagged. A turnover
+    declared above the sales is accepted up to the other income of the VAT
+    base booked in the same months (75 other operating income, 82 proceeds of
+    asset disposals) and flagged beyond. Turnover on the annual return(s) of
+    the year against the TB turnover; the annual income tax return is left
+    out, its base being the taxable result (C22)."""
     tol = data.rates["tolerance"]
     results = []
     months = _returns_by_month(data, year)
     declared = sum(r["base"] or 0.0 for rets in months.values() for r in rets)
-    books = None
+    books = other = None
     if months and data.gl.get(year):
         sales = _gl_months(data, year, ("70",))
+        income = _gl_months(data, year, OTHER_TAXABLE_INCOME)
         books = sum(sales.get(m, 0.0) for m in months)
+        other = sum(max(income.get(m, 0.0), 0.0) for m in months)
     elif len(months) == 12 and data.tb.get(year):
         books = turnover(data.tb[year])
-    if books is not None and abs(books - declared) > tol:
+        other = max(-closing(data.tb[year], OTHER_TAXABLE_INCOME), 0.0)
+    if books is not None and books - declared > tol:
         results.append(
             finding(
                 f"Turnover on the VAT returns ({len(months)} month(s)) {fmt(declared)}, "
                 f"ledger sales (70) {fmt(books)}; difference {fmt(books - declared)}.",
-                base=abs(books - declared),
+                base=books - declared,
+                account_code="70",
+            )
+        )
+    elif books is not None and declared - books > other + tol:
+        results.append(
+            finding(
+                f"Turnover on the VAT returns ({len(months)} month(s)) {fmt(declared)} above "
+                f"the ledger sales (70) {fmt(books)} and the other income of the VAT base (75, "
+                f"82) {fmt(other)} by {fmt(declared - books - other)}: turnover declared and "
+                "not booked.",
+                base=declared - books - other,
                 account_code="70",
             )
         )
@@ -650,6 +802,7 @@ def d16_turnover(data, year):
         r
         for r in data.returns
         if r.get("document_kind") == "annual"
+        and r.get("tax_type") in TURNOVER_RETURNS
         and (r.get("fiscal_year") or (r["period"].year if r.get("period") else 0)) == year
         and (r.get("base") or 0.0) > 0
     ]
@@ -996,15 +1149,14 @@ def d26_credit_forward(data, year):
 
 @control("D27", "D", "VAT not declared over the year", "Cross-control", "high")
 def d27_synthesis(data, year):
-    """Consolidated gap of the year: net VAT of the books (TB 443 net credit −
-    445 net debit) against the net VAT declared on the year's returns. Missing
-    months count as nothing declared. Runs once VAT returns are imported for
-    the case."""
-    if not _vat_returns(data):
+    """Consolidated gap of the year: net VAT of the books (443 net credit −
+    445 net debit, before their settlement into 444: ``vat_books``) against
+    the net VAT declared on the year's returns. Missing months count as
+    nothing declared. Runs once a monthly return of the year is entered,
+    whatever the tax: a year without any return entered is D17's finding."""
+    if not _monthly_captured(data, year):
         return []
-    tb = data.tb[year]
-    collected = -movement(tb, COLLECTED)
-    deducted = movement(tb, DEDUCTIBLE)
+    collected, deducted = vat_books(data, year)
     months = _returns_by_month(data, year)
     declared = sum(_declared_net(rets) for rets in months.values())
     gap = collected - deducted - declared
@@ -1024,17 +1176,45 @@ def d27_synthesis(data, year):
 
 @control("D3", "D", "VAT due is paid at year end", "CGI art. 134-2", "high")
 def d3_vat_unpaid(data, year):
-    """All VAT invoiced must be paid over: VAT payable still due at year end."""
-    due = -closing(data.tb[year], ("4441",))
-    if due > data.rates["tolerance"]:
-        return [
-            finding(
-                f"VAT payable (4441) still due at year end: {fmt(due)}.",
-                base=due,
-                account_code="4441",
-            )
-        ]
-    return []
+    """All VAT invoiced must be paid over. The VAT payable (4441) at closing
+    is normally the VAT of December, payable by 15 January: only what exceeds
+    it was left unpaid. The VAT of December is the net VAT of its return when
+    entered, else the credits of 4441 booked in December in the ledger. With
+    the trial balance alone it is not known: the balance is then flagged only
+    above two average months of VAT payable (credits of 4441 of the year / 6;
+    the whole balance when the trial balance has no movements)."""
+    tb = data.tb[year]
+    tol = data.rates["tolerance"]
+    due = -closing(tb, VAT_PAYABLE)
+    if due <= tol:
+        return []
+    december = _returns_by_month(data, year).get(12)
+    if december:
+        current = max(sum(r["tax_due"] or 0.0 for r in december), 0.0)
+        source = f"declared for 12/{year}"
+    elif data.gl.get(year):
+        current = sum(
+            r["credit"]
+            for r in movements(data.gl[year])
+            if starts(r["account_code"], VAT_PAYABLE)
+            and r.get("date")
+            and (r["date"].year, r["date"].month) == (year, 12)
+        )
+        source = "booked in December"
+    else:
+        current = sum(r["period_credit"] for r in tb if starts(r["account_code"], VAT_PAYABLE)) / 6
+        source = "two average months of VAT payable"
+    arrears = due - current
+    if arrears <= tol:
+        return []
+    return [
+        finding(
+            f"VAT payable (4441) at year end {fmt(due)}, of which {fmt(min(current, due))} "
+            f"not yet due ({source}): {fmt(arrears)} still due.",
+            base=arrears,
+            account_code="4441",
+        )
+    ]
 
 
 @control("D11", "D", "VAT credit carried forward is justified", "CGI art. 149", "medium")

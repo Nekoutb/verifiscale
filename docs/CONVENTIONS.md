@@ -54,6 +54,7 @@ addons/verifiscale/
 - Tag every class `@tagged('post_install', '-at_install', 'verifiscale')`.
 - Run: `./scripts/dev.ps1 test` (fresh DB, install, run `/verifiscale`).
 - CI runs a fresh install with tests and then an upgrade.
+- Browser tours (`tests/test_tour.py`, `static/tests/tours/`) need Chrome, which the default image leaves out: Odoo then reports them as skipped. CI builds the image with `--build-arg INSTALL_CHROME=1` (Google Chrome from Google's apt repository, amd64 only). Locally, build that image once under its own tag and run the tours with it: `docker compose -f docker-compose.yml -f docker-compose.browser.yml build odoo`, then `docker compose -f docker-compose.yml -f docker-compose.browser.yml run --rm odoo odoo -d verifiscale_tour -i verifiscale --test-enable --test-tags /verifiscale:TestTour --stop-after-init` (drop the database first to rerun).
 
 ## Lint (lint)
 - `pre-commit run --all-files` — ruff (lint + format, line length 100), pylint-odoo, whitespace/XML/YAML checks, private-key detection.

@@ -25,6 +25,11 @@ class VerifiscalePayrollLine(models.Model):
     cnps_employer = fields.Float("CNPS (Employer)", readonly=True, digits=(16, 0))
     cfc_employee = fields.Float("CFC (Employee)", readonly=True, digits=(16, 0))
     rav = fields.Float("RAV", readonly=True, digits=(16, 0))
+    expatriate = fields.Boolean(
+        readonly=True,
+        help="Expatriate (non-national) employee, from the register's expatriate or "
+        "nationality column. Base of the 15 % limit on foreign pension contributions.",
+    )
 
     @api.model
     def _import_columns(self):
@@ -40,4 +45,5 @@ class VerifiscalePayrollLine(models.Model):
             "cnps_employer",
             "cfc_employee",
             "rav",
+            "expatriate",
         ]

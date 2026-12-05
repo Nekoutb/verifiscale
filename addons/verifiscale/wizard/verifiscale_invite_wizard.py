@@ -5,7 +5,7 @@ from odoo.tools import email_normalize
 ROLES = [
     ("auditor", "Auditor"),
     ("supervisor", "Supervisor"),
-    ("brigade_chief", "Brigade Chief"),
+    ("brigade_chief", "Team Lead"),
     ("admin", "Administrator"),
 ]
 
@@ -28,7 +28,7 @@ class VerifiscaleInviteWizard(models.TransientModel):
     )
     brigade_id = fields.Many2one(
         "verifiscale.brigade",
-        string="Add to Brigade",
+        string="Add to Team",
         domain="[('company_id', '=', company_id)]",
     )
 
@@ -48,7 +48,7 @@ class VerifiscaleInviteWizard(models.TransientModel):
             raise UserError(self.env._("A user with the login %s already exists.", email))
         company = self.env.company
         if self.brigade_id and self.brigade_id.company_id != company:
-            raise UserError(self.env._("The brigade belongs to another company."))
+            raise UserError(self.env._("The team belongs to another company."))
         group = self.env.ref(f"verifiscale.group_verifiscale_{self.role}")
         # sudo: a VeriFiscale admin is not an Odoo user admin; what is created is
         # fixed here (one role, one company, no password), never taken from input.

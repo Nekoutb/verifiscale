@@ -17,6 +17,7 @@
                 <field name="cnps_employer" sum="Total" optional="show"/>
                 <field name="cfc_employee" sum="Total" optional="show"/>
                 <field name="rav" sum="Total" optional="show"/>
+                <field name="expatriate" optional="show"/>
             </list>
         </field>
     </record>
@@ -38,6 +39,7 @@
             <search>
                 <field name="employee_name"/>
                 <field name="employee_id"/>
+                <filter name="expatriates" string="Expatriates" domain="[('expatriate', '=', True)]"/>
                 <group>
                     <filter name="group_employee" string="Employee" context="{'group_by': 'employee_name'}"/>
                     <filter name="group_month" string="Month" context="{'group_by': 'month:month'}"/>

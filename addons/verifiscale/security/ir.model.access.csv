@@ -3,6 +3,10 @@ access_brigade_auditor,verifiscale.brigade auditor,model_verifiscale_brigade,gro
 access_brigade_admin,verifiscale.brigade admin,model_verifiscale_brigade,group_verifiscale_admin,1,1,1,1
 access_taxpayer_auditor,verifiscale.taxpayer auditor,model_verifiscale_taxpayer,group_verifiscale_auditor,1,1,1,0
 access_taxpayer_admin,verifiscale.taxpayer admin,model_verifiscale_taxpayer,group_verifiscale_admin,1,1,1,1
+access_taxpayer_shareholder_auditor,verifiscale.taxpayer.shareholder auditor,model_verifiscale_taxpayer_shareholder,group_verifiscale_auditor,1,1,1,1
+access_taxpayer_landlord_auditor,verifiscale.taxpayer.landlord auditor,model_verifiscale_taxpayer_landlord,group_verifiscale_auditor,1,1,1,1
+access_sector_benchmark_auditor,verifiscale.sector.benchmark auditor,model_verifiscale_sector_benchmark,group_verifiscale_auditor,1,0,0,0
+access_sector_benchmark_admin,verifiscale.sector.benchmark admin,model_verifiscale_sector_benchmark,group_verifiscale_admin,1,1,1,1
 access_case_auditor,verifiscale.audit.case auditor,model_verifiscale_audit_case,group_verifiscale_auditor,1,1,1,0
 access_case_admin,verifiscale.audit.case admin,model_verifiscale_audit_case,group_verifiscale_admin,1,1,1,1
 access_audit_log_admin,verifiscale.audit.log admin,model_verifiscale_audit_log,group_verifiscale_admin,1,0,0,0
@@ -12,6 +16,10 @@ access_tb_line_auditor,verifiscale.tb.line auditor,model_verifiscale_tb_line,gro
 access_gl_line_auditor,verifiscale.gl.line auditor,model_verifiscale_gl_line,group_verifiscale_auditor,1,0,0,0
 access_fa_line_auditor,verifiscale.fa.line auditor,model_verifiscale_fa_line,group_verifiscale_auditor,1,0,0,0
 access_payroll_line_auditor,verifiscale.payroll.line auditor,model_verifiscale_payroll_line,group_verifiscale_auditor,1,0,0,0
+access_subledger_line_auditor,verifiscale.subledger.line auditor,model_verifiscale_subledger_line,group_verifiscale_auditor,1,0,0,0
+access_aging_line_auditor,verifiscale.aging.line auditor,model_verifiscale_aging_line,group_verifiscale_auditor,1,0,0,0
+access_bank_line_auditor,verifiscale.bank.line auditor,model_verifiscale_bank_line,group_verifiscale_auditor,1,0,0,0
+access_inventory_line_auditor,verifiscale.inventory.line auditor,model_verifiscale_inventory_line,group_verifiscale_auditor,1,0,0,0
 access_import_wizard,verifiscale.import.wizard,model_verifiscale_import_wizard,group_verifiscale_auditor,1,1,1,1
 access_import_wizard_column,verifiscale.import.wizard.column,model_verifiscale_import_wizard_column,group_verifiscale_auditor,1,1,1,1
 access_gl_pull_wizard,verifiscale.gl.pull.wizard,model_verifiscale_gl_pull_wizard,group_verifiscale_auditor,1,1,1,1
@@ -37,3 +45,5 @@ access_reconciliation_auditor,verifiscale.reconciliation auditor,model_verifisca
 access_reconciliation_line_auditor,verifiscale.reconciliation.line auditor,model_verifiscale_reconciliation_line,group_verifiscale_auditor,1,1,1,1
 access_supplier_invoice_auditor,verifiscale.supplier.invoice auditor,model_verifiscale_supplier_invoice,group_verifiscale_auditor,1,1,1,1
 access_invite_wizard,verifiscale.invite.wizard,model_verifiscale_invite_wizard,group_verifiscale_admin,1,1,1,1
+access_legacy_import_wizard,verifiscale.legacy.import.wizard,model_verifiscale_legacy_import_wizard,group_verifiscale_admin,1,1,1,1
+access_legacy_import_org,verifiscale.legacy.import.org,model_verifiscale_legacy_import_org,group_verifiscale_admin,1,1,1,1

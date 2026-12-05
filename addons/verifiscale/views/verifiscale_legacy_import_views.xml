@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_verifiscale_legacy_import_wizard_form" model="ir.ui.view">
+        <field name="name">verifiscale.legacy.import.wizard.form</field>
+        <field name="model">verifiscale.legacy.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Legacy Data">
+                <field name="step" invisible="1"/>
+                <div invisible="step != 'upload'">
+                    <p class="text-muted">
+                        Choose the archive written by scripts/legacy_export.py from the
+                        legacy VerifiScale app. Nothing is imported at this step.
+                    </p>
+                    <group>
+                        <field name="archive" filename="archive_name"/>
+                        <field name="archive_name" invisible="1"/>
+                    </group>
+                </div>
+                <div invisible="step != 'mapping'">
+                    <field name="info" nolabel="1"/>
+                    <p class="text-muted">
+                        Choose the company that receives each organisation. The import can be
+                        run again: records already imported are updated or skipped, never
+                        duplicated. Control runs and findings are not imported.
+                    </p>
+                    <field name="org_ids" nolabel="1">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="do_import"/>
+                            <field name="name"/>
+                            <field name="taxpayer_count"/>
+                            <field name="case_count"/>
+                            <field name="user_count"/>
+                            <field name="company_id" required="do_import"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </list>
+                    </field>
+                    <group>
+                        <field name="update_existing"/>
+                        <field name="create_users"/>
+                    </group>
+                </div>
+                <div invisible="step != 'done'">
+                    <div class="alert alert-success" role="status">
+                        The import is finished. Read the items that could not be mapped below.
+                    </div>
+                    <field name="result" nolabel="1" readonly="1"/>
+                </div>
+                <footer>
+                    <button name="action_analyse" type="object" string="Read Archive"
+                            class="btn-primary" invisible="step != 'upload'"/>
+                    <button name="action_import" type="object" string="Import"
+                            class="btn-primary" invisible="step != 'mapping'"/>
+                    <button name="action_back" type="object" string="Back"
+                            class="btn-secondary" invisible="step != 'mapping'"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"
+                            invisible="step == 'done'"/>
+                    <button string="Close" class="btn-primary" special="cancel"
+                            invisible="step != 'done'"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_verifiscale_legacy_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Legacy Data</field>
+        <field name="res_model">verifiscale.legacy.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

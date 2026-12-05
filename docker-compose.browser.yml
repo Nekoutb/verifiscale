@@ -1,0 +1,12 @@
+# Browser tests only (HttpCase tours): same stack, Chrome-enabled image under
+# its own tag so the default dev image is left alone. Use it explicitly:
+#   docker compose -f docker-compose.yml -f docker-compose.browser.yml build odoo
+#   docker compose -f docker-compose.yml -f docker-compose.browser.yml run --rm odoo \
+#       odoo -d verifiscale_tour -i verifiscale --test-enable \
+#       --test-tags /verifiscale:TestTour --stop-after-init
+services:
+  odoo:
+    build:
+      args:
+        INSTALL_CHROME: "1"
+    image: verifiscale-odoo:19.0-chrome

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="verifiscale.MappingGridField">
+        <div class="o_vf_mapping_grid w-100">
+            <div class="o_vf_mapping_status d-flex flex-wrap align-items-center gap-2 mb-3"
+                 role="status" aria-live="polite">
+                <t t-if="missingTargets.length">
+                    <span class="fw-bold text-danger">
+                        <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>Required, not mapped yet:
+                    </span>
+                    <span t-foreach="missingTargets" t-as="target" t-key="target.key"
+                          class="o_vf_mapping_missing badge rounded-pill text-bg-danger"
+                          t-att-data-target="target.key" t-esc="target.label"/>
+                </t>
+                <t t-if="duplicateTargets.length">
+                    <span class="fw-bold text-warning">
+                        <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>Mapped more than once:
+                    </span>
+                    <span t-foreach="duplicateTargets" t-as="target" t-key="target.key"
+                          class="o_vf_mapping_duplicated badge rounded-pill text-bg-warning"
+                          t-att-data-target="target.key" t-esc="target.label"/>
+                </t>
+                <span t-if="isComplete" class="o_vf_mapping_complete text-success">
+                    <i class="fa fa-check me-1" aria-hidden="true"/>All required columns are mapped.
+                </span>
+                <span class="o_vf_mapping_summary ms-auto small text-muted" t-esc="summary"/>
+            </div>
+            <div class="row g-2">
+                <div t-foreach="columns" t-as="column" t-key="column.id" class="col-12 col-md-6 col-xl-4">
+                    <div class="o_vf_mapping_card card h-100"
+                         t-att-class="{ 'border-warning': column.duplicate or column.unknown }"
+                         t-att-data-header="column.header" t-att-data-target="column.value">
+                        <div class="card-body d-flex flex-column p-2">
+                            <div class="d-flex align-items-start gap-2">
+                                <span class="badge rounded-pill text-bg-secondary flex-shrink-0" t-esc="column.position"/>
+                                <span class="o_vf_mapping_header flex-grow-1 fw-bold text-break" t-esc="column.header"/>
+                                <span t-if="column.required" class="badge text-bg-primary flex-shrink-0">Required</span>
+                            </div>
+                            <ul class="o_vf_mapping_samples list-unstyled flex-grow-1 small text-muted mt-1 mb-2">
+                                <li t-foreach="column.samples" t-as="sample" t-key="sample_index"
+                                    class="text-break" t-esc="sample"/>
+                                <li t-if="!column.samples.length" class="fst-italic">No sample value</li>
+                            </ul>
+                            <label class="form-label small mb-1" t-att-for="column.inputId">Import as</label>
+                            <select class="o_vf_mapping_select o_input" t-att-id="column.inputId"
+                                    t-att-disabled="props.readonly"
+                                    t-on-change="(ev) => this.onTargetChange(column, ev)">
+                                <option value="" t-att-selected="!column.value">Not imported</option>
+                                <option t-foreach="column.options" t-as="option" t-key="option.value"
+                                        t-att-value="option.value" t-att-disabled="option.disabled"
+                                        t-att-selected="option.value === column.value" t-esc="option.label"/>
+                            </select>
+                            <div t-if="column.duplicate" class="o_vf_mapping_duplicate small text-warning mt-1">
+                                <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>Mapped more than once
+                            </div>
+                            <div t-if="column.unknown" class="o_vf_mapping_unknown small text-warning mt-1">
+                                <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>Not used for this file kind
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

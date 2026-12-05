@@ -9,6 +9,8 @@ from .. import is_analyses
 from ..core import add_months, closing, control, finding, fmt, result_before_tax, top, turnover
 from ..invoice_checks import invoice_issues
 from ..rates import classify_asset
+from .cat_a import is_opening
+from .cat_e import match_party, party_index
 
 # Rate constants of this category, overridable through ``data.rates[key]``.
 # CGI art. 7-A-1-d: head-office fees and technical assistance ≤ 2.5 % of the
@@ -23,6 +25,12 @@ EXPAT_PENSION_RATIO = 0.15
 # ≤ 25 % of the result before tax, that interest and depreciation.
 THIN_CAP_MULTIPLE = 1.5
 EARNINGS_STRIPPING_RATIO = 0.25
+# CGI art. 7-B: both limits concern the shareholders holding 25 % or more of
+# the capital (the BEAC + 2 points rate limit concerns every shareholder).
+THIN_CAP_HOLDING_RATIO = 0.25
+# CGI art. 7-A-2: rent of movable property paid to a shareholder holding 10 %
+# or more is not deductible.
+SHAREHOLDER_RENT_HOLDING_RATIO = 0.10
 # CGI art. 12: tax losses carried forward 4 years (6 for credit institutions).
 DEFICIT_CARRYFORWARD_YEARS = 4
 DEFICIT_CARRYFORWARD_YEARS_BANKS = 6
@@ -119,7 +127,9 @@ def c1_is_due(data, year):
     sales = turnover(tb)
     result = result_before_tax(tb)
     add_backs = data.add_backs.get(year, 0.0)
+    # CGI art. 17: the taxable profit is rounded down to the thousand francs
     taxable = result + add_backs
+    taxable = taxable - taxable % 1000 if taxable > 0 else taxable
     rate = is_rate(data, sales)
     due = max(taxable * rate, minimum_tax(data, sales), 0.0)
     booked = closing(tb, ("89",))
@@ -184,13 +194,30 @@ def c19_penalties(data, year):
     needs=("gl",),
 )
 def c4_cash_payments(data, year):
-    """Cash outflows (credit on 57) at or above the limit; the detail and the
+    """Cash outflows (credit on 57) at or above the limit, transfers to the
+    bank or another treasury account left out; the detail and the
     line-by-line verdicts are in the IS analysis *Cash payments*. Once that
     analysis is recorded for the year, its add-back is counted in C1 and this
     finding carries no impact."""
     limit = data.rates["cash_payment_limit"]
+    gl = data.gl[year]
+    entries = defaultdict(list)
+    for r in gl:
+        if r.get("entry_ref"):
+            entries[(r.get("journal"), r["entry_ref"])].append(r)
+
+    def transfer(r):
+        # till deposited at the bank, or moved to another treasury account
+        others = [o for o in entries.get((r.get("journal"), r.get("entry_ref")), []) if o is not r]
+        return bool(others) and {o["account_code"][:1] for o in others if o["debit"]} <= {"5"}
+
     lines = [
-        r for r in data.gl[year] if r["account_code"].startswith("57") and r["credit"] >= limit
+        r
+        for r in gl
+        if r["account_code"].startswith("57")
+        and r["credit"] >= limit
+        and not is_opening(r)
+        and not transfer(r)
     ]
     if lines:
         total = sum(r["credit"] for r in lines)
@@ -737,18 +764,26 @@ _EXPAT_PENSION = re.compile(
 )
 def c13_expat_pensions(data, year):
     """Personnel-charge lines (66 except salaries 661, 662) labelled as
-    pension contributions for expatriates, against 15 % of the non-national
-    staff salaries (6621, else 662 in SYSCOHADA Révisé). No payroll register
-    with the expatriate status is available, so the base is the
-    non-national salary account."""
+    pension contributions for expatriates, against 15 % of the expatriates'
+    salaries. The base is the gross salary of the employees marked as
+    expatriates in the payroll register of the year (the register has no
+    separate base salary: the gross is the upper bound of it). When the
+    register is absent or marks no expatriate, the base is the non-national
+    salary account (6621, else 662 in SYSCOHADA Révisé)."""
     lines = _expense_lines(data, year, ("66",), _EXPAT_PENSION, exclude=("661", "662"))
     contributions = _net(lines)
     if contributions <= data.rates["tolerance"]:
         return []
-    salaries = [r for r in data.gl[year] if r["account_code"].startswith("6621")] or [
-        r for r in data.gl[year] if r["account_code"].startswith("662")
-    ]
-    base_salary = _net(salaries)
+    base_salary = sum(
+        r.get("gross_salary") or 0.0 for r in data.payroll.get(year, []) if r.get("expatriate")
+    )
+    source = "the expatriates' gross salaries in the payroll register"
+    if base_salary <= 0:
+        salaries = [r for r in data.gl[year] if r["account_code"].startswith("6621")] or [
+            r for r in data.gl[year] if r["account_code"].startswith("662")
+        ]
+        base_salary = _net(salaries)
+        source = "non-national base salaries"
     ratio = _rate(data, "expat_pension_ratio", EXPAT_PENSION_RATIO)
     if base_salary <= 0:
         return [
@@ -765,7 +800,7 @@ def c13_expat_pensions(data, year):
     return [
         finding(
             f"Expatriate pension contributions {fmt(contributions)} above {ratio:.0%} of "
-            f"non-national base salaries {fmt(base_salary)} = {fmt(cap)}: " + _describe(lines),
+            f"{source} {fmt(base_salary)} = {fmt(cap)}: " + _describe(lines),
             impact=excess * is_rate(data, turnover(data.tb.get(year, []))),
             base=excess,
             account_code="664",
@@ -789,21 +824,130 @@ def _shareholder_interest(data, year):
     return interest, average, allowed_rate, rate_excess
 
 
-def _thin_cap(data, year, interest, average, rate_excess):
-    """Equity (10 to 15), advance limit and the interest above it."""
+def _holdings(data):
+    """Shareholders recorded on the taxpayer, by normalised name."""
+    return party_index(data.taxpayer.get("shareholders"))
+
+
+def _share(holder):
+    return (holder.get("percentage") or 0.0) / 100
+
+
+def _same(owners):
+    """The single recorded shareholder all of ``owners`` designate, else None."""
+    owners = list(owners)
+    if owners and owners[0] is not None and all(o is owners[0] for o in owners):
+        return owners[0]
+    return None
+
+
+def _thin_cap_scope(data, year, interest, average):
+    """Interest and average advances of the shareholders holding 25 % or
+    more, the only ones the equity and result limits of art. 7-B concern.
+    Returns ``(interest, average, note)``.
+
+    Without recorded shareholders everything is in scope and ``note`` is None
+    (behaviour before the holdings were captured). With them, what the ledger
+    attributes to a shareholder below 25 % is left out: a 462 sub-account
+    named after that shareholder, or whose ledger lines all carry it as
+    partner; an interest line (6741, 6742) whose partner or label names it,
+    or whose entry credits only its 462 account. What cannot be attributed
+    stays in scope. When no recorded shareholder reaches 25 % and the
+    unrecorded part of the capital is below 25 %, nothing is in scope."""
+    holders = _holdings(data)
+    if not holders:
+        return interest, average, None
+    threshold = _rate(data, "thin_cap_holding_ratio", THIN_CAP_HOLDING_RATIO)
+    major = sorted(h["name"] for h in holders.values() if _share(h) >= threshold)
+    unrecorded = 1 - sum(_share(h) for h in holders.values())
+    if not major and unrecorded < threshold - 1e-9:
+        return 0.0, 0.0, f"No shareholder holds {threshold:.0%} or more."
+    gl = data.gl.get(year, [])
+    tb = data.tb[year]
+
+    def minor(holder):
+        return holder is not None and _share(holder) < threshold
+
+    partners, current = defaultdict(list), defaultdict(list)
+    for r in gl:
+        if r["account_code"].startswith("462"):
+            partners[r["account_code"]].append(match_party(r.get("partner"), holders))
+            if r.get("entry_ref"):
+                current[(r.get("journal"), r["entry_ref"])].append(r)
+    names = {r["account_code"]: r.get("account_name") for r in tb}
+    minor_average = 0.0
+    for r in tb:
+        if not r["account_code"].startswith("462"):
+            continue
+        owner = match_party(r.get("account_name"), holders) or _same(partners[r["account_code"]])
+        if minor(owner):
+            minor_average += (
+                r["opening_credit"] - r["opening_debit"] + r["closing_credit"] - r["closing_debit"]
+            ) / 2
+    accounts = is_analyses.ACCOUNTS["shareholder_interest"]
+    interest_lines = [r for r in gl if r["account_code"].startswith(accounts)]
+    minor_interest = 0.0
+    for r in interest_lines:
+        owner = match_party(r.get("partner"), holders) or match_party(r.get("label"), holders)
+        if owner is None:
+            owner = _same(
+                match_party(o.get("partner"), holders)
+                or match_party(o.get("account_name") or names.get(o["account_code"]), holders)
+                for o in current.get((r.get("journal"), r.get("entry_ref")), [])
+            )
+        if minor(owner):
+            minor_interest += r["debit"] - r["credit"]
+    if not interest_lines:
+        minor_interest = sum(
+            r["closing_debit"] - r["closing_credit"]
+            for r in tb
+            if r["account_code"].startswith(accounts)
+            and minor(match_party(r.get("account_name"), holders))
+        )
+    minor_interest = min(max(minor_interest, 0.0), interest)
+    minor_average = min(max(minor_average, 0.0), average)
+    note = (
+        f"Limited to the shareholders holding {threshold:.0%} or more "
+        f"({', '.join(major) or 'not all shareholders are recorded'}): interest "
+        f"{fmt(interest - minor_interest)} of {fmt(interest)}, average advances "
+        f"{fmt(average - minor_average)} of {fmt(average)}."
+    )
+    return interest - minor_interest, average - minor_average, note
+
+
+def _thin_cap(data, year):
+    """Figures of the equity and result limits (C14-2, C14-3), on the
+    interest and advances in scope (:func:`_thin_cap_scope`): the interest
+    left after the rate limit, equity (10 to 15), the advance limit and the
+    interest above it."""
+    interest, average, _allowed, rate_excess = _shareholder_interest(data, year)
+    scope_interest, scope_average, note = _thin_cap_scope(data, year, interest, average)
+    after_rate = (interest - rate_excess) * scope_interest / interest if interest > 0 else 0.0
     equity = -closing(data.tb[year], ("10", "11", "12", "13", "14", "15"))
     limit = max(equity, 0.0) * _rate(data, "thin_cap_multiple", THIN_CAP_MULTIPLE)
-    if average <= limit or average <= 0:
-        return equity, limit, 0.0
-    return equity, limit, (interest - rate_excess) * (average - limit) / average
+    excess = 0.0
+    if scope_average > limit and scope_average > 0:
+        excess = after_rate * (scope_average - limit) / scope_average
+    return {
+        "interest": scope_interest,
+        "average": scope_average,
+        "after_rate": after_rate,
+        "equity": equity,
+        "limit": limit,
+        "excess": excess,
+        "note": f" {note}" if note else "",
+    }
 
 
 _C14_DOC = (
-    " The holding of each shareholder is not recorded: the 25 % holding "
-    "condition of the thin-capitalisation tests cannot be checked, so they "
-    "apply to all interest on 6741 and 6742. The tests are cumulative: each "
-    "measures what remains after the previous ones, so the most restrictive "
-    "one applies and nothing is counted twice."
+    " The rate limit concerns every shareholder; the equity and result limits "
+    "concern the shareholders holding 25 % or more. When shareholders are "
+    "recorded on the taxpayer, the interest and advances the ledger attributes "
+    "to a shareholder below 25 % are left out of these two limits; when none "
+    "is recorded the holding condition cannot be checked and they apply to "
+    "all interest on 6741 and 6742. The tests are cumulative: each measures "
+    "what remains after the previous ones, so the most restrictive one "
+    "applies and nothing is counted twice."
 )
 
 
@@ -845,17 +989,17 @@ def c14_interest_rate(data, year):
 def c14_thin_cap(data, year):
     """Interest on the part of the average current account (462) above
     1.5 × equity (10 to 15, as the current app) is not deductible."""
-    interest, average, _allowed, rate_excess = _shareholder_interest(data, year)
-    if interest <= data.rates["tolerance"]:
+    figures = _thin_cap(data, year)
+    if figures["interest"] <= data.rates["tolerance"]:
         return []
-    equity, limit, excess = _thin_cap(data, year, interest, average, rate_excess)
+    excess = figures["excess"]
     if excess <= data.rates["tolerance"]:
         return []
     return [
         finding(
-            f"Average shareholder current account {fmt(average)} above 1.5 × equity "
-            f"{fmt(equity)} = {fmt(limit)}: the interest on the excess, {fmt(excess)} of "
-            f"{fmt(interest - rate_excess)}, is not deductible.",
+            f"Average shareholder current account {fmt(figures['average'])} above 1.5 × equity "
+            f"{fmt(figures['equity'])} = {fmt(figures['limit'])}: the interest on the excess, "
+            f"{fmt(excess)} of {fmt(figures['after_rate'])}, is not deductible." + figures["note"],
             impact=excess * is_rate(data, turnover(data.tb[year])),
             base=excess,
             account_code="674",
@@ -874,14 +1018,13 @@ def c14_earnings_stripping(data, year):
     """Shareholder interest left after C14-1 and C14-2 above 25 % of the
     result before tax + that interest + depreciation (68)."""
     tb = data.tb[year]
-    interest, average, _allowed, rate_excess = _shareholder_interest(data, year)
-    if interest <= data.rates["tolerance"]:
+    figures = _thin_cap(data, year)
+    if figures["interest"] <= data.rates["tolerance"]:
         return []
-    _equity, _limit, thin_excess = _thin_cap(data, year, interest, average, rate_excess)
-    ebitda = result_before_tax(tb) + interest + closing(tb, ("68",))
+    ebitda = result_before_tax(tb) + figures["interest"] + closing(tb, ("68",))
     ratio = _rate(data, "earnings_stripping_ratio", EARNINGS_STRIPPING_RATIO)
     cap = max(ebitda, 0.0) * ratio
-    remaining = interest - rate_excess - thin_excess
+    remaining = figures["after_rate"] - figures["excess"]
     excess = remaining - cap
     if excess <= data.rates["tolerance"]:
         return []
@@ -889,7 +1032,7 @@ def c14_earnings_stripping(data, year):
         finding(
             f"Shareholder interest {fmt(remaining)} (after the rate and equity tests) above "
             f"{ratio:.0%} of the result before tax, interest and depreciation {fmt(ebitda)} "
-            f"= {fmt(cap)}.",
+            f"= {fmt(cap)}." + figures["note"],
             impact=excess * is_rate(data, turnover(tb)),
             base=excess,
             account_code="674",
@@ -1040,11 +1183,20 @@ _RENT_EXCLUDED = ("6221", "6222", "6226")  # land, buildings, ground rent
     needs=("gl",),
 )
 def c18_shareholder_rent(data, year):
-    """Rent (622, land and buildings excluded) whose partner also appears on
-    a shareholder account (46) of the ledger, or whose entry credits a
-    shareholder account. The holding of each shareholder is not recorded,
-    so the 10 % condition cannot be checked: the auditor confirms it."""
+    """Rent (622, land and buildings excluded) paid to a shareholder.
+
+    With shareholders recorded on the taxpayer, the rent's partner (else the
+    shareholder account its entry credits) is matched to them: rent to a
+    shareholder holding 10 % or more is not deductible, rent to a smaller
+    shareholder is left alone.
+
+    Rent that matches no recorded shareholder, and all rent when none is
+    recorded, falls back on the ledger: its partner also appears on a
+    shareholder account (46), or its entry credits one. The 10 % condition
+    is then not checked: the auditor confirms it."""
     gl = data.gl[year]
+    holders = _holdings(data)
+    threshold = _rate(data, "shareholder_rent_holding_ratio", SHAREHOLDER_RENT_HOLDING_RATIO)
     shareholders = {
         is_analyses.normalise_name(r.get("partner"))
         for r in gl
@@ -1054,27 +1206,56 @@ def c18_shareholder_rent(data, year):
     for r in gl:
         if r.get("entry_ref"):
             entries[(r.get("journal"), r["entry_ref"])].append(r)
-    lines = []
+    confirmed, owners, lines = [], {}, []
     for r in _expense_lines(data, year, ("622",), exclude=_RENT_EXCLUDED):
         partner = is_analyses.normalise_name(r.get("partner"))
-        same_entry = entries.get((r.get("journal"), r.get("entry_ref")), [])
-        if (partner and partner in shareholders) or any(
-            o["account_code"].startswith("46") and o["credit"] > 0 for o in same_entry
-        ):
+        credited = [
+            o
+            for o in entries.get((r.get("journal"), r.get("entry_ref")), [])
+            if o["account_code"].startswith("46") and o["credit"] > 0
+        ]
+        owner = match_party(r.get("partner"), holders)
+        if owner is None and credited:
+            owner = _same(
+                match_party(o.get("partner"), holders)
+                or match_party(o.get("account_name"), holders)
+                for o in credited
+            )
+        if owner is not None:
+            if _share(owner) >= threshold:
+                confirmed.append(r)
+                owners[owner["name"]] = owner
+        elif (partner and partner in shareholders) or credited:
             lines.append(r)
-    if not lines:
-        return []
-    total = _net(lines)
-    return [
-        finding(
-            f"{len(lines)} rent line(s) for movable property paid to a shareholder, total "
-            f"{fmt(total)} (not deductible if the shareholder holds 10 % or more): "
-            + _describe(lines),
-            impact=total * is_rate(data, turnover(data.tb.get(year, []))),
-            base=total,
-            account_code="622",
+    rate = is_rate(data, turnover(data.tb.get(year, [])))
+    out = []
+    if confirmed:
+        total = _net(confirmed)
+        names = ", ".join(f"{h['name']} {h['percentage']:g} %" for h in owners.values())
+        out.append(
+            finding(
+                f"{len(confirmed)} rent line(s) for movable property paid to a shareholder "
+                f"holding {threshold:.0%} or more ({names}), total {fmt(total)}, not "
+                "deductible: " + _describe(confirmed),
+                impact=total * rate,
+                base=total,
+                account_code="622",
+            )
         )
-    ]
+    if lines:
+        total = _net(lines)
+        unknown = "; not among the recorded shareholders" if holders else ""
+        out.append(
+            finding(
+                f"{len(lines)} rent line(s) for movable property paid to a shareholder, total "
+                f"{fmt(total)} (not deductible if the shareholder holds 10 % or more{unknown}): "
+                + _describe(lines),
+                impact=total * rate,
+                base=total,
+                account_code="622",
+            )
+        )
+    return out
 
 
 # --------------------------------------------- C21, C22: annual IS return

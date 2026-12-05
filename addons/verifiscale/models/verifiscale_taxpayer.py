@@ -48,14 +48,42 @@ class VerifiscaleTaxpayer(models.Model):
     street = fields.Char()
     city = fields.Char()
     active = fields.Boolean(default=True)
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
     company_id = fields.Many2one(
         "res.company", required=True, index=True, default=lambda self: self.env.company
+    )
+    shareholder_ids = fields.One2many(
+        "verifiscale.taxpayer.shareholder",
+        "taxpayer_id",
+        string="Shareholders",
+        help="Holdings read by the controls on shareholder interest (25 % or more) and on "
+        "rent paid to shareholders (10 % or more).",
+    )
+    landlord_ids = fields.One2many(
+        "verifiscale.taxpayer.landlord",
+        "taxpayer_id",
+        string="Landlords",
+        help="Status of each landlord, which sets the rent withholding rate expected.",
+    )
+    patente_class = fields.Char(
+        "Patente Class", tracking=True, help="Activity class printed on the patente notice."
+    )
+    patente_rate = fields.Float(
+        "Patente Rate (%)",
+        digits=(6, 4),
+        tracking=True,
+        help="Rate of the business licence for this taxpayer's activity class, in percent "
+        "of turnover. When set, the patente notice is recomputed as base × rate.",
     )
     case_ids = fields.One2many("verifiscale.audit.case", "taxpayer_id", string="Cases")
     case_count = fields.Integer(compute="_compute_case_count")
 
     _niu_company_uniq = models.Constraint(
         "UNIQUE(company_id, niu)", "This NIU already exists in this company."
+    )
+    _patente_rate_range = models.Constraint(
+        "CHECK(patente_rate IS NULL OR (patente_rate >= 0 AND patente_rate <= 100))",
+        "The patente rate is a percentage between 0 and 100.",
     )
 
     @api.model
@@ -102,6 +130,24 @@ class VerifiscaleTaxpayer(models.Model):
         )
         for taxpayer in self:
             taxpayer.case_count = counts.get(taxpayer, 0)
+
+    def _engine_vals(self):
+        """Facts captured on the taxpayer that the controls read, added to
+        ``CaseData.taxpayer``: shareholders (C14, C18), landlords (E16) and
+        the patente rate as a fraction (I2)."""
+        self.ensure_one()
+        return {
+            "shareholders": [
+                {"name": s.name, "percentage": s.percentage, "kind": s.kind, "niu": s.niu or ""}
+                for s in self.shareholder_ids
+            ],
+            "landlords": [
+                {"name": ll.name, "status": ll.status, "niu": ll.niu or ""}
+                for ll in self.landlord_ids
+            ],
+            "patente_rate": self.patente_rate / 100,
+            "patente_class": self.patente_class or "",
+        }
 
     def action_view_cases(self):
         self.ensure_one()

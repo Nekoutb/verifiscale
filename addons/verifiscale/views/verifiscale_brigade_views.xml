@@ -4,7 +4,7 @@
         <field name="name">verifiscale.brigade.list</field>
         <field name="model">verifiscale.brigade</field>
         <field name="arch" type="xml">
-            <list string="Brigades">
+            <list string="Teams">
                 <field name="name"/>
                 <field name="code"/>
                 <field name="chief_id" widget="many2one_avatar_user"/>
@@ -19,12 +19,12 @@
         <field name="name">verifiscale.brigade.form</field>
         <field name="model">verifiscale.brigade</field>
         <field name="arch" type="xml">
-            <form string="Brigade">
+            <form string="Team">
                 <sheet>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
                             invisible="active"/>
                     <div class="oe_title">
-                        <h1><field name="name" placeholder="Brigade 1"/></h1>
+                        <h1><field name="name" placeholder="Team 1"/></h1>
                     </div>
                     <group>
                         <group>
@@ -44,7 +44,7 @@
     </record>
 
     <record id="action_verifiscale_brigade" model="ir.actions.act_window">
-        <field name="name">Brigades</field>
+        <field name="name">Teams</field>
         <field name="res_model">verifiscale.brigade</field>
         <field name="view_mode">list,form</field>
     </record>

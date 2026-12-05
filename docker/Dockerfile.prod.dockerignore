@@ -1,0 +1,8 @@
+# Build context of docker/Dockerfile.prod: only what the image needs.
+# The .env file and the git history never reach the Docker daemon.
+*
+!addons
+!docker/requirements.txt
+!docker/odoo.prod.conf
+**/__pycache__
+**/*.pyc

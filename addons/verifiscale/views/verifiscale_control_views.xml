@@ -262,7 +262,8 @@
                     <group>
                         <field name="cat_f"/>
                         <field name="cat_g"/>
-                        <field name="cat_h"/>
+                        <field name="lpf_procedure" invisible="1"/>
+                        <field name="cat_h" invisible="not lpf_procedure"/>
                         <field name="cat_i"/>
                     </group>
                 </group>

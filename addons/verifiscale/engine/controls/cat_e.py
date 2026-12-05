@@ -5,6 +5,11 @@ month), the declared returns and their payment proofs (``data.returns``,
 ``data.proofs``), the ledger and the trial balance. A check whose data is
 absent is skipped rather than flagged: return-based checks only run for a year
 in which the auditor entered at least one return.
+
+Facts captured on the taxpayer arrive in ``data.taxpayer``: ``landlords`` is a
+list of ``{"name", "status", "niu"}`` (E16), ``shareholders`` a list of
+``{"name", "percentage", "kind", "niu"}`` (category C). Ledger partners are
+matched to them with :func:`match_party`.
 """
 
 import re
@@ -12,6 +17,8 @@ import unicodedata
 from collections import defaultdict
 
 from ..core import add_months, closing, control, finding, fmt, top
+from ..is_analyses import normalise_name
+from .cat_a import is_opening
 
 # Rates and thresholds (CGI 2025). ``data.rates`` may override any key.
 DEFAULTS = {
@@ -38,6 +45,11 @@ DEFAULTS = {
     "fees_withholding_rate": 0.05,  # art. 92 bis: fees of liberal professions
     "agents_withholding_rate": 0.10,  # art. 93 bis: agents and direct sellers
     "rent_withholding_min_rate": 0.05,  # art. 92-93: 5 % or 10 % by landlord
+    # Rate by landlord status, as the current app's control list has it
+    # (docs/tax-controls-design.md: "5 % bailleurs particuliers / 10 % autres").
+    # "exempt" is a landlord whose rents bear no withholding: the auditor
+    # records it, the law's list of exempt landlords is not modelled.
+    "rent_withholding_rates": {"individual": 0.05, "other": 0.10, "exempt": 0.0},
     # TSR (art. 225-228): 15 % general, 10 % and 3 % reduced rates
     "tsr_rates": (0.15, 0.10, 0.03),
     "tsr_rate_tolerance": 0.003,
@@ -70,6 +82,30 @@ def norm(text):
 def tol(data, amount=0.0):
     """Tolerance for a comparison of amounts of the size of ``amount``."""
     return max(rate(data, "payroll_tolerance"), abs(amount) * 0.01)
+
+
+# ------------------------------------------------- parties captured by hand
+def party_index(parties):
+    """Recorded parties (shareholders, landlords) by normalised name."""
+    index = {}
+    for party in parties or []:
+        name = normalise_name(party.get("name"))
+        if name:
+            index[name] = party
+    return index
+
+
+def match_party(text, index):
+    """The recorded party named by ``text`` (a ledger partner, a label, an
+    account name): every word of the recorded name is in the text, legal
+    forms, accents and word order ignored. The longest name wins."""
+    words = set(normalise_name(text).split())
+    best, size = None, 0
+    for name, party in index.items():
+        tokens = set(name.split())
+        if tokens <= words and len(tokens) > size:
+            best, size = party, len(tokens)
+    return best
 
 
 # --------------------------------------------------------------- returns
@@ -267,10 +303,16 @@ def missing_months(data, year, tax_type, what):
 
 
 def gl_credits_by_month(gl, prefixes, exclude=()):
+    """Credits of the month on the accounts, opening entries left out."""
     months = defaultdict(float)
     for r in gl:
         code = r["account_code"]
-        if code.startswith(prefixes) and not code.startswith(exclude) and r.get("date"):
+        if (
+            code.startswith(prefixes)
+            and not code.startswith(exclude)
+            and r.get("date")
+            and not is_opening(r)
+        ):
             months[r["date"].month] += r["credit"]
     return months
 
@@ -493,6 +535,13 @@ _PUBLIC = re.compile(
     r"\b(etat|ministere|tresor|tresor public|commune|mairie|communaute urbaine|ctd|epa"
     r"|conseil regional|prefecture|universite)\b"
 )
+# A company form in the name means a private business ("PHARMACIE DE LA
+# MAIRIE SARL"), whatever public word it contains.
+_COMPANY_FORM = re.compile(r"\b(sarl|sarlu|sas|sasu|ets|etablissements?|gie|scs|snc)\b")
+
+
+def _public_body(text):
+    return bool(_PUBLIC.search(text)) and not _COMPANY_FORM.search(text)
 
 
 def entries(gl):
@@ -528,7 +577,7 @@ def e5_public_withholding(data, year):
             if (
                 r["account_code"].startswith("41")
                 and 0 < r["credit"] < limit
-                and _PUBLIC.search(norm(f"{r.get('partner') or ''} {r.get('label') or ''}"))
+                and _public_body(norm(f"{r.get('partner') or ''} {r.get('label') or ''}"))
             ):
                 flagged.append(r)
     if not flagged:
@@ -838,30 +887,64 @@ def e15_tsr_ledger(data, year):
     needs=("gl",),
 )
 def e16_rent_withholding(data, year):
-    """Rents of land and buildings (6220-6222, 6232) × the lower 5 % rate is the
-    minimum withholding due (10 % for some landlords: the landlord's status is
-    not in the data). Compared with the rent-withholding returns of the year."""
+    """Rents of land and buildings (6220-6222, 6232) against the
+    rent-withholding returns of the year. The rate depends on the landlord:
+    rents are grouped by ledger partner (else by label) and matched to the
+    landlords recorded on the taxpayer, each taxed at the rate of its status
+    (5 % individual, 10 % other, none when exempt). Rents of landlords that
+    are not recorded, and all rents when no landlord is recorded, are taken at
+    the lower 5 % rate: the minimum withholding due."""
     if not returns_entered(data, year):
         return []
-    rents = sum(
-        r["debit"] - r["credit"]
-        for r in data.gl[year]
-        if r["account_code"].startswith(RENT_PREFIXES)
-    )
+    lines = [r for r in data.gl[year] if r["account_code"].startswith(RENT_PREFIXES)]
+    rents = sum(r["debit"] - r["credit"] for r in lines)
     if rents <= tol(data, rents):
         return []
     pct = rate(data, "rent_withholding_min_rate")
-    due = rents * pct
     rets = returns_of(data, year, "rent_withholding")
     declared = sum(r["tax_due"] or 0.0 for r in rets)
+    landlords = party_index(data.taxpayer.get("landlords"))
+    if not landlords:
+        due = rents * pct
+        if due - declared <= tol(data, due):
+            return []
+        return [
+            finding(
+                f"Rents booked {fmt(rents)}: withholding due at least {fmt(due)} ({pct:.0%}), "
+                f"declared {fmt(declared)} on {len(rets)} rent-withholding return(s).",
+                impact=due - declared,
+                base=rents,
+                account_code="622",
+            )
+        ]
+    by_status = rate(data, "rent_withholding_rates")
+    known, unknown = defaultdict(float), 0.0
+    for r in lines:
+        landlord = match_party(r.get("partner"), landlords)
+        if landlord is None and not normalise_name(r.get("partner")):
+            landlord = match_party(r.get("label"), landlords)
+        amount = r["debit"] - r["credit"]
+        if landlord is None or landlord.get("status") not in by_status:
+            unknown += amount
+        else:
+            known[(landlord["name"], by_status[landlord["status"]])] += amount
+    due = sum(amount * pct_ for (_name, pct_), amount in known.items()) + unknown * pct
     if due - declared <= tol(data, due):
         return []
+    parts = [
+        f"{name} {fmt(amount)} × {pct_:.0%}" if pct_ else f"{name} {fmt(amount)} exempt"
+        for (name, pct_), amount in sorted(known.items())
+    ]
+    if abs(unknown) > rate(data, "payroll_tolerance"):
+        parts.append(f"landlords not recorded {fmt(unknown)} × at least {pct:.0%}")
+    taxable = sum(amount for (_name, pct_), amount in known.items() if pct_) + unknown
     return [
         finding(
-            f"Rents booked {fmt(rents)}: withholding due at least {fmt(due)} ({pct:.0%}), "
-            f"declared {fmt(declared)} on {len(rets)} rent-withholding return(s).",
+            f"Rents booked {fmt(rents)}: withholding due {fmt(due)} by landlord "
+            f"({top(parts)}), declared {fmt(declared)} on {len(rets)} rent-withholding "
+            "return(s).",
             impact=due - declared,
-            base=rents,
+            base=taxable,
             account_code="622",
         )
     ]

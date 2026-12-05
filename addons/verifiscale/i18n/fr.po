@@ -19,6 +19,12 @@ msgid "%(later)s cannot be before %(earlier)s."
 msgstr "%(later)s ne peut pas être antérieur(e) à %(earlier)s."
 
 #. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.js:0
+msgid "%(mapped)s of %(total)s columns mapped"
+msgstr "%(mapped)s colonnes sur %(total)s associées"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/wizard/verifiscale_gl_pull_wizard.py:0
 msgid ""
@@ -29,6 +35,18 @@ msgstr ""
 "uniquement, %(rows)s lignes"
 
 #. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.js:0
+msgid "%(target)s (required)"
+msgstr "%(target)s (obligatoire)"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.js:0
+msgid "%(target)s - used by %(column)s"
+msgstr "%(target)s - utilisé par %(column)s"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/wizard/verifiscale_invite_wizard.py:0
 msgid "%s is not a valid email address."
@@ -37,7 +55,28 @@ msgstr "%s n'est pas une adresse e-mail valide."
 #. module: verifiscale
 #: model:ir.actions.report,print_report_name:verifiscale.action_report_verifiscale_case
 msgid "'%s - Findings' % (object.name or '').replace('/', '-')"
-msgstr ""
+msgstr "'%s - Constats' % (object.name or '').replace('/', '-')"
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+msgid "(No organisation)"
+msgstr "(Aucune organisation)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__due_1_30
+msgid "1-30 Days"
+msgstr "1-30 jours"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__due_31_60
+msgid "31-60 Days"
+msgstr "31-60 jours"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__due_61_90
+msgid "61-90 Days"
+msgstr "61-90 jours"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
@@ -82,9 +121,18 @@ msgid "A - SYSCOHADA integrity"
 msgstr "A - Intégrité SYSCOHADA"
 
 #. module: verifiscale
-#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_brigade_name_company_uniq
-msgid "A brigade with this name already exists in this company."
-msgstr "Une brigade portant ce nom existe déjà dans cette société."
+#: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_sector_benchmark
+msgid ""
+"A benchmark applies to the taxpayers whose sector contains its sector words.\n"
+"               The gross margin range is used by control G3 and the tax effort minimum by\n"
+"               control G10. No official figure exists: enter the ones your service relies on,\n"
+"               with their source."
+msgstr ""
+"Un référentiel s'applique aux contribuables dont le secteur contient ses "
+"mots de secteur. La fourchette de marge brute est utilisée par le contrôle "
+"G3 et l'effort fiscal minimum par le contrôle G10. Aucun chiffre officiel "
+"n'existe : saisissez ceux sur lesquels votre service s'appuie, avec leur "
+"source."
 
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_audit_case
@@ -95,6 +143,16 @@ msgstr "Un dossier porte sur un contribuable et un ou plusieurs exercices."
 #: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_control_code_uniq
 msgid "A control with this code already exists."
 msgstr "Un contrôle avec ce code existe déjà."
+
+#. module: verifiscale
+#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_taxpayer_shareholder_percentage_range
+msgid "A holding is above 0 % and at most 100 %."
+msgstr "Une participation est supérieure à 0 % et au plus égale à 100 %."
+
+#. module: verifiscale
+#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_brigade_name_company_uniq
+msgid "A team with this name already exists in this company."
+msgstr "Une équipe portant ce nom existe déjà dans cette société."
 
 #. module: verifiscale
 #. odoo-python
@@ -129,16 +187,19 @@ msgstr "Lecture par IA"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_gl_line_search
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_search
 msgid "Account"
 msgstr "Compte"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__account_code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__account_code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_fa_line__account_code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__account_code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__account_code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_line_mixin__account_code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__account_code
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__account_code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__account_code
 msgid "Account Code"
 msgstr "Code du compte"
@@ -163,6 +224,12 @@ msgstr "Intitulé du compte"
 #: model_terms:ir.ui.view,arch_db:verifiscale.res_config_settings_view_form
 msgid "Accounting is not installed on this database."
 msgstr "La Comptabilité n'est pas installée sur cette base de données."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__journal
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__journal
+msgid "Accounting journals"
+msgstr "Journaux comptables"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_fa_line__accumulated_depreciation
@@ -198,6 +265,7 @@ msgstr "Action requise"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__active
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_donee__active
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__active
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__active
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__active
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_fca_active__yes
 msgid "Active"
@@ -232,6 +300,16 @@ msgid "Activity Type Icon"
 msgstr "Icône du type d'activité"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer__patente_class
+msgid "Activity class printed on the patente notice."
+msgstr "Classe d'activité figurant sur l'avis de patente."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_regime__reel
+msgid "Actual regime"
+msgstr "Régime du réel"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer__regime__reel
 msgid "Actual regime (Réel)"
 msgstr "Régime du réel"
@@ -240,6 +318,11 @@ msgstr "Régime du réel"
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_donee
 msgid "Add a donee"
 msgstr "Ajouter un donataire"
+
+#. module: verifiscale
+#: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_sector_benchmark
+msgid "Add a sector benchmark"
+msgstr "Ajouter un référentiel sectoriel"
 
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_insurer
@@ -260,8 +343,8 @@ msgstr "Ajouter des membres"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__brigade_id
-msgid "Add to Brigade"
-msgstr "Ajouter à la brigade"
+msgid "Add to Team"
+msgstr "Ajouter à l'équipe"
 
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_taxpayer
@@ -283,6 +366,44 @@ msgstr "Réintégration (XAF)"
 #: model:res.groups,name:verifiscale.group_verifiscale_admin
 msgid "Administrator"
 msgstr "Administrateur VerifiScale"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_aging_line_list
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_aging_line_pivot
+msgid "Aged Balance"
+msgstr "Balance âgée"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_aging_line
+msgid "Aged Balance Line"
+msgstr "Ligne de balance âgée"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__ap_aging
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__ap_aging
+msgid "Aged payables"
+msgstr "Balance âgée fournisseurs"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__ap_aging
+msgid "Aged payables vs trial balance (40)"
+msgstr "Balance âgée fournisseurs / balance générale (40)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__ar_aging
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__ar_aging
+msgid "Aged receivables"
+msgstr "Balance âgée clients"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__ar_aging
+msgid "Aged receivables vs trial balance (41)"
+msgstr "Balance âgée clients / balance générale (41)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__aging_line_ids
+msgid "Aging Line"
+msgstr "Ligne de balance âgée"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_ai_mixin__ai_available
@@ -310,8 +431,14 @@ msgstr ""
 
 #. module: verifiscale
 #: model:res.groups,comment:verifiscale.group_verifiscale_supervisor
-msgid "All cases of their brigade; validates verdicts."
-msgstr "Tous les dossiers de sa brigade ; valide les verdicts."
+msgid "All cases of their team; validates verdicts."
+msgstr "Tous les dossiers de son équipe ; valide les décisions."
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "All required columns are mapped."
+msgstr "Toutes les colonnes obligatoires sont associées."
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_res_company__verifiscale_gl_access
@@ -390,13 +517,54 @@ msgid "Approved Insurers"
 msgstr "Assureurs agréés"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_legacy_import_wizard__step__upload
+msgid "Archive"
+msgstr "Archive"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__archive
+msgid "Archive (.zip)"
+msgstr "Archive (.zip)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__info
+msgid "Archive Content"
+msgstr "Contenu de l'archive"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__archive_name
+msgid "Archive Name"
+msgstr "Nom de l'archive"
+
+#. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_brigade_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_control_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_control_search
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_sector_benchmark_search
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_search
 msgid "Archived"
 msgstr "Archivé"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_inventory_line__value
+msgid "As given, else quantity × unit cost."
+msgstr "Tel que fourni, sinon quantité × coût unitaire."
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
+msgid "As written in the ledger"
+msgstr "Tel qu'écrit dans le grand livre"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer_landlord__name
+msgid "As written in the ledger (partner of the rent accounts)."
+msgstr "Tel qu'écrit dans le grand livre (tiers des comptes de loyers)."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer_shareholder__name
+msgid "As written in the ledger (partner of the shareholder accounts)."
+msgstr "Tel qu'écrit dans le grand livre (tiers des comptes d'associés)."
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_fa_line__asset_code
@@ -435,14 +603,16 @@ msgid "Attachment Count"
 msgstr "Nombre de pièces jointes"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__rav
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__rav
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__rav
+msgid "Audiovisual levy (RAV)"
+msgstr "Redevance audiovisuelle (RAV)"
+
+#. module: verifiscale
 #: model:ir.ui.menu,name:verifiscale.menu_verifiscale_audit
 msgid "Audit"
 msgstr "Audit"
-
-#. module: verifiscale
-#: model:ir.model,name:verifiscale.model_verifiscale_brigade
-msgid "Audit Brigade"
-msgstr "Brigade de vérification"
 
 #. module: verifiscale
 #: model:ir.model,name:verifiscale.model_verifiscale_audit_case
@@ -477,6 +647,16 @@ msgid "Audit Notice"
 msgstr "Avis de vérification"
 
 #. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.res_config_settings_view_form
+msgid "Audit Procedure"
+msgstr "Procédure de contrôle"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_brigade
+msgid "Audit Team"
+msgstr "Équipe de contrôle"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/models/verifiscale_audit_log.py:0
 msgid "Audit log entries cannot be deleted."
@@ -487,6 +667,12 @@ msgstr "Les entrées du journal d'audit ne peuvent pas être supprimées."
 #: code:addons/verifiscale/models/verifiscale_audit_log.py:0
 msgid "Audit log entries cannot be modified."
 msgstr "Les entrées du journal d'audit ne peuvent pas être modifiées."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__avis_verification
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__avis_verification
+msgid "Audit notice (LPF)"
+msgstr "Avis de vérification (LPF)"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_invite_wizard__role__auditor
@@ -513,6 +699,11 @@ msgstr "Vérificateur :"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__auditor_ids
 msgid "Auditors"
 msgstr "Vérificateurs"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__automated
+msgid "Automated"
+msgstr "Automatisé"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_pull_wizard__available
@@ -556,6 +747,7 @@ msgstr "Site de la BEAC"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_import_wizard_form
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
 msgid "Back"
 msgstr "Retour"
 
@@ -563,6 +755,17 @@ msgstr "Retour"
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_finding_form
 msgid "Back to Review"
 msgstr "Revenir en revue"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__balance
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__balance
+msgid "Balance"
+msgstr "Solde"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_bank_line__balance
+msgid "Balance after the line; positive: funds available."
+msgstr "Solde après la ligne ; positif : fonds disponibles."
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__balanced
@@ -576,35 +779,88 @@ msgid "Bank (52)"
 msgstr "Banque (52)"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__bank_line_ids
+msgid "Bank Line"
+msgstr "Ligne bancaire"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_bank_line_list
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_bank_line_pivot
+msgid "Bank Statement"
+msgstr "Relevé bancaire"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_bank_line
+msgid "Bank Statement Line"
+msgstr "Ligne de relevé bancaire"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_bank_line__account_code
+msgid "Bank account of the books (52x) of the statement."
+msgstr "Compte bancaire comptable (52x) du relevé."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__bank_statement
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__bank_statement
+msgid "Bank statement"
+msgstr "Relevé bancaire"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__bank_statement
+msgid "Bank statements vs books (52)"
+msgstr "Relevés bancaires / comptabilité (52)"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_dataset__account_code
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_import_wizard__account_code
+msgid ""
+"Bank statements: the bank account of the books (52x) the statement belongs "
+"to."
+msgstr ""
+"Relevés bancaires : le compte bancaire comptable (52x) auquel appartient le "
+"relevé."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__bank
+msgid "Bank transfer"
+msgstr "Virement bancaire"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__base
 msgid "Base (XAF)"
 msgstr "Base (XAF)"
 
 #. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__brigade_id
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_search
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_brigade_form
-msgid "Brigade"
-msgstr "Brigade"
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__benefits_in_kind
+msgid "Benefits In Kind"
+msgstr "Avantages en nature"
 
 #. module: verifiscale
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_brigade_form
-msgid "Brigade 1"
-msgstr "Brigade 1"
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__benefits_in_kind
+msgid "Benefits in kind"
+msgstr "Avantages en nature"
 
 #. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__chief_id
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_invite_wizard__role__brigade_chief
-#: model:res.groups,name:verifiscale.group_verifiscale_brigade_chief
-msgid "Brigade Chief"
-msgstr "Chef de brigade"
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__account_code
+msgid "Booked To"
+msgstr "Imputée au compte"
 
 #. module: verifiscale
-#: model:ir.actions.act_window,name:verifiscale.action_verifiscale_brigade
-#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_brigade
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_brigade_list
-msgid "Brigades"
-msgstr "Brigades"
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
+msgid "Business Licence (Patente)"
+msgstr "Patente"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__patente
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__patente
+msgid "Business licence (patente)"
+msgstr "Patente"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__patente_avis
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__patente_avis
+msgid "Business licence (patente) notice"
+msgstr "Avis d'imposition de la patente"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_c
@@ -612,6 +868,53 @@ msgstr "Brigades"
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__c
 msgid "C - Corporate income tax (IS)"
 msgstr "C - Impôt sur les sociétés (IS)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__cfc_employee
+msgid "CFC (Employee)"
+msgstr "CFC (salarié)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__cfc_employee
+msgid "CFC employee"
+msgstr "CFC salarié"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__cfc
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__cfc
+msgid "CFC housing levy"
+msgstr "Crédit foncier (CFC)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__case_type__ci
+msgid "CI - Unannounced check"
+msgstr "CI - Contrôle inopiné"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__cnps_employee
+msgid "CNPS (Employee)"
+msgstr "CNPS (salarié)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__cnps_employer
+msgid "CNPS (Employer)"
+msgstr "CNPS (employeur)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__cnps_employee
+msgid "CNPS employee"
+msgstr "CNPS salarié"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__cnps_employer
+msgid "CNPS employer"
+msgstr "CNPS employeur"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__cnps
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__cnps
+msgid "CNPS social contributions"
+msgstr "Cotisations sociales CNPS"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__case_type__csp
@@ -628,6 +931,11 @@ msgstr ""
 "la ligne d'en-tête est trouvée automatiquement."
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__case_type__ct
+msgid "CT - Thematic audit"
+msgstr "CT - Contrôle thématique"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__can_assign
 msgid "Can Assign"
 msgstr "Peut affecter"
@@ -637,6 +945,7 @@ msgstr "Peut affecter"
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_gl_pull_wizard_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_import_wizard_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_invite_wizard_form
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -646,6 +955,8 @@ msgid "Capital"
 msgstr "Capital"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__case_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__case_id
@@ -654,6 +965,7 @@ msgstr "Capital"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_pull_wizard__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__case_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_line_mixin__case_id
@@ -661,6 +973,7 @@ msgstr "Capital"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__case_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__case_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__case_id
@@ -692,6 +1005,7 @@ msgstr "Type de dossier"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__case_ids
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__case_count
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__case_ids
 #: model:ir.ui.menu,name:verifiscale.menu_verifiscale_cases
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_graph
@@ -711,23 +1025,36 @@ msgstr "Tableau de bord des dossiers"
 #. module: verifiscale
 #: model:res.groups,comment:verifiscale.group_verifiscale_auditor
 msgid ""
-"Cases assigned to them or in their brigade: upload data, run controls, set "
+"Cases assigned to them or in their team: upload data, run controls, set "
 "verdicts and overrides."
 msgstr ""
-"Dossiers qui lui sont affectés ou de sa brigade : chargement des données, "
-"lancement des contrôles, verdicts et corrections.Dossiers qui lui sont "
-"affectés ou de sa brigade : chargement des données, lancement des contrôles,"
-" verdicts et corrections."
+"Dossiers qui lui sont affectés ou de son équipe : import des données, "
+"lancement des contrôles, décisions et corrections."
 
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_case_dashboard
-msgid "Cases by status, type and brigade."
-msgstr "Dossiers par statut, type et brigade."
+msgid "Cases by status, type and team."
+msgstr "Dossiers par statut, type et équipe."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__cash
+msgid "Cash"
+msgstr "Espèces"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_payroll_line__gross_salary
+msgid "Cash gross salary."
+msgstr "Salaire brut en numéraire."
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_is_analysis__kind__cash_payments
 msgid "Cash payments (art. 7 bis)"
 msgstr "Paiements en espèces (art. 7 bis)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__catalogue_title
+msgid "Catalogue Title"
+msgstr "Intitulé du catalogue"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run__categories
@@ -749,8 +1076,11 @@ msgstr "Catégories exécutées, p. ex. A,B,C"
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__category
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__category
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__category
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__category
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_control_search
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_finding_search
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_inventory_line_search
 msgid "Category"
 msgstr "Catégorie"
 
@@ -766,15 +1096,52 @@ msgid "Check Again"
 msgstr "Vérifier à nouveau"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__cheque
+msgid "Cheque"
+msgstr "Chèque"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/models/verifiscale_control_run.py:0
 msgid "Choose at least one category."
 msgstr "Choisissez au moins une catégorie."
 
 #. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
+msgid ""
+"Choose the archive written by scripts/legacy_export.py from the\n"
+"                        legacy VerifiScale app. Nothing is imported at this step."
+msgstr ""
+"Choisissez l'archive produite par scripts/legacy_export.py depuis l'ancienne"
+" application VerifiScale. Rien n'est importé à cette étape."
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
+msgid ""
+"Choose the company that receives each organisation. The import can be\n"
+"                        run again: records already imported are updated or skipped, never\n"
+"                        duplicated. Control runs and findings are not imported."
+msgstr ""
+"Choisissez la société qui reçoit chaque organisation. L'import peut être "
+"relancé : les enregistrements déjà importés sont mis à jour ou ignorés, "
+"jamais dupliqués. Les exécutions de contrôles et les constats ne sont pas "
+"importés."
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+msgid "Choose the target company of %(name)s."
+msgstr "Choisissez la société cible de %(name)s."
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__city
 msgid "City"
 msgstr "Ville"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
+msgid "Close"
+msgstr "Fermer"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
@@ -801,6 +1168,11 @@ msgstr "Crédit de clôture"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__closing_debit
 msgid "Closing Debit"
 msgstr "Débit de clôture"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_bank_line__line_type__closing
+msgid "Closing balance"
+msgstr "Solde de clôture"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__closing_balance
@@ -847,6 +1219,12 @@ msgid "Column index → field, as JSON."
 msgstr "Index de colonne → champ, en JSON."
 
 #. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.js:0
+msgid "Column mapping grid"
+msgstr "Grille d'association des colonnes"
+
+#. module: verifiscale
 #: model:ir.model.fields,help:verifiscale.field_verifiscale_gl_pull_wizard__journal_codes
 msgid "Comma-separated journal codes. Leave empty for all journals."
 msgstr ""
@@ -854,19 +1232,28 @@ msgstr ""
 "journaux."
 
 #. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_sector_benchmark_list
+msgid "Commerce"
+msgstr "Commerce"
+
+#. module: verifiscale
 #: model:ir.model,name:verifiscale.model_res_company
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_legacy_import_wizard__step__mapping
 msgid "Companies"
 msgstr "Sociétés"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__company_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_fa_line__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__company_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__company_id
@@ -875,10 +1262,15 @@ msgstr "Sociétés"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__company_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__company_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__company_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__company_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__company_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__company_id
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer_shareholder__kind__company
 msgid "Company"
 msgstr "Société"
 
@@ -951,6 +1343,17 @@ msgid "Contact"
 msgstr "Contact"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__contract
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__contract
+msgid "Contract"
+msgstr "Contrat"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__state__contradictory
+msgid "Contradictory"
+msgstr "Contradictoire"
+
+#. module: verifiscale
 #: model:ir.model,name:verifiscale.model_verifiscale_control
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__control_id
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_control_form
@@ -993,13 +1396,21 @@ msgid "Controls run"
 msgstr "Contrôles exécutés"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__is
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__is
+msgid "Corporate income tax (IS, annual)"
+msgstr "Impôt sur les sociétés (IS, annuel)"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_log__event__create
 msgid "Created"
 msgstr "Créé"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__create_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__create_uid
@@ -1014,23 +1425,32 @@ msgstr "Créé"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard_column__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__create_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__create_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__create_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__create_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__create_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__create_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__create_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__create_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__create_uid
 msgid "Created by"
 msgstr "Créé par"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__create_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__create_date
@@ -1045,22 +1465,31 @@ msgstr "Créé par"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard_column__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__create_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__create_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__create_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__create_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__create_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__create_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__create_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__create_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__create_date
 msgid "Created on"
 msgstr "Créé le"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__credit
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__credit
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__credit
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__credit
 msgid "Credit"
 msgstr "Crédit"
@@ -1087,9 +1516,49 @@ msgid "Current Findings"
 msgstr "Constats actuels"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__customer_name
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_form
+msgid "Customer"
+msgstr "Client"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__customer_niu
+msgid "Customer NIU"
+msgstr "NIU du client"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__sub_ledger_ar
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__sub_ledger_ar
+msgid "Customer sub-ledger"
+msgstr "Grand livre auxiliaire clients"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__ar_subledger
+msgid "Customer sub-ledger vs trial balance (41)"
+msgstr "Grand livre clients / balance générale (41)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_aging_line__side__ar
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_subledger_line__side__ar
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_aging_line_search
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_search
+msgid "Customers"
+msgstr "Clients"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__customers
 msgid "Customers (41)"
 msgstr "Clients (41)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__customs_ref
+msgid "Customs Declaration (DAU)"
+msgstr "Déclaration en douane (DAU)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__customs_value
+msgid "Customs Value"
+msgstr "Valeur en douane"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_d
@@ -1097,6 +1566,11 @@ msgstr "Clients (41)"
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__d
 msgid "D - VAT (TVA)"
 msgstr "D - TVA"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__dgi_reference
+msgid "DGI E-Invoice Ref."
+msgstr "Réf. facture électronique DGI"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__dipe
@@ -1126,9 +1600,19 @@ msgid "Data"
 msgstr "Données"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__data_needed
+msgid "Data Needed"
+msgstr "Données requises"
+
+#. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.res_config_settings_view_form
 msgid "Data Sources"
 msgstr "Sources de données"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_control__data_needed
+msgid "Data the check needs, per the catalogue."
+msgstr "Données nécessaires au contrôle, selon le catalogue."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_control_run_wizard_form
@@ -1136,10 +1620,14 @@ msgid "Data used"
 msgstr "Données utilisées"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__dataset_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__dataset_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_fa_line__dataset_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__dataset_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__dataset_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_line_mixin__dataset_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__dataset_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__dataset_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__dataset_id
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form
 msgid "Dataset"
@@ -1172,11 +1660,13 @@ msgstr "Jeux de données lus depuis Odoo"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run__date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__invoice_date
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__date
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_log_search
@@ -1194,7 +1684,9 @@ msgid "Date To"
 msgstr "Date de fin"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__debit
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__debit
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__debit
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__debit
 msgid "Debit"
 msgstr "Débit"
@@ -1215,6 +1707,16 @@ msgstr "Impôt déclaré"
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_is_analysis_line__override_verdict__ok
 msgid "Deductible"
 msgstr "Déductible"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_deductible_assets
+msgid "Deductible VAT (Fixed Assets)"
+msgstr "TVA récupérable (immobilisations)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_deductible
+msgid "Deductible VAT (Goods and Services)"
+msgstr "TVA récupérable (biens et services)"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_log__event__delete
@@ -1268,6 +1770,11 @@ msgid "Differences"
 msgstr "Écarts"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__direction
+msgid "Direction of the amount (D/C)"
+msgstr "Sens du montant (D/C)"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer__regime__liberatoire
 msgid "Discharge tax (Impôt libératoire)"
 msgstr "Impôt libératoire"
@@ -1285,9 +1792,11 @@ msgstr "Écarté"
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_res_company__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_ai_mixin__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__display_name
@@ -1302,25 +1811,48 @@ msgstr "Écarté"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard_column__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_line_mixin__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__display_name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__display_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__display_name
 msgid "Display Name"
 msgstr "Nom affiché"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__document_ref
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__document_kind
 msgid "Document"
 msgstr "Document"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__document_date
+msgid "Document Date"
+msgstr "Date du document"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__document_date
+msgid "Document date"
+msgstr "Date du document"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__document_ref
+msgid "Document reference"
+msgstr "Référence du document"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_search
@@ -1359,6 +1891,40 @@ msgid "Donees"
 msgstr "Donataires"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__due_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__due_date
+msgid "Due Date"
+msgstr "Échéance"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__due_date
+msgid "Due date"
+msgstr "Échéance"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_e
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__category__e
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__e
+msgid "E - Payroll tax, withholding and TSR"
+msgstr "E - Impôts sur salaires, retenues à la source et TSR"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__case_type__ef
+msgid "EF - Tax investigation"
+msgstr "EF - Enquête fiscale"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
+msgid ""
+"Each invoice is checked for the mandatory mentions (CGI art. 150,\n"
+"                                LPF L 8 bis). Irregular invoices also appear as findings (controls\n"
+"                                F1 to F5) when the controls are run."
+msgstr ""
+"Chaque facture est contrôlée au regard des mentions obligatoires (CGI art. 150,\n"
+"                                LPF L 8 bis). Les factures irrégulières apparaissent aussi comme constats (contrôles\n"
+"                                F1 à F5) lors de l'exécution des contrôles."
+
+#. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_supplier_invoice
 msgid ""
 "Each invoice is checked for the mandatory mentions (CGI art. 150, LPF L 8 "
@@ -1380,6 +1946,33 @@ msgid "Email"
 msgstr "E-mail"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__employee_name
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_search
+msgid "Employee"
+msgstr "Salarié"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__employee_id
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__employee_id
+msgid "Employee ID"
+msgstr "Matricule"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__employee_name
+msgid "Employee name"
+msgstr "Nom du salarié"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__engine_codes
+msgid "Engine Checks"
+msgstr "Contrôles du moteur"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_control__engine_codes
+msgid "Engine controls implementing this entry."
+msgstr "Contrôles du moteur qui mettent en œuvre cette entrée."
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/models/verifiscale_audit_case.py:0
 msgid "Enter a valid fiscal year."
@@ -1393,8 +1986,15 @@ msgstr "Saisi à la main"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__entry_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__entry_ref
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_subledger_line__line_type__entry
 msgid "Entry"
 msgstr "Écriture"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__entry_ref
+msgid "Entry Ref."
+msgstr "Réf. écriture"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__entry_ref
@@ -1425,6 +2025,46 @@ msgid "Excise duties"
 msgstr "Droits d'accises"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer_landlord__status__exempt
+msgid "Exempt from the withholding"
+msgstr "Exonéré de la retenue"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__exempt_mention
+msgid "Exemption Mention Printed"
+msgstr "Mention d'exonération portée"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__expatriate
+msgid "Expatriate"
+msgstr "Expatrié"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_payroll_line__expatriate
+msgid ""
+"Expatriate (non-national) employee, from the register's expatriate or "
+"nationality column. Base of the 15 % limit on foreign pension contributions."
+msgstr ""
+"Salarié expatrié (non national), d'après la colonne expatrié ou nationalité "
+"du livre de paie. Base de la limite de 15 % sur les cotisations de retraite "
+"à l'étranger."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__expatriate
+msgid "Expatriate (yes/no or nationality)"
+msgstr "Expatrié (oui/non ou nationalité)"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_search
+msgid "Expatriates"
+msgstr "Expatriés"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__account_code
+msgid "Expense or asset account where it is booked."
+msgstr "Compte de charge ou d'immobilisation où elle est comptabilisée."
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_log__event__export
 msgid "Export"
 msgstr "Export"
@@ -1433,6 +2073,25 @@ msgstr "Export"
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
 msgid "Export Donations CSV"
 msgstr "Exporter les dons (CSV)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_f
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__category__f
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__f
+msgid "F - Supplier invoices (content and form)"
+msgstr "F - Factures fournisseurs (fond et forme)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__fec
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__fec
+msgid "FEC (accounting entries file)"
+msgstr "FEC (fichier des écritures comptables)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__fne
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__fne
+msgid "FNE employment fund levy"
+msgstr "Fonds national de l'emploi (FNE)"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__fa_line_ids
@@ -1458,6 +2117,18 @@ msgstr "Fin de l'intervention"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__date_fieldwork_start
 msgid "Fieldwork Start"
 msgstr "Début de l'intervention"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__fin_intervention_pv
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__fin_intervention_pv
+msgid "Fieldwork end report"
+msgstr "PV de fin d'intervention"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__debut_intervention_pv
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__debut_intervention_pv
+msgid "Fieldwork start report"
+msgstr "PV de début d'intervention"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__file
@@ -1560,6 +2231,11 @@ msgid "First day of the month declared."
 msgstr "Premier jour du mois déclaré."
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_payroll_line__month
+msgid "First day of the month paid."
+msgstr "Premier jour du mois payé."
+
+#. module: verifiscale
 #: model:ir.module.category,name:verifiscale.module_category_verifiscale
 msgid "Fiscal Audit"
 msgstr "Audit fiscal"
@@ -1625,6 +2301,11 @@ msgid "Font awesome icon e.g. fa-tasks"
 msgstr "Icône Font Awesome, p. ex. fa-tasks"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__forwarder
+msgid "Forwarding Agent"
+msgstr "Transitaire"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__year_from
 msgid "From Fiscal Year"
 msgstr "Premier exercice"
@@ -1633,6 +2314,13 @@ msgstr "Premier exercice"
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_invite_wizard_form
 msgid "Full name"
 msgstr "Nom complet"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_g
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__category__g
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__g
+msgid "G - Cross-checks and consistency"
+msgstr "G - Recoupements et cohérence"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_gl_line_list
@@ -1674,11 +2362,37 @@ msgid "Gl Line"
 msgstr "Ligne du Grand Livre"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__margin_max
+msgid "Gross Margin Max (%)"
+msgstr "Marge brute max. (%)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__margin_min
+msgid "Gross Margin Min (%)"
+msgstr "Marge brute min. (%)"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form_payroll
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_import_wizard_form_payroll
+msgid "Gross Salaries"
+msgstr "Salaires bruts"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__gross_salary
+msgid "Gross Salary"
+msgstr "Salaire brut"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_fa_line__gross_value
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_import_wizard_form
 msgid "Gross Value"
 msgstr "Valeur brute"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__gross_salary
+msgid "Gross salary"
+msgstr "Salaire brut"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__gross_value
@@ -1711,6 +2425,12 @@ msgid "Has Message"
 msgstr "A un message"
 
 #. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.js:0
+msgid "Header field"
+msgstr "Champ d'en-tête"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__risk_level__high
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__severity__high
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__severity__high
@@ -1728,6 +2448,50 @@ msgid "High and Critical"
 msgstr "Élevée et critique"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_sector_benchmark__margin_max
+msgid ""
+"Highest plausible gross margin on goods. Leave both margins at 0 for no "
+"range."
+msgstr ""
+"Marge brute la plus élevée plausible sur marchandises. Laissez les deux "
+"marges à 0 pour ne pas fixer de fourchette."
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__percentage
+msgid "Holding (%)"
+msgstr "Participation (%)"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
+msgid ""
+"Holdings are read by the controls on shareholder interest\n"
+"                                (shareholders holding 25 % or more) and on rent paid to\n"
+"                                shareholders (10 % or more). Ledger partners are matched to\n"
+"                                the names entered here."
+msgstr ""
+"Les participations sont lues par les contrôles sur les intérêts des comptes "
+"d'associés (associés détenant 25 % ou plus) et sur les loyers versés aux "
+"associés (10 % ou plus). Les tiers du grand livre sont rapprochés des noms "
+"saisis ici."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer__shareholder_ids
+msgid ""
+"Holdings read by the controls on shareholder interest (25 % or more) and on "
+"rent paid to shareholders (10 % or more)."
+msgstr ""
+"Participations lues par les contrôles sur les intérêts des comptes "
+"d'associés (25 % ou plus) et sur les loyers versés aux associés (10 % ou "
+"plus)."
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_i
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__category__i
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__i
+msgid "I - Other annual taxes and contributions"
+msgstr "I - Autres impôts et contributions annuels"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__balance_ack
 msgid "I acknowledge the imbalance"
 msgstr "Je confirme le déséquilibre"
@@ -1735,9 +2499,11 @@ msgstr "Je confirme le déséquilibre"
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_res_company__id
 #: model:ir.model.fields,field_description:verifiscale.field_res_config_settings__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_ai_mixin__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__id
@@ -1752,17 +2518,24 @@ msgstr "Je confirme le déséquilibre"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard_column__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_line_mixin__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__id
 msgid "ID"
 msgstr "ID"
@@ -1772,6 +2545,24 @@ msgstr "ID"
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__irpp
 msgid "IRPP (payroll withholding)"
 msgstr "IRPP (retenue sur salaires)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__irpp_withheld
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form_payroll
+msgid "IRPP Withheld"
+msgstr "IRPP retenu"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_payroll_line__taxable_salary
+msgid ""
+"IRPP taxable gross, benefits in kind included (empty: gross + benefits)."
+msgstr ""
+"Brut imposable IRPP, avantages en nature compris (vide : brut + avantages)."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__irpp_withheld
+msgid "IRPP withheld"
+msgstr "IRPP retenu"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__is_add_back_total
@@ -1889,8 +2680,10 @@ msgid "Implemented"
 msgstr "Implémenté"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__do_import
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__is_import
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_import_wizard_form
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_form
 msgid "Import"
 msgstr "Importer"
@@ -1906,6 +2699,20 @@ msgid "Import Column Mapping"
 msgstr "Correspondance des colonnes d'import"
 
 #. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_legacy_import_wizard
+msgid "Import Data from the Legacy VerifiScale App"
+msgstr "Importer les données de l'ancienne application VerifiScale"
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+#: model:ir.actions.act_window,name:verifiscale.action_verifiscale_legacy_import_wizard
+#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_legacy_import
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
+msgid "Import Legacy Data"
+msgstr "Importer les anciennes données"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/wizard/verifiscale_import_wizard.py:0
 #: model:ir.actions.act_window,name:verifiscale.action_verifiscale_import_wizard
@@ -1919,6 +2726,12 @@ msgstr "Importer un fichier"
 #: model:ir.model,name:verifiscale.model_verifiscale_import_wizard
 msgid "Import an Accounting File"
 msgstr "Importer un fichier comptable"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "Import as"
+msgstr "Importer comme"
 
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_dataset
@@ -1955,6 +2768,16 @@ msgid "Imported line (lean, bulk-inserted)"
 msgstr "Ligne importée (allégée, insérée en masse)"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer_shareholder__kind__individual
+msgid "Individual"
+msgstr "Personne physique"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer_landlord__status__individual
+msgid "Individual landlord"
+msgstr "Bailleur personne physique"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__severity__info
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__severity__info
 msgid "Info"
@@ -1986,6 +2809,33 @@ msgid "Inventory (class 3)"
 msgstr "Stocks (classe 3)"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__inventory_line_ids
+msgid "Inventory Line"
+msgstr "Ligne d'inventaire"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_inventory_line_list
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_inventory_line_pivot
+msgid "Inventory Listing"
+msgstr "Inventaire"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_inventory_line
+msgid "Inventory Listing Line"
+msgstr "Ligne d'inventaire"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__inventory_listing
+msgid "Inventory listing vs trial balance (class 3)"
+msgstr "Inventaire / balance générale (classe 3)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__ircm
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__ircm
+msgid "Investment income tax (IRCM)"
+msgstr "Impôt sur le revenu des capitaux mobiliers (IRCM)"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/wizard/verifiscale_invite_wizard.py:0
 msgid "Invitation sent to %s."
@@ -2002,6 +2852,11 @@ msgstr "Inviter un utilisateur"
 #: model:ir.model,name:verifiscale.model_verifiscale_invite_wizard
 msgid "Invite a VeriFiscale User"
 msgstr "Inviter un utilisateur VeriFiscale"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__create_users
+msgid "Invite the Users Not Found"
+msgstr "Inviter les utilisateurs introuvables"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__invoice_issue_count
@@ -2043,11 +2898,42 @@ msgid "Issues"
 msgstr "Anomalies"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__item_name
+msgid "Item"
+msgstr "Article"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__item_code
+msgid "Item Code"
+msgstr "Code article"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__item_code
+msgid "Item code"
+msgstr "Code article"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__item_name
+msgid "Item name"
+msgstr "Désignation de l'article"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__journal
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__journal
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__journal
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_gl_line_search
 msgid "Journal"
 msgstr "Journal"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__entry_ref
+msgid "Journal entry reference in the general ledger."
+msgstr "Référence de l'écriture dans le grand livre."
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__journal_name
+msgid "Journal name"
+msgstr "Libellé du journal"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_pull_wizard__journal_codes
@@ -2081,16 +2967,26 @@ msgid "LPF Steps Done"
 msgstr "Étapes LPF réalisées"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__label
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__label
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__label
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__label
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__label
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__label
 msgid "Label"
 msgstr "Libellé"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__landlord_ids
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
+msgid "Landlords"
+msgstr "Bailleurs"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__write_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__write_uid
@@ -2105,23 +3001,32 @@ msgstr "Libellé"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard_column__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__write_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__write_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__write_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__write_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__write_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__write_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__write_uid
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__write_uid
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__write_uid
 msgid "Last Updated by"
 msgstr "Dernière modification par"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__write_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__write_date
@@ -2136,24 +3041,78 @@ msgstr "Dernière modification par"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard_column__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__write_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__write_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__write_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation_line__write_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__write_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__write_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__write_date
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__write_date
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tb_line__write_date
 msgid "Last Updated on"
 msgstr "Dernière modification le"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_aging_line__due_older
+msgid "Last bucket of the file, beyond the others."
+msgstr "Dernière tranche du fichier, au-delà des autres."
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__late
 msgid "Late"
 msgstr "En retard"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__account_code
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__account_code
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__account_code
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_bank_line_search
+msgid "Ledger Account"
+msgstr "Compte comptable"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__entries_sources
+msgid "Ledger vs other entries files (FEC, journals)"
+msgstr "Grand livre / autres fichiers d'écritures (FEC, journaux)"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_legacy_import_org
+msgid "Legacy Organisation to Import"
+msgstr "Ancienne organisation à importer"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_donee__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__legacy_ref
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__legacy_ref
+msgid "Legacy Ref"
+msgstr "Réf. ancienne application"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_legacy_import_wizard__create_users
+msgid ""
+"Legacy users without an Odoo account are invited by email, with their role "
+"and the target company only. Untick to get the list without creating anyone."
+msgstr ""
+"Les anciens utilisateurs sans compte Odoo sont invités par e-mail, avec leur"
+" rôle et la seule société cible. Décochez pour obtenir la liste sans créer "
+"personne."
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__legal_ref
@@ -2209,11 +3168,37 @@ msgid "Lines to Review"
 msgstr "Lignes à revoir"
 
 #. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
+msgid "Local Taxes"
+msgstr "Impôts locaux"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__location
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__location
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_inventory_line_search
+msgid "Location"
+msgstr "Emplacement"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__risk_level__low
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__severity__low
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__severity__low
 msgid "Low"
 msgstr "Faible"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_sector_benchmark__margin_min
+msgid "Lowest plausible gross margin on goods."
+msgstr "Marge brute la plus faible plausible sur marchandises."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_sector_benchmark__tax_effort_min
+msgid ""
+"Lowest plausible ratio of taxes declared to turnover. Leave at 0 for no "
+"minimum."
+msgstr ""
+"Rapport le plus faible plausible entre impôts déclarés et chiffre "
+"d'affaires. Laissez à 0 pour ne pas fixer de minimum."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
@@ -2224,6 +3209,18 @@ msgstr "M041200012345A"
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_beac_rate__source__manual
 msgid "Manual"
 msgstr "Manuel"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "Mapped more than once"
+msgstr "Associé plusieurs fois"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "Mapped more than once:"
+msgstr "Associé plusieurs fois :"
 
 #. module: verifiscale
 #. odoo-python
@@ -2238,9 +3235,30 @@ msgid "Mapping"
 msgstr "Correspondance"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__mapping_spec
+msgid "Mapping Spec"
+msgstr "Spécification d'association"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.js:0
+msgid "Mapping specification field"
+msgstr "Champ de spécification d'association"
+
+#. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
 msgid "Mark Notified"
 msgstr "Marquer notifié"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__matching
+msgid "Matching"
+msgstr "Lettrage"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__matching
+msgid "Matching (lettrage)"
+msgstr "Lettrage"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__risk_level__medium
@@ -2253,6 +3271,11 @@ msgstr "Moyen"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__member_ids
 msgid "Members"
 msgstr "Membres"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_form
+msgid "Mentions"
+msgstr "Mentions"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__message_has_error
@@ -2271,18 +3294,40 @@ msgid "Messages"
 msgstr "Messages"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__mobile
+msgid "Mobile money"
+msgstr "Mobile money"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_log__res_model
 msgid "Model"
 msgstr "Modèle"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_bank_line__debit
+msgid "Money paid out."
+msgstr "Sommes décaissées."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_bank_line__credit
+msgid "Money received."
+msgstr "Sommes encaissées."
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__month
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__month
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_bank_line_search
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_gl_line_search
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_search
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_search
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tax_return_search
 msgid "Month"
 msgstr "Mois"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__vat_deduction_date
+msgid "Month in which the VAT of this invoice was deducted."
+msgstr "Mois au cours duquel la TVA de cette facture a été déduite."
 
 #. module: verifiscale
 #: model:ir.actions.act_window,name:verifiscale.action_verifiscale_tax_return
@@ -2304,6 +3349,16 @@ msgid "Move to Report"
 msgstr "Passer en rapport"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_bank_line__line_type__movement
+msgid "Movement"
+msgstr "Mouvement"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_bank_line_search
+msgid "Movements"
+msgstr "Mouvements"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__my_activity_date_deadline
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__my_activity_date_deadline
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__my_activity_date_deadline
@@ -2322,6 +3377,8 @@ msgstr "Mes dossiers"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_donee__niu
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_insurer__niu
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__niu
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__niu
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__niu
 msgid "NIU"
 msgstr "NIU"
 
@@ -2336,6 +3393,8 @@ msgstr "NIU"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis__name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__name
 msgid "Name"
 msgstr "Nom"
 
@@ -2343,6 +3402,11 @@ msgstr "Nom"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__needs_mapping
 msgid "Needs Mapping"
 msgstr "Correspondance requise"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_aging_line_search
+msgid "Negative Balance"
+msgstr "Solde négatif"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.report_case
@@ -2439,6 +3503,20 @@ msgid "No rows to import."
 msgstr "Aucune ligne à importer."
 
 #. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "No sample value"
+msgstr "Aucune valeur d'exemple"
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_control_run_wizard.py:0
+msgid "No trial balance, ledger or fixed-asset register imported yet."
+msgstr ""
+"Aucune balance, aucun grand livre ni registre des immobilisations importé "
+"pour l'instant."
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/wizard/verifiscale_control_run_wizard.py:0
 msgid ""
@@ -2454,9 +3532,41 @@ msgid "Not Built Yet"
 msgstr "Pas encore construit"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__not_due
+msgid "Not Due"
+msgstr "Non échu"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_search
+msgid "Not Matched"
+msgstr "Non lettré"
+
+#. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_finding_search
 msgid "Not Validated"
 msgstr "Non validé"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_fca_active__no
+msgid "Not active"
+msgstr "Inactif"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__not_due
+msgid "Not due"
+msgstr "Non échu"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "Not imported"
+msgstr "Non importé"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "Not used for this file kind"
+msgstr "Non utilisé pour ce type de fichier"
 
 #. module: verifiscale
 #. odoo-python
@@ -2560,6 +3670,27 @@ msgid "Odoo ledger read"
 msgstr "Grand Livre Odoo lu"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__due_older
+msgid "Older"
+msgstr "Plus ancien"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_legacy_import_wizard__update_existing
+msgid ""
+"On a new run, records imported before take the values of the archive. Untick"
+" to only add what is missing."
+msgstr ""
+"Lors d'un nouvel import, les enregistrements déjà importés reprennent les "
+"valeurs de l'archive. Décochez pour n'ajouter que ce qui manque."
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+msgid "Only a VeriFiscale administrator can import legacy data."
+msgstr ""
+"Seul un administrateur VeriFiscale peut importer les anciennes données."
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/wizard/verifiscale_invite_wizard.py:0
 msgid "Only a VeriFiscale administrator can invite users."
@@ -2573,15 +3704,15 @@ msgstr "Seul un administrateur VeriFiscale peut rouvrir un dossier."
 
 #. module: verifiscale
 #. odoo-python
-#: code:addons/verifiscale/models/verifiscale_audit_case.py:0
-msgid "Only a brigade chief can assign or reassign a case."
-msgstr "Seul un chef de brigade peut affecter ou réaffecter un dossier."
-
-#. module: verifiscale
-#. odoo-python
 #: code:addons/verifiscale/models/verifiscale_control_run.py:0
 msgid "Only a supervisor can validate verdicts."
 msgstr "Seul un superviseur peut valider les verdicts."
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/models/verifiscale_audit_case.py:0
+msgid "Only a team lead can assign or reassign a case."
+msgstr "Seul un chef d'équipe peut affecter ou réaffecter un dossier."
 
 #. module: verifiscale
 #. odoo-python
@@ -2593,6 +3724,11 @@ msgstr "Seuls les champs de verdict du vérificateur peuvent être modifiés."
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_search
 msgid "Open"
 msgstr "Ouverts"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
+msgid "Open Contradictory Phase"
+msgstr "Ouvrir la phase contradictoire"
 
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_is_analysis
@@ -2625,6 +3761,12 @@ msgid "Opening Debit"
 msgstr "Débit d'ouverture"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_bank_line__line_type__opening
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_subledger_line__line_type__opening
+msgid "Opening balance"
+msgstr "Solde d'ouverture"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__opening_balance
 msgid "Opening balance (signed)"
 msgstr "Solde d'ouverture (signé)"
@@ -2645,6 +3787,16 @@ msgid "Optional link to a contact holding addresses and people."
 msgstr "Lien facultatif vers un contact regroupant adresses et personnes."
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__name
+msgid "Organisation"
+msgstr "Organisation"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__org_ids
+msgid "Organisations"
+msgstr "Organisations"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__other
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__other
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_regime__other
@@ -2657,6 +3809,53 @@ msgstr "Autre"
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
 msgid "Other Results"
 msgstr "Autres résultats"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer_landlord__status__other
+msgid "Other landlord"
+msgstr "Autre bailleur"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__balance
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form_files
+msgid "Outstanding"
+msgstr "Restant dû"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__due_over_90
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_aging_line_search
+msgid "Over 90 Days"
+msgstr "Plus de 90 jours"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__due_1_30
+msgid "Overdue 1-30 days"
+msgstr "Échu depuis 1 à 30 jours"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__due_31_60
+msgid "Overdue 31-60 days"
+msgstr "Échu depuis 31 à 60 jours"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__due_61_90
+msgid "Overdue 61-90 days"
+msgstr "Échu depuis 61 à 90 jours"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form_files
+msgid "Overdue over 90 Days"
+msgstr "Échu depuis plus de 90 jours"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__due_over_90
+msgid "Overdue over 90 days"
+msgstr "Échu depuis plus de 90 jours"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__due_older
+msgid "Overdue, older (last bucket)"
+msgstr "Échu, plus ancien (dernière tranche)"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__overridden_by
@@ -2679,11 +3878,62 @@ msgid "Paid"
 msgstr "Payé"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__payment_method
+msgid "Paid By"
+msgstr "Mode de paiement"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__payment_date
+msgid "Paid On"
+msgstr "Payée le"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__partner_name
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_gl_line__partner
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__partner
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__partner_name
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__partner
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_aging_line_search
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_search
 msgid "Partner"
 msgstr "Partenaire"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__partner_code
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__partner_code
+msgid "Partner Code"
+msgstr "Code tiers"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_list
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_pivot
+msgid "Partner Sub-ledger"
+msgstr "Grand livre auxiliaire"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_subledger_line
+msgid "Partner Sub-ledger Line"
+msgstr "Ligne de grand livre auxiliaire"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__partner_code
+msgid "Partner code"
+msgstr "Code tiers"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__partner_name
+msgid "Partner name"
+msgstr "Nom du tiers"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__patente_class
+msgid "Patente Class"
+msgstr "Classe de patente"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__patente_rate
+msgid "Patente Rate (%)"
+msgstr "Taux de patente (%)"
 
 #. module: verifiscale
 #: model:ir.model,name:verifiscale.model_verifiscale_payment_proof
@@ -2699,6 +3949,44 @@ msgstr "Preuve de paiement"
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payment_proof_list
 msgid "Payment Proofs"
 msgstr "Preuves de paiement"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_form
+msgid "Payment and Booking"
+msgstr "Paiement et comptabilisation"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__payment_proof
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__payment_proof
+msgid "Payment proof"
+msgstr "Justificatif de paiement"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_bank_line_search
+msgid "Payments"
+msgstr "Décaissements"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__payroll
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__payroll
+msgid "Payroll"
+msgstr "Paie"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__payroll_line_ids
+msgid "Payroll Line"
+msgstr "Ligne de paie"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_list
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_pivot
+msgid "Payroll Register"
+msgstr "Livre de paie"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_payroll_line
+msgid "Payroll Register Line"
+msgstr "Ligne du livre de paie"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__period
@@ -2734,6 +4022,12 @@ msgstr "Charges de personnel"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__phone
 msgid "Phone"
 msgstr "Téléphone"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__inventory_listing
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__inventory_listing
+msgid "Physical inventory listing"
+msgstr "Inventaire physique"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__state__planning
@@ -2802,6 +4096,18 @@ msgid "Problems"
 msgstr "Problèmes"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__foncier
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__foncier
+msgid "Property tax (taxe foncière)"
+msgstr "Taxe foncière"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__foncier_avis
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__foncier_avis
+msgid "Property tax notice"
+msgstr "Avis d'imposition foncière"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_is_analysis_line__computed_add_back
 msgid "Proposed Add-back"
 msgstr "Réintégration proposée"
@@ -2817,9 +4123,20 @@ msgid "Provisions"
 msgstr "Provisions"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__quantity
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__quantity
+msgid "Quantity"
+msgstr "Quantité"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__state__queued
 msgid "Queued"
 msgstr "En file d'attente"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__rav
+msgid "RAV"
+msgstr "RAV"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__rccm
@@ -2836,6 +4153,21 @@ msgstr "Raison sociale"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_fa_line__depreciation_rate
 msgid "Rate (%)"
 msgstr "Taux (%)"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer__patente_rate
+msgid ""
+"Rate of the business licence for this taxpayer's activity class, in percent "
+"of turnover. When set, the patente notice is recomputed as base × rate."
+msgstr ""
+"Taux de la patente pour la classe d'activité de ce contribuable, en "
+"pourcentage du chiffre d'affaires. S'il est renseigné, l'avis de patente est"
+" recalculé : base × taux."
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
+msgid "Read Archive"
+msgstr "Lire l'archive"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_gl_pull_wizard_form
@@ -2903,9 +4235,20 @@ msgid "Reassessment Notice"
 msgstr "Notification de redressement"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__notification_redressement
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__notification_redressement
+msgid "Reassessment notice"
+msgstr "Notification de redressement"
+
+#. module: verifiscale
 #: model:ir.model.fields,help:verifiscale.field_verifiscale_payment_proof__reference
 msgid "Receipt or bank transfer reference."
 msgstr "Référence du reçu ou du virement."
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_bank_line_search
+msgid "Receipts"
+msgstr "Encaissements"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_is_analysis_form
@@ -2929,6 +4272,11 @@ msgstr "Rapprochement"
 #: model:ir.model,name:verifiscale.model_verifiscale_reconciliation_line
 msgid "Reconciliation Line"
 msgstr "Ligne de rapprochement"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_subledger_line__matching
+msgid "Reconciliation mark (lettrage)."
+msgstr "Code de lettrage."
 
 #. module: verifiscale
 #: model:ir.actions.act_window,name:verifiscale.action_verifiscale_reconciliation
@@ -2966,10 +4314,17 @@ msgstr "Enregistrer une facture fournisseur"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__name
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__entry_ref
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__reference
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__reference
 msgid "Reference"
 msgstr "Référence"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__dgi_reference
+msgid "Reference given by the DGI electronic invoicing system."
+msgstr ""
+"Référence attribuée par le système de facturation électronique de la DGI."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_reconciliation_form
@@ -2980,6 +4335,12 @@ msgstr "Actualiser"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_reconciliation__refreshed_on
 msgid "Refreshed On"
 msgstr "Actualisé le"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__rent_withholding
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__rent_withholding
+msgid "Rent withholding"
+msgstr "Précompte sur loyers"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
@@ -3008,10 +4369,22 @@ msgid "Reporting"
 msgstr "Analyse"
 
 #. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "Required"
+msgstr "Obligatoire"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/wizard/verifiscale_import_wizard.py:0
 msgid "Required columns not mapped: %(fields)s"
 msgstr "Colonnes obligatoires non associées : %(fields)s"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.xml:0
+msgid "Required, not mapped yet:"
+msgstr "Obligatoires, pas encore associées :"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__activity_user_id
@@ -3019,6 +4392,17 @@ msgstr "Colonnes obligatoires non associées : %(fields)s"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__activity_user_id
 msgid "Responsible User"
 msgstr "Utilisateur responsable"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__result
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_legacy_import_wizard__step__done
+msgid "Result"
+msgstr "Résultat"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__result_text
+msgid "Result Text"
+msgstr "Texte du résultat"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payment_proof__return_id
@@ -3096,6 +4480,11 @@ msgstr ""
 "gravité."
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_audit_case__date_taxpayer_reply
+msgid "Réponse du contribuable to the reassessment."
+msgstr "Réponse du contribuable à la notification de redressement."
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__message_has_sms_error
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__message_has_sms_error
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__message_has_sms_error
@@ -3114,10 +4503,36 @@ msgid "Sample Values"
 msgstr "Valeurs d'exemple"
 
 #. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.js:0
+msgid "Sample field"
+msgstr "Champ d'exemple"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__sector
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__sector
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_search
 msgid "Sector"
 msgstr "Secteur"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_sector_benchmark
+msgid "Sector Benchmark"
+msgstr "Référentiel sectoriel"
+
+#. module: verifiscale
+#: model:ir.actions.act_window,name:verifiscale.action_verifiscale_sector_benchmark
+#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_sector_benchmark
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_sector_benchmark_list
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_sector_benchmark_search
+msgid "Sector Benchmarks"
+msgstr "Référentiels sectoriels"
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+msgid "Select at least one organisation to import."
+msgstr "Sélectionnez au moins une organisation à importer."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_invite_wizard_form
@@ -3125,10 +4540,24 @@ msgid "Send Invitation"
 msgstr "Envoyer l'invitation"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__sequence
+msgid "Sequence"
+msgstr "Séquence"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/models/verifiscale_control_run.py:0
 msgid "Set a verdict before validating."
 msgstr "Fixez un verdict avant de valider."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer_landlord__status
+msgid ""
+"Sets the withholding rate expected on the rents paid to this landlord. "
+"Exempt: no withholding is expected; the auditor decides who is exempt."
+msgstr ""
+"Détermine le taux de retenue attendu sur les loyers versés à ce bailleur. "
+"Exonéré : aucune retenue n'est attendue ; l'auditeur décide qui est exonéré."
 
 #. module: verifiscale
 #: model:ir.actions.act_window,name:verifiscale.action_verifiscale_config_settings
@@ -3150,6 +4579,11 @@ msgid "Severity Rank"
 msgstr "Rang de gravité"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer_shareholder__percentage
+msgid "Share of the capital held, directly or indirectly."
+msgstr "Part du capital détenue, directement ou indirectement."
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_is_analysis__kind__shareholder_accounts
 msgid "Shareholder accounts"
 msgstr "Comptes d'associés"
@@ -3158,6 +4592,43 @@ msgstr "Comptes d'associés"
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_is_analysis__kind__shareholder_interest
 msgid "Shareholder current-account interest"
 msgstr "Intérêts des comptes courants d'associés"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__shareholder_ids
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
+msgid "Shareholders"
+msgstr "Associés"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.res_config_settings_view_form
+msgid ""
+"Show the LPF procedure dates on cases and run the procedure controls "
+"(category H). Off for firms that audit for their clients rather than as the "
+"tax administration."
+msgstr ""
+"Afficher les dates de la procédure LPF sur les dossiers et lancer les "
+"contrôles de procédure (catégorie H). Désactivé pour les cabinets qui "
+"contrôlent pour leurs clients et non en tant qu'administration fiscale."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_res_company__verifiscale_lpf_procedure
+#: model:ir.model.fields,help:verifiscale.field_res_config_settings__verifiscale_lpf_procedure
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_audit_case__lpf_procedure
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_control_run_wizard__lpf_procedure
+msgid ""
+"Show the LPF procedure dates on cases and run the procedure controls "
+"(category H). Turn it off when the company audits on behalf of clients "
+"rather than as the tax administration."
+msgstr ""
+"Afficher les dates de la procédure LPF sur les dossiers et lancer les "
+"contrôles de procédure (catégorie H). À désactiver lorsque la société "
+"contrôle pour le compte de clients et non en tant qu'administration fiscale."
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_aging_line__side
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__side
+msgid "Side"
+msgstr "Côté"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_regime__simplified
@@ -3179,6 +4650,7 @@ msgstr "Petit matériel"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_beac_rate__source
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__source
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__source
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__source
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__source
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__source
 msgid "Source"
@@ -3203,6 +4675,12 @@ msgid "Special income tax (TSR)"
 msgstr "Taxe spéciale sur les revenus (TSR)"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__stamp
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__stamp
+msgid "Stamp duty"
+msgstr "Droit de timbre"
+
+#. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
 msgid "Start Fieldwork"
 msgstr "Démarrer l'intervention"
@@ -3215,6 +4693,7 @@ msgid "State"
 msgstr "État"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__status
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_search
 msgid "Status"
 msgstr "Statut"
@@ -3239,7 +4718,16 @@ msgid "Status changed"
 msgstr "Statut modifié"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer__landlord_ids
+msgid ""
+"Status of each landlord, which sets the rent withholding rate expected."
+msgstr ""
+"Statut de chaque bailleur, qui détermine le taux de retenue sur loyers "
+"attendu."
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard__step
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__step
 msgid "Step"
 msgstr "Étape"
 
@@ -3249,9 +4737,25 @@ msgid "Steps Done"
 msgstr "Étapes réalisées"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__account_code
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_inventory_line_search
+msgid "Stock Account"
+msgstr "Compte de stock"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form_files
+msgid "Stock Value"
+msgstr "Valeur du stock"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__street
 msgid "Street"
 msgstr "Rue"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__subledger_line_ids
+msgid "Subledger Line"
+msgstr "Ligne de grand livre auxiliaire"
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_import_wizard_form
@@ -3287,6 +4791,11 @@ msgid "Supplier"
 msgstr "Fournisseur"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__supplier_address
+msgid "Supplier Address"
+msgstr "Adresse du fournisseur"
+
+#. module: verifiscale
 #: model:ir.model,name:verifiscale.model_verifiscale_supplier_invoice
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_form
 msgid "Supplier Invoice"
@@ -3306,6 +4815,54 @@ msgid "Supplier NIU"
 msgstr "NIU du fournisseur"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__supplier_rccm
+msgid "Supplier RCCM"
+msgstr "RCCM du fournisseur"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__supplier_regime
+msgid "Supplier Regime"
+msgstr "Régime du fournisseur"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__supplier_fca_active
+msgid ""
+"Supplier active in the file of active taxpayers (FCA) at the invoice date."
+msgstr ""
+"Fournisseur actif au fichier des contribuables actifs (FCA) à la date de la "
+"facture."
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__supplier_fca_active
+msgid "Supplier in FCA"
+msgstr "Fournisseur au FCA"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__invoice
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__invoice
+msgid "Supplier invoice"
+msgstr "Facture fournisseur"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__sub_ledger_ap
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__sub_ledger_ap
+msgid "Supplier sub-ledger"
+msgstr "Grand livre auxiliaire fournisseurs"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__ap_subledger
+msgid "Supplier sub-ledger vs trial balance (40)"
+msgstr "Grand livre fournisseurs / balance générale (40)"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_aging_line__side__ap
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_subledger_line__side__ap
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_aging_line_search
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_search
+msgid "Suppliers"
+msgstr "Fournisseurs"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_reconciliation__kind__suppliers
 msgid "Suppliers (40)"
 msgstr "Fournisseurs (40)"
@@ -3316,9 +4873,25 @@ msgid "TB / GL / Fixed assets"
 msgstr "Balance / Grand livre / Immobilisations"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__company_id
+msgid "Target Company"
+msgstr "Société cible"
+
+#. module: verifiscale
+#. odoo-javascript
+#: code:addons/verifiscale/static/src/mapping_grid/mapping_grid_field.js:0
+msgid "Target field"
+msgstr "Champ cible"
+
+#. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tax_return_search
 msgid "Tax"
 msgstr "Impôt"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__tax_effort_min
+msgid "Tax Effort Min (%)"
+msgstr "Effort fiscal min. (%)"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__regime
@@ -3338,17 +4911,56 @@ msgid "Tax Type"
 msgstr "Type d'impôt"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__document_kind__notice
+msgid "Tax notice (avis)"
+msgstr "Avis d'imposition"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__taxable_salary
+msgid "Taxable Salary"
+msgstr "Salaire imposable"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__taxable_salary
+msgid "Taxable salary"
+msgstr "Salaire imposable"
+
+#. module: verifiscale
 #: model:ir.model,name:verifiscale.model_verifiscale_taxpayer
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__taxpayer_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__taxpayer_id
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__taxpayer_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__taxpayer_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__taxpayer_id
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_search
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
 msgid "Taxpayer"
 msgstr "Contribuable"
 
 #. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_taxpayer_landlord
+msgid "Taxpayer Landlord"
+msgstr "Bailleur du contribuable"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__date_taxpayer_reply
+msgid "Taxpayer Reply"
+msgstr "Réponse du contribuable"
+
+#. module: verifiscale
+#: model:ir.model,name:verifiscale.model_verifiscale_taxpayer_shareholder
+msgid "Taxpayer Shareholder"
+msgstr "Associé du contribuable"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__reponse_contribuable
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__reponse_contribuable
+msgid "Taxpayer reply"
+msgstr "Réponse du contribuable"
+
+#. module: verifiscale
 #: model:ir.actions.act_window,name:verifiscale.action_verifiscale_taxpayer
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__taxpayer_count
 #: model:ir.ui.menu,name:verifiscale.menu_verifiscale_taxpayer
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_search
@@ -3361,6 +4973,32 @@ msgid "Tb Line"
 msgstr "Ligne de balance"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__brigade_id
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_search
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_brigade_form
+msgid "Team"
+msgstr "Équipe"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_brigade_form
+msgid "Team 1"
+msgstr "Équipe 1"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__chief_id
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_invite_wizard__role__brigade_chief
+#: model:res.groups,name:verifiscale.group_verifiscale_brigade_chief
+msgid "Team Lead"
+msgstr "Chef d'équipe"
+
+#. module: verifiscale
+#: model:ir.actions.act_window,name:verifiscale.action_verifiscale_brigade
+#: model:ir.ui.menu,name:verifiscale.menu_verifiscale_brigade
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_brigade_list
+msgid "Teams"
+msgstr "Équipes"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/models/verifiscale_is_analysis.py:0
 msgid "The add-back cannot be negative."
@@ -3368,15 +5006,24 @@ msgstr "La réintégration ne peut pas être négative."
 
 #. module: verifiscale
 #. odoo-python
-#: code:addons/verifiscale/wizard/verifiscale_invite_wizard.py:0
-msgid "The brigade belongs to another company."
-msgstr "La brigade appartient à une autre société."
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+msgid ""
+"The archive is not in the order written by the export script (the ledger "
+"lines of one dataset are split)."
+msgstr ""
+"L'archive n'est pas dans l'ordre produit par le script d'export (les lignes "
+"de grand livre d'un même jeu de données sont dispersées)."
 
 #. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/models/verifiscale_compliance.py:0
 msgid "The case is closed."
 msgstr "Le dossier est clos."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_control__automated
+msgid "The catalogue plans an automated check."
+msgstr "Le catalogue prévoit un contrôle automatisé."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_invite_wizard_form
@@ -3428,6 +5075,41 @@ msgid "The fiscal year must be one of the case's fiscal years."
 msgstr "L'exercice doit être l'un des exercices du dossier."
 
 #. module: verifiscale
+#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_sector_benchmark_margin_range
+msgid ""
+"The gross margin range goes from the minimum to the maximum, at most 100 %."
+msgstr "La fourchette de marge brute va du minimum au maximum, au plus 100 %."
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/models/verifiscale_taxpayer_shareholder.py:0
+msgid "The holdings of %(taxpayer)s add up to %(total)s %%: more than 100 %%."
+msgstr ""
+"Les participations de %(taxpayer)s totalisent %(total)s %% : plus de 100 %%."
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_legacy_import_wizard_form
+msgid "The import is finished. Read the items that could not be mapped below."
+msgstr ""
+"L'import est terminé. Consultez ci-dessous les éléments qui n'ont pas pu "
+"être repris."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__exempt_mention
+msgid "The invoice shows 'Exonéré' or 'Prise en charge État'."
+msgstr "La facture porte la mention « Exonéré » ou « Prise en charge État »."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__vat_exempt
+msgid "The operation is exempt or paid by the State."
+msgstr "L'opération est exonérée ou prise en charge par l'État."
+
+#. module: verifiscale
+#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_taxpayer_patente_rate_range
+msgid "The patente rate is a percentage between 0 and 100."
+msgstr "Le taux de patente est un pourcentage compris entre 0 et 100."
+
+#. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_beac_rate
 msgid ""
 "The rate is read every day from the BEAC website, or entered here. The rate at year\n"
@@ -3435,6 +5117,17 @@ msgid ""
 msgstr ""
 "Le taux est lu chaque jour sur le site de la BEAC, ou saisi ici. Le taux à "
 "la clôture plafonne les intérêts déductibles des comptes d'associés."
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
+msgid ""
+"The rent withholding expected is computed landlord by landlord.\n"
+"                                Rents paid to a landlord that is not listed are checked at the\n"
+"                                lowest rate."
+msgstr ""
+"La retenue sur loyers attendue est calculée bailleur par bailleur. Les "
+"loyers versés à un bailleur non répertorié sont contrôlés au taux le plus "
+"bas."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
@@ -3449,9 +5142,26 @@ msgstr ""
 
 #. module: verifiscale
 #. odoo-python
+#: code:addons/verifiscale/models/verifiscale_sector_benchmark.py:0
+msgid "The sector needs at least one letter or digit."
+msgstr "Le secteur doit contenir au moins une lettre ou un chiffre."
+
+#. module: verifiscale
+#. odoo-python
 #: code:addons/verifiscale/wizard/verifiscale_gl_pull_wizard.py:0
 msgid "The start date must be before the end date."
 msgstr "La date de début doit précéder la date de fin."
+
+#. module: verifiscale
+#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_sector_benchmark_tax_effort_range
+msgid "The tax effort minimum is between 0 % and 100 %."
+msgstr "L'effort fiscal minimum est compris entre 0 % et 100 %."
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_invite_wizard.py:0
+msgid "The team belongs to another company."
+msgstr "L'équipe appartient à une autre société."
 
 #. module: verifiscale
 #: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_beac_rate_date_uniq
@@ -3469,9 +5179,29 @@ msgid "This analysis already exists for the case and year."
 msgstr "Cette analyse existe déjà pour ce dossier et cet exercice."
 
 #. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+msgid ""
+"This archive was written by a newer export script. Upgrade VeriFiscale "
+"first."
+msgstr ""
+"Cette archive a été produite par un script d'export plus récent. Mettez "
+"d'abord VeriFiscale à jour."
+
+#. module: verifiscale
 #: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_donee_name_uniq
 msgid "This donee is already registered."
 msgstr "Ce donataire est déjà enregistré."
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+msgid ""
+"This file is not an archive written by scripts/legacy_export.py "
+"(%(reason)s)."
+msgstr ""
+"Ce fichier n'est pas une archive produite par scripts/legacy_export.py "
+"(%(reason)s)."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form
@@ -3485,9 +5215,24 @@ msgid "This insurer is already registered."
 msgstr "Cet assureur est déjà enregistré."
 
 #. module: verifiscale
+#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_taxpayer_landlord_name_taxpayer_uniq
+msgid "This landlord is already recorded for this taxpayer."
+msgstr "Ce bailleur est déjà enregistré pour ce contribuable."
+
+#. module: verifiscale
 #: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_reconciliation_case_kind_year_uniq
 msgid "This reconciliation already exists."
 msgstr "Ce rapprochement existe déjà."
+
+#. module: verifiscale
+#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_sector_benchmark_sector_company_uniq
+msgid "This sector already has a benchmark in this company."
+msgstr "Ce secteur a déjà un référentiel dans cette société."
+
+#. module: verifiscale
+#: model:ir.model.constraint,message:verifiscale.constraint_verifiscale_taxpayer_shareholder_name_taxpayer_uniq
+msgid "This shareholder is already recorded for this taxpayer."
+msgstr "Cet associé est déjà enregistré pour ce contribuable."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_is_analysis_form
@@ -3504,6 +5249,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__name
 msgid "Title"
 msgstr "Intitulé"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_control__catalogue_title
+msgid "Title of the control in the VerifiScale catalogue."
+msgstr "Intitulé du contrôle dans le catalogue VerifiScale."
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__year_to
@@ -3526,19 +5276,24 @@ msgstr "À revoir"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__amount_total
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_aging_line_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_bank_line_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_control_run_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_fa_line_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_finding_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_gl_line_list
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_inventory_line_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_is_analysis_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_is_analysis_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payment_proof_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_reconciliation_form
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_subledger_line_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_list
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tax_return_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tax_return_list
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tb_line_list
 msgid "Total"
 msgstr "Total"
@@ -3566,6 +5321,14 @@ msgstr "Total des contrôles"
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
 msgid "Total to add back:"
 msgstr "Total à réintégrer :"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_res_company__verifiscale_lpf_procedure
+#: model:ir.model.fields,field_description:verifiscale.field_res_config_settings__verifiscale_lpf_procedure
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__lpf_procedure
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__lpf_procedure
+msgid "Track the LPF Procedure"
+msgstr "Suivre la procédure LPF"
 
 #. module: verifiscale
 #: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer__rccm
@@ -3604,6 +5367,13 @@ msgstr ""
 "un aperçu de la correspondance des colonnes et un contrôle d'équilibre."
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__line_type
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_subledger_line__line_type
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__kind
+msgid "Type"
+msgstr "Type"
+
+#. module: verifiscale
 #: model:ir.model.fields,help:verifiscale.field_verifiscale_audit_case__activity_exception_decoration
 #: model:ir.model.fields,help:verifiscale.field_verifiscale_beac_rate__activity_exception_decoration
 #: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer__activity_exception_decoration
@@ -3616,6 +5386,27 @@ msgid "Unbalanced"
 msgstr "Déséquilibré"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__unit
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__unit
+msgid "Unit"
+msgstr "Unité"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__unit_cost
+msgid "Unit Cost"
+msgstr "Coût unitaire"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__unit_cost
+msgid "Unit cost"
+msgstr "Coût unitaire"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_fca_active__unknown
+msgid "Unknown"
+msgstr "Inconnu"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__balance_due
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tax_return_search
 msgid "Unpaid"
@@ -3625,6 +5416,11 @@ msgstr "Impayé"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__amount_untaxed
 msgid "Untaxed"
 msgstr "Hors taxes"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_wizard__update_existing
+msgid "Update Records Already Imported"
+msgstr "Mettre à jour les enregistrements déjà importés"
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__step__upload
@@ -3656,6 +5452,11 @@ msgid "User invited"
 msgstr "Utilisateur invité"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__user_count
+msgid "Users"
+msgstr "Utilisateurs"
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__amount_vat
 msgid "VAT"
 msgstr "TVA"
@@ -3666,6 +5467,46 @@ msgstr "TVA"
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__tva
 msgid "VAT (TVA)"
 msgstr "TVA"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_collected
+msgid "VAT Collected"
+msgstr "TVA collectée"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_credit_forward
+msgid "VAT Credit Brought Forward"
+msgstr "Crédit de TVA reporté"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__vat_deduction_date
+msgid "VAT Deducted On"
+msgstr "TVA déduite le"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__vat_exempt
+msgid "VAT Exempt"
+msgstr "Exonérée de TVA"
+
+#. module: verifiscale
+#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tax_return_form
+msgid "VAT Split"
+msgstr "Détail de la TVA"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_credit_forward
+msgid "VAT credit carried over from the previous month."
+msgstr "Crédit de TVA reporté du mois précédent."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_deductible_assets
+msgid "VAT recoverable on fixed assets."
+msgstr "TVA récupérable sur immobilisations."
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_deductible
+msgid "VAT recoverable on purchases and services."
+msgstr "TVA récupérable sur achats et services."
 
 #. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__case_type__vgc
@@ -3692,6 +5533,22 @@ msgstr "Validé"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__validated_by
 msgid "Validated By"
 msgstr "Validé par"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_inventory_line__value
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__value
+msgid "Value"
+msgstr "Valeur"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_bank_line__value_date
+msgid "Value Date"
+msgstr "Date de valeur"
+
+#. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__value_date
+msgid "Value date"
+msgstr "Date de valeur"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__verdict
@@ -3771,6 +5628,11 @@ msgid "What the control checks"
 msgstr "Ce que vérifie le contrôle"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_sector_benchmark__source
+msgid "Where the figures come from (study, year, internal note)."
+msgstr "Origine des chiffres (étude, année, note interne)."
+
+#. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_is_analysis_search
 msgid "With Add-back"
 msgstr "Avec réintégration"
@@ -3786,6 +5648,11 @@ msgid "With Issues"
 msgstr "Avec anomalies"
 
 #. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_landlord__withholding_rate
+msgid "Withholding Rate"
+msgstr "Taux de retenue"
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__withholding
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__withholding
 msgid "Withholding on purchases (précompte)"
@@ -3793,8 +5660,18 @@ msgstr "Précompte sur achats"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_import_wizard_column__wizard_id
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_legacy_import_org__wizard_id
 msgid "Wizard"
 msgstr "Assistant"
+
+#. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_sector_benchmark__sector
+msgid ""
+"Word or words looked for in the taxpayer's sector (case and accents "
+"ignored)."
+msgstr ""
+"Mot ou mots recherchés dans le secteur du contribuable (sans tenir compte de"
+" la casse ni des accents)."
 
 #. module: verifiscale
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
@@ -3811,6 +5688,12 @@ msgstr "Exercice"
 #: code:addons/verifiscale/models/verifiscale_audit_case.py:0
 msgid "You are not allowed to perform this status change."
 msgstr "Vous n'êtes pas autorisé à effectuer ce changement de statut."
+
+#. module: verifiscale
+#. odoo-python
+#: code:addons/verifiscale/wizard/verifiscale_legacy_import_wizard.py:0
+msgid "You have no access to the company %(name)s."
+msgstr "Vous n'avez pas accès à la société %(name)s."
 
 #. module: verifiscale
 #. odoo-python
@@ -3839,644 +5722,3 @@ msgstr "nom@exemple.com"
 #: model_terms:ir.ui.view,arch_db:verifiscale.report_case
 msgid "· NIU"
 msgstr "· NIU"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__journal
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__journal
-msgid "Accounting journals"
-msgstr "Journaux comptables"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__ap_aging
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__ap_aging
-msgid "Aged payables"
-msgstr "Balance âgée fournisseurs"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__ar_aging
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__ar_aging
-msgid "Aged receivables"
-msgstr "Balance âgée clients"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__avis_verification
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__avis_verification
-msgid "Audit notice (LPF)"
-msgstr "Avis de vérification (LPF)"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__automated
-msgid "Automated"
-msgstr "Automatisé"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__bank_statement
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__bank_statement
-msgid "Bank statement"
-msgstr "Relevé bancaire"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__patente_avis
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__patente_avis
-msgid "Business licence (patente) notice"
-msgstr "Avis d'imposition de la patente"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__case_type__ci
-msgid "CI - Unannounced check"
-msgstr "CI - Contrôle inopiné"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__case_type__ct
-msgid "CT - Thematic audit"
-msgstr "CT - Contrôle thématique"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__catalogue_title
-msgid "Catalogue Title"
-msgstr "Intitulé du catalogue"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__contract
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__contract
-msgid "Contract"
-msgstr "Contrat"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__state__contradictory
-msgid "Contradictory"
-msgstr "Contradictoire"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__sub_ledger_ar
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__sub_ledger_ar
-msgid "Customer sub-ledger"
-msgstr "Grand livre auxiliaire clients"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__data_needed
-msgid "Data Needed"
-msgstr "Données requises"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_control__data_needed
-msgid "Data the check needs, per the catalogue."
-msgstr "Données nécessaires au contrôle, selon le catalogue."
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_e
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__category__e
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__e
-msgid "E - Payroll tax, withholding and TSR"
-msgstr "E - Impôts sur salaires, retenues à la source et TSR"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_audit_case__case_type__ef
-msgid "EF - Tax investigation"
-msgstr "EF - Enquête fiscale"
-
-#. module: verifiscale
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
-msgid ""
-"Each invoice is checked for the mandatory mentions (CGI art. 150,\n"
-"                                LPF L 8 bis). Irregular invoices also appear as findings (controls\n"
-"                                F1 to F5) when the controls are run."
-msgstr ""
-"Chaque facture est contrôlée au regard des mentions obligatoires (CGI art. 150,\n"
-"                                LPF L 8 bis). Les factures irrégulières apparaissent aussi comme constats (contrôles\n"
-"                                F1 à F5) lors de l'exécution des contrôles."
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__engine_codes
-msgid "Engine Checks"
-msgstr "Contrôles du moteur"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_control__engine_codes
-msgid "Engine controls implementing this entry."
-msgstr "Contrôles du moteur qui mettent en œuvre cette entrée."
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_f
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__category__f
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__f
-msgid "F - Supplier invoices (content and form)"
-msgstr "F - Factures fournisseurs (fond et forme)"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__fec
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__fec
-msgid "FEC (accounting entries file)"
-msgstr "FEC (fichier des écritures comptables)"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__fin_intervention_pv
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__fin_intervention_pv
-msgid "Fieldwork end report"
-msgstr "PV de fin d'intervention"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__debut_intervention_pv
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__debut_intervention_pv
-msgid "Fieldwork start report"
-msgstr "PV de début d'intervention"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_g
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__category__g
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__g
-msgid "G - Cross-checks and consistency"
-msgstr "G - Recoupements et cohérence"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_run_wizard__cat_i
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control__category__i
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_control_finding__category__i
-msgid "I - Other annual taxes and contributions"
-msgstr "I - Autres impôts et contributions annuels"
-
-#. module: verifiscale
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_audit_case_form
-msgid "Open Contradictory Phase"
-msgstr "Ouvrir la phase contradictoire"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__payment_proof
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__payment_proof
-msgid "Payment proof"
-msgstr "Justificatif de paiement"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__payroll
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__payroll
-msgid "Payroll"
-msgstr "Paie"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__inventory_listing
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__inventory_listing
-msgid "Physical inventory listing"
-msgstr "Inventaire physique"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__foncier_avis
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__foncier_avis
-msgid "Property tax notice"
-msgstr "Avis d'imposition foncière"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__notification_redressement
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__notification_redressement
-msgid "Reassessment notice"
-msgstr "Notification de redressement"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_audit_case__date_taxpayer_reply
-msgid "Réponse du contribuable to the reassessment."
-msgstr "Réponse du contribuable à la notification de redressement."
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__sequence
-msgid "Sequence"
-msgstr "Séquence"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__invoice
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__invoice
-msgid "Supplier invoice"
-msgstr "Facture fournisseur"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__sub_ledger_ap
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__sub_ledger_ap
-msgid "Supplier sub-ledger"
-msgstr "Grand livre auxiliaire fournisseurs"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_audit_case__date_taxpayer_reply
-msgid "Taxpayer Reply"
-msgstr "Réponse du contribuable"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_dataset__kind__reponse_contribuable
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard__kind__reponse_contribuable
-msgid "Taxpayer reply"
-msgstr "Réponse du contribuable"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_control__automated
-msgid "The catalogue plans an automated check."
-msgstr "Le catalogue prévoit un contrôle automatisé."
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_control__catalogue_title
-msgid "Title of the control in the VerifiScale catalogue."
-msgstr "Intitulé du contrôle dans le catalogue VerifiScale."
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_regime__reel
-msgid "Actual regime"
-msgstr "Régime du réel"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__rav
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__rav
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__rav
-msgid "Audiovisual levy (RAV)"
-msgstr "Redevance audiovisuelle (RAV)"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__bank
-msgid "Bank transfer"
-msgstr "Virement bancaire"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__benefits_in_kind
-msgid "Benefits In Kind"
-msgstr "Avantages en nature"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__benefits_in_kind
-msgid "Benefits in kind"
-msgstr "Avantages en nature"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__account_code
-msgid "Booked To"
-msgstr "Imputée au compte"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__patente
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__patente
-msgid "Business licence (patente)"
-msgstr "Patente"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__cfc_employee
-msgid "CFC (Employee)"
-msgstr "CFC (salarié)"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__cfc_employee
-msgid "CFC employee"
-msgstr "CFC salarié"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__cfc
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__cfc
-msgid "CFC housing levy"
-msgstr "Crédit foncier (CFC)"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__cnps_employee
-msgid "CNPS (Employee)"
-msgstr "CNPS (salarié)"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__cnps_employer
-msgid "CNPS (Employer)"
-msgstr "CNPS (employeur)"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__cnps_employee
-msgid "CNPS employee"
-msgstr "CNPS salarié"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__cnps_employer
-msgid "CNPS employer"
-msgstr "CNPS employeur"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__cnps
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__cnps
-msgid "CNPS social contributions"
-msgstr "Cotisations sociales CNPS"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__cash
-msgid "Cash"
-msgstr "Espèces"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_payroll_line__gross_salary
-msgid "Cash gross salary."
-msgstr "Salaire brut en numéraire."
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__cheque
-msgid "Cheque"
-msgstr "Chèque"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__is
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__is
-msgid "Corporate income tax (IS, annual)"
-msgstr "Impôt sur les sociétés (IS, annuel)"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__customer_name
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_form
-msgid "Customer"
-msgstr "Client"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__customer_niu
-msgid "Customer NIU"
-msgstr "NIU du client"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__customs_ref
-msgid "Customs Declaration (DAU)"
-msgstr "Déclaration en douane (DAU)"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__customs_value
-msgid "Customs Value"
-msgstr "Valeur en douane"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__dgi_reference
-msgid "DGI E-Invoice Ref."
-msgstr "Réf. facture électronique DGI"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__employee_name
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_search
-msgid "Employee"
-msgstr "Salarié"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__employee_id
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__employee_id
-msgid "Employee ID"
-msgstr "Matricule"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__employee_name
-msgid "Employee name"
-msgstr "Nom du salarié"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__entry_ref
-msgid "Entry Ref."
-msgstr "Réf. écriture"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__exempt_mention
-msgid "Exemption Mention Printed"
-msgstr "Mention d'exonération portée"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__account_code
-msgid "Expense or asset account where it is booked."
-msgstr "Compte de charge ou d'immobilisation où elle est comptabilisée."
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__fne
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__fne
-msgid "FNE employment fund levy"
-msgstr "Fonds national de l'emploi (FNE)"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_payroll_line__month
-msgid "First day of the month paid."
-msgstr "Premier jour du mois payé."
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__forwarder
-msgid "Forwarding Agent"
-msgstr "Transitaire"
-
-#. module: verifiscale
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form_payroll
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_import_wizard_form_payroll
-msgid "Gross Salaries"
-msgstr "Salaires bruts"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__gross_salary
-msgid "Gross Salary"
-msgstr "Salaire brut"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__gross_salary
-msgid "Gross salary"
-msgstr "Salaire brut"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__irpp_withheld
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_dataset_form_payroll
-msgid "IRPP Withheld"
-msgstr "IRPP retenu"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_payroll_line__taxable_salary
-msgid ""
-"IRPP taxable gross, benefits in kind included (empty: gross + benefits)."
-msgstr ""
-"Brut imposable IRPP, avantages en nature compris (vide : brut + avantages)."
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__irpp_withheld
-msgid "IRPP withheld"
-msgstr "IRPP retenu"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__ircm
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__ircm
-msgid "Investment income tax (IRCM)"
-msgstr "Impôt sur le revenu des capitaux mobiliers (IRCM)"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__entry_ref
-msgid "Journal entry reference in the general ledger."
-msgstr "Référence de l'écriture dans le grand livre."
-
-#. module: verifiscale
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_form
-msgid "Mentions"
-msgstr "Mentions"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__payment_method__mobile
-msgid "Mobile money"
-msgstr "Mobile money"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__vat_deduction_date
-msgid "Month in which the VAT of this invoice was deducted."
-msgstr "Mois au cours duquel la TVA de cette facture a été déduite."
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_fca_active__no
-msgid "Not active"
-msgstr "Inactif"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__payment_method
-msgid "Paid By"
-msgstr "Mode de paiement"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__payment_date
-msgid "Paid On"
-msgstr "Payée le"
-
-#. module: verifiscale
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_supplier_invoice_form
-msgid "Payment and Booking"
-msgstr "Paiement et comptabilisation"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_dataset__payroll_line_ids
-msgid "Payroll Line"
-msgstr "Ligne de paie"
-
-#. module: verifiscale
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_list
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_payroll_line_pivot
-msgid "Payroll Register"
-msgstr "Livre de paie"
-
-#. module: verifiscale
-#: model:ir.model,name:verifiscale.model_verifiscale_payroll_line
-msgid "Payroll Register Line"
-msgstr "Ligne du livre de paie"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__foncier
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__foncier
-msgid "Property tax (taxe foncière)"
-msgstr "Taxe foncière"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__rav
-msgid "RAV"
-msgstr "RAV"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__dgi_reference
-msgid "Reference given by the DGI electronic invoicing system."
-msgstr ""
-"Référence attribuée par le système de facturation électronique de la DGI."
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__rent_withholding
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__rent_withholding
-msgid "Rent withholding"
-msgstr "Précompte sur loyers"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_payment_proof__tax_type__stamp
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__tax_type__stamp
-msgid "Stamp duty"
-msgstr "Droit de timbre"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__supplier_address
-msgid "Supplier Address"
-msgstr "Adresse du fournisseur"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__supplier_rccm
-msgid "Supplier RCCM"
-msgstr "RCCM du fournisseur"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__supplier_regime
-msgid "Supplier Regime"
-msgstr "Régime du fournisseur"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__supplier_fca_active
-msgid ""
-"Supplier active in the file of active taxpayers (FCA) at the invoice date."
-msgstr ""
-"Fournisseur actif au fichier des contribuables actifs (FCA) à la date de la "
-"facture."
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__supplier_fca_active
-msgid "Supplier in FCA"
-msgstr "Fournisseur au FCA"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_tax_return__document_kind__notice
-msgid "Tax notice (avis)"
-msgstr "Avis d'imposition"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_payroll_line__taxable_salary
-msgid "Taxable Salary"
-msgstr "Salaire imposable"
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_import_wizard_column__field__taxable_salary
-msgid "Taxable salary"
-msgstr "Salaire imposable"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__exempt_mention
-msgid "The invoice shows 'Exonéré' or 'Prise en charge État'."
-msgstr "La facture porte la mention « Exonéré » ou « Prise en charge État »."
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_supplier_invoice__vat_exempt
-msgid "The operation is exempt or paid by the State."
-msgstr "L'opération est exonérée ou prise en charge par l'État."
-
-#. module: verifiscale
-#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_supplier_invoice__supplier_fca_active__unknown
-msgid "Unknown"
-msgstr "Inconnu"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__vat_deduction_date
-msgid "VAT Deducted On"
-msgstr "TVA déduite le"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_supplier_invoice__vat_exempt
-msgid "VAT Exempt"
-msgstr "Exonérée de TVA"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_deductible_assets
-msgid "Deductible VAT (Fixed Assets)"
-msgstr "TVA récupérable (immobilisations)"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_deductible
-msgid "Deductible VAT (Goods and Services)"
-msgstr "TVA récupérable (biens et services)"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_collected
-msgid "VAT Collected"
-msgstr "TVA collectée"
-
-#. module: verifiscale
-#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_tax_return__vat_credit_forward
-msgid "VAT Credit Brought Forward"
-msgstr "Crédit de TVA reporté"
-
-#. module: verifiscale
-#: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_tax_return_form
-msgid "VAT Split"
-msgstr "Détail de la TVA"
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_credit_forward
-msgid "VAT credit carried over from the previous month."
-msgstr "Crédit de TVA reporté du mois précédent."
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_deductible_assets
-msgid "VAT recoverable on fixed assets."
-msgstr "TVA récupérable sur immobilisations."
-
-#. module: verifiscale
-#: model:ir.model.fields,help:verifiscale.field_verifiscale_tax_return__vat_deductible
-msgid "VAT recoverable on purchases and services."
-msgstr "TVA récupérable sur achats et services."

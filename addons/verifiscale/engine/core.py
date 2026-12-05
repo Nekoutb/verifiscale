@@ -64,6 +64,15 @@ class CaseData:
     proofs: list = dataclasses.field(default_factory=list)  # payment proofs
     taxpayer: dict = dataclasses.field(default_factory=dict)  # name, niu, regime, sector...
     payroll: dict = dataclasses.field(default_factory=dict)  # year -> [payroll lines]
+    # ``gl`` holds the ledger lines of ONE source per year: the general ledger,
+    # else the FEC, else the journals. ``entries_other`` keeps the movement per
+    # account of the sources not used: {kind: {account: debit − credit}}.
+    entries_source: dict = dataclasses.field(default_factory=dict)  # year -> gl | fec | journal
+    entries_other: dict = dataclasses.field(default_factory=dict)
+    subledgers: dict = dataclasses.field(default_factory=dict)  # year -> [sub-ledger lines]
+    aging: dict = dataclasses.field(default_factory=dict)  # year -> [aged-balance lines]
+    bank: dict = dataclasses.field(default_factory=dict)  # year -> [bank statement lines]
+    inventory: dict = dataclasses.field(default_factory=dict)  # year -> [inventory lines]
 
 
 # Engine codes are the catalogue codes (controls_catalog.json). Several checks

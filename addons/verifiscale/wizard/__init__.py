@@ -3,4 +3,5 @@ from . import (
     verifiscale_gl_pull_wizard,
     verifiscale_import_wizard,
     verifiscale_invite_wizard,
+    verifiscale_legacy_import_wizard,
 )

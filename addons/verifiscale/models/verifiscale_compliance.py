@@ -104,6 +104,7 @@ class VerifiscaleTaxReturn(models.Model):
     reference = fields.Char()
     file = fields.Binary(attachment=True)
     filename = fields.Char()
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
     source = fields.Selection(
         [("manual", "Entered by hand"), ("ai", "Read by AI")], default="manual", required=True
     )
@@ -214,6 +215,7 @@ class VerifiscalePaymentProof(models.Model):
     reference = fields.Char(help="Receipt or bank transfer reference.")
     file = fields.Binary(attachment=True)
     filename = fields.Char()
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
 
     @api.onchange("return_id")
     def _onchange_return_id(self):
@@ -395,6 +397,7 @@ class VerifiscaleSupplierInvoice(models.Model):
     forwarder = fields.Char("Forwarding Agent")
     file = fields.Binary(attachment=True)
     filename = fields.Char()
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
     source = fields.Selection(
         [("manual", "Entered by hand"), ("ai", "Read by AI")], default="manual", required=True
     )

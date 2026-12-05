@@ -1,0 +1,89 @@
+# VeriFiscale production stack: PostgreSQL, Odoo 19 (multi-process) and Caddy
+# (automatic HTTPS). First install, upgrade, backup: docs/DEPLOYMENT.md.
+# Every secret comes from the .env file next to this file (never committed).
+#
+#   docker compose -f docker-compose.prod.yml config --quiet    # check
+#   docker compose -f docker-compose.prod.yml up -d             # start
+name: verifiscale-prod
+
+services:
+  db:
+    # PostgreSQL 16.16, pinned by digest.
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    shm_size: 256mb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  odoo:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.prod
+    image: verifiscale-odoo-prod:19.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-odoo}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${ODOO_DB:-verifiscale}
+      ODOO_DBFILTER: ^${ODOO_DB:-verifiscale}$$
+      ODOO_ADMIN_PASSWD: ${ODOO_ADMIN_PASSWD:?set ODOO_ADMIN_PASSWD in .env}
+      ODOO_WORKERS: ${ODOO_WORKERS:-4}
+    volumes:
+      - odoo-data:/var/lib/odoo
+    networks: [backend]
+    # No published port: only Caddy reaches Odoo (8069 HTTP, 8072 websocket).
+    expose:
+      - "8069"
+      - "8072"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:8069/web/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  caddy:
+    # Caddy 2.10.2, pinned by digest.
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: unless-stopped
+    depends_on:
+      - odoo
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [backend]
+
+volumes:
+  # Database files.
+  pgdata:
+  # Odoo filestore (attachments, uploaded files) and sessions.
+  odoo-data:
+  # TLS certificates and Caddy state.
+  caddy-data:
+  caddy-config:
+
+networks:
+  backend:

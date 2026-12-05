@@ -50,6 +50,9 @@ class VerifiscaleControlRun(models.Model):
     def _execute(self, case, categories):
         """Run the engine on ``case`` and store the run and its findings."""
         case.check_access("write")
+        if not case.lpf_procedure:
+            # the company does not follow the LPF procedure: no H controls
+            categories = [c for c in categories if c != "H"]
         if not categories:
             raise UserError(self.env._("Choose at least one category."))
         results, skipped = controls_runner.run_controls(case, categories)

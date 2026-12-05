@@ -15,6 +15,12 @@ Two kinds of checks:
 * **Context** (CGI art. 143): supplier regime and FCA status, payment method,
   VAT deduction date, exemption, import. These are facts the auditor
   establishes; an unknown value is never flagged, only a known bad one.
+
+An **import** (``is_import``: invoice of a foreign supplier) is not issued
+under the CGI: the supplier has no Cameroonian NIU or RCCM number, prints no
+customer NIU and charges no Cameroonian VAT. These mentions are not required
+on it. Its evidence is the customs declaration for goods (F14); an imported
+service passes no customs (reverse-charge VAT: D25, special income tax: G14).
 """
 
 import datetime
@@ -48,24 +54,34 @@ def invoice_total(inv):
     )
 
 
+def is_service_import(inv):
+    """An import booked to a service or other expense account (61 and above):
+    it passes no customs. Purchases (60), stock, assets and invoices without
+    an account are treated as goods."""
+    account = _text(inv, "account_code")
+    return bool(inv.get("is_import")) and account.startswith("6") and not account.startswith("60")
+
+
 def _mentions(inv, rates, taxpayer):
-    """F1-F5: mentions required by CGI art. 150 (5)."""
+    """F1-F5: mentions required by CGI art. 150 (5). A foreign supplier
+    (import) is not held to the Cameroonian identifiers: NIUs, RCCM number."""
     issues = []
+    local = not inv.get("is_import")
     niu = _niu(inv.get("supplier_niu"))
-    if not niu:
+    if local and not niu:
         issues.append(("F1", "Supplier NIU missing"))
-    elif not NIU_RE.match(niu):
+    elif local and not NIU_RE.match(niu):
         issues.append(("F1", f"Supplier NIU {niu} is not valid"))
     customer_niu = _niu(inv.get("customer_niu"))
-    if not customer_niu:
+    if local and not customer_niu:
         issues.append(("F1", "Customer NIU missing"))
-    elif not NIU_RE.match(customer_niu):
+    elif customer_niu and not NIU_RE.match(customer_niu):
         issues.append(("F1", f"Customer NIU {customer_niu} is not valid"))
     if not _text(inv, "supplier_name"):
         issues.append(("F2", "Supplier name missing"))
     if not _text(inv, "supplier_address"):
         issues.append(("F2", "Supplier address missing"))
-    if not _text(inv, "supplier_rccm"):
+    if local and not _text(inv, "supplier_rccm"):
         issues.append(("F2", "Supplier RCCM number missing"))
     if not _text(inv, "invoice_number"):
         issues.append(("F2", "Invoice number missing"))
@@ -88,7 +104,10 @@ def _mentions(inv, rates, taxpayer):
         issues.append(("F5", "Amount before tax missing"))
     if total and abs(untaxed + vat - total) > tol:
         issues.append(("F5", f"Total {fmt(total)} ≠ untaxed {fmt(untaxed)} + VAT {fmt(vat)}"))
-    if vat and untaxed and abs(vat - untaxed * rates["vat_rate"]) > max(tol, untaxed * 0.001):
+    # The VAT of an import is assessed by customs on the customs value plus
+    # duties, not on the invoice amount.
+    off_rate = abs(vat - untaxed * rates["vat_rate"]) > max(tol, untaxed * 0.001)
+    if local and vat and untaxed and off_rate:
         issues.append(
             (
                 "F5",
@@ -120,10 +139,12 @@ def _deductibility(inv, rates):
     """F8 supplier status, F9 cash payment, F10 deduction delay (CGI art. 143)."""
     issues = []
     vat = inv.get("amount_vat") or 0.0
-    if inv.get("supplier_fca_active") == "no":
+    # A foreign supplier is neither in the FCA nor under a Cameroonian regime.
+    local = not inv.get("is_import")
+    if local and inv.get("supplier_fca_active") == "no":
         issues.append(("F8", "Supplier not active in the FCA at the invoice date"))
     regime = inv.get("supplier_regime")
-    if regime in ("simplified", "other") and vat:
+    if local and regime in ("simplified", "other") and vat:
         label = "simplified" if regime == "simplified" else "non-actual"
         issues.append(("F8", f"VAT {fmt(vat)} invoiced by a supplier under the {label} regime"))
     limit = rates["cash_payment_limit"]
@@ -142,8 +163,8 @@ def _deductibility(inv, rates):
 
 
 def _import(inv):
-    """F14: customs mentions of an imported purchase."""
-    if not inv.get("is_import"):
+    """F14: customs mentions of imported goods."""
+    if not inv.get("is_import") or is_service_import(inv):
         return []
     issues = []
     if not _text(inv, "customs_ref"):
@@ -155,20 +176,30 @@ def _import(inv):
     return issues
 
 
+def _duplicate_key(inv):
+    return (
+        _niu(inv.get("supplier_niu")) or _text(inv, "supplier_name").lower(),
+        _text(inv, "invoice_number"),
+    )
+
+
+def _same(inv, other):
+    return other is inv or (inv.get("id") is not None and other.get("id") == inv.get("id"))
+
+
 def _duplicate(inv, others):
-    niu = _niu(inv.get("supplier_niu"))
-    key = (niu or _text(inv, "supplier_name").lower(), _text(inv, "invoice_number"))
-    if key[1] and any(
-        (
-            _niu(o.get("supplier_niu")) or _text(o, "supplier_name").lower(),
-            _text(o, "invoice_number"),
-        )
-        == key
-        for o in others
-        if o is not inv and o.get("id") != inv.get("id")
-    ):
+    key = _duplicate_key(inv)
+    if key[1] and any(_duplicate_key(o) == key for o in others if not _same(inv, o)):
         return [("F-X1", "Duplicate invoice number for this supplier")]
     return []
+
+
+def _is_original(inv, others):
+    """``inv`` is the first of the invoices sharing its supplier and number:
+    its VAT is deductible once, the duplicates' is not."""
+    key = _duplicate_key(inv)
+    first = next((o for o in others if _duplicate_key(o) == key), inv)
+    return _same(inv, first)
 
 
 def invoice_issues(inv, rates, others=(), taxpayer=None):
@@ -199,12 +230,16 @@ def _invoice_control(code, title, legal_ref, severity, doc):
             if not mine:
                 continue
             first = issues[0][0]
-            note = "" if first == code else f" VAT counted under {first}."
+            counted = first == code
+            note = "" if counted else f" VAT counted under {first}."
+            if counted and code == "F-X1" and _is_original(inv, invoices):
+                # One of the invoices is genuine: only its duplicates lose the VAT.
+                counted, note = False, " First occurrence: VAT counted on the duplicate."
             results.append(
                 finding(
                     f"{inv.get('supplier_name') or '?'} n° {inv.get('invoice_number') or '?'} "
                     f"of {inv.get('invoice_date') or '?'}: " + "; ".join(mine) + "." + note,
-                    impact=(inv.get("amount_vat") or 0.0) if first == code else 0.0,
+                    impact=(inv.get("amount_vat") or 0.0) if counted else 0.0,
                     base=inv.get("amount_untaxed") or 0.0,
                 )
             )
@@ -220,14 +255,16 @@ f1_invoices = _invoice_control(
     "Supplier invoices carry valid supplier and customer NIUs",
     LEGAL_REF,
     "critical",
-    "The supplier NIU and the customer NIU are present and well formed.",
+    "The supplier NIU and the customer NIU are present and well formed. A "
+    "foreign supplier (import) has no NIU and is not checked.",
 )
 f2_invoices = _invoice_control(
     "F2",
     "Supplier invoices carry the supplier identity, number and date",
     LEGAL_REF,
     "high",
-    "Supplier name, address and RCCM number, invoice number and date are present.",
+    "Supplier name, address and RCCM number, invoice number and date are "
+    "present. The RCCM number is not required of a foreign supplier (import).",
 )
 f3_invoices = _invoice_control(
     "F3",
@@ -279,7 +316,7 @@ f8_invoices = _invoice_control(
     "VAT is deductible only on invoices of suppliers active in the file of "
     "active taxpayers (FCA) and under the actual regime. Only a supplier known "
     "to be inactive, or known to be under another regime while charging VAT, "
-    "is flagged; an unknown status is not.",
+    "is flagged; an unknown status is not, nor is a foreign supplier (import).",
 )
 f9_invoices = _invoice_control(
     "F9",
@@ -304,15 +341,17 @@ f14_invoices = _invoice_control(
     "Import invoices carry the customs mentions",
     "Code douanes",
     "medium",
-    "An imported purchase gives the customs declaration (DAU) reference, the "
+    "Imported goods give the customs declaration (DAU) reference, the "
     "forwarding agent and the customs value; the import VAT is deductible on "
-    "the DAU only.",
+    "the DAU only. An import booked to a service or other expense account "
+    "(61 and above) passes no customs and is not checked here.",
 )
 f_x1_invoices = _invoice_control(
     "F-X1",
     "Supplier invoice numbers are not duplicated",
     "CGI art. 150 (5); LPF art. L 8 bis",
     "medium",
-    "Two invoices of one supplier with the same number. Not in the 143-control "
-    "catalogue (engine-only check).",
+    "Two invoices of one supplier with the same number. Both are listed; the "
+    "VAT is counted on the duplicates only, the first occurrence being the "
+    "genuine invoice. Not in the 143-control catalogue (engine-only check).",
 )

@@ -1,5 +1,7 @@
 from odoo import api, fields, models
 
+from ..models.verifiscale_dataset import LINE_KINDS
+
 CATEGORIES = ("A", "B", "C", "D", "E", "F", "G", "H", "I")
 
 
@@ -17,18 +19,25 @@ class VerifiscaleControlRunWizard(models.TransientModel):
     cat_g = fields.Boolean("G - Cross-checks and consistency", default=True)
     cat_h = fields.Boolean("H - LPF procedure", default=True)
     cat_i = fields.Boolean("I - Other annual taxes and contributions", default=True)
+    lpf_procedure = fields.Boolean(related="case_id.lpf_procedure")
     dataset_summary = fields.Html(compute="_compute_dataset_summary", sanitize=False)
 
     @api.depends("case_id")
     def _compute_dataset_summary(self):
         for wiz in self:
             datasets = wiz.case_id.dataset_ids.filtered(
-                lambda d: d.state == "done" and d.kind in ("tb", "gl", "fa", "payroll")
+                lambda d: d.state == "done" and d.kind in LINE_KINDS
             )
             if not datasets:
-                wiz.dataset_summary = self.env._(
-                    "No trial balance, ledger or fixed-asset register imported yet: only the "
-                    "LPF procedure controls (H) can run."
+                wiz.dataset_summary = (
+                    self.env._(
+                        "No trial balance, ledger or fixed-asset register imported yet: only "
+                        "the LPF procedure controls (H) can run."
+                    )
+                    if wiz.lpf_procedure
+                    else self.env._(
+                        "No trial balance, ledger or fixed-asset register imported yet."
+                    )
                 )
                 continue
             items = "".join(
@@ -37,7 +46,9 @@ class VerifiscaleControlRunWizard(models.TransientModel):
             wiz.dataset_summary = f"<ul class='mb-0'>{items}</ul>"
 
     def _categories(self):
-        return [c for c in CATEGORIES if self[f"cat_{c.lower()}"]]
+        return [
+            c for c in CATEGORIES if self[f"cat_{c.lower()}"] and (c != "H" or self.lpf_procedure)
+        ]
 
     def action_run(self):
         self.ensure_one()

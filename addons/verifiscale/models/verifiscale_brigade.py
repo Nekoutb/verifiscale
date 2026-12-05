@@ -3,19 +3,20 @@ from odoo import api, fields, models
 
 class VerifiscaleBrigade(models.Model):
     _name = "verifiscale.brigade"
-    _description = "Audit Brigade"
+    _description = "Audit Team"
     _order = "name"
     _check_company_auto = True
 
     name = fields.Char(required=True)
     code = fields.Char()
     active = fields.Boolean(default=True)
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
     company_id = fields.Many2one(
         "res.company", required=True, index=True, default=lambda self: self.env.company
     )
     chief_id = fields.Many2one(
         "res.users",
-        string="Brigade Chief",
+        string="Team Lead",
         check_company=True,
         domain="[('share', '=', False)]",
     )
@@ -32,7 +33,7 @@ class VerifiscaleBrigade(models.Model):
     case_count = fields.Integer(compute="_compute_case_count")
 
     _name_company_uniq = models.Constraint(
-        "UNIQUE(company_id, name)", "A brigade with this name already exists in this company."
+        "UNIQUE(company_id, name)", "A team with this name already exists in this company."
     )
 
     @api.depends("case_ids")

@@ -251,7 +251,7 @@ SMALL_TOOLS = AssetCategory(
 )
 OTHER = AssetCategory("other", "Other fixed assets (to classify manually)", 0.20, ())
 
-# Order matters: the first category with a matching keyword wins.
+# Order breaks ties between keywords found at the same place in the name.
 DEPRECIATION_CATEGORIES = (
     LAND,
     SOFTWARE,
@@ -299,17 +299,27 @@ def _normalise(text):
 
 def classify_asset(name, account_code="", gross_value=None, rates=None):
     """CGI art. 7 category of a fixed asset: name keywords first, then the
-    account prefix, else *other* (20 %). Small tools only qualify below the
-    small-equipment limit."""
+    account prefix, else *other* (20 %). The keyword found earliest in the
+    name wins ("Climatiseurs ... bureaux" is air conditioning, not office
+    furniture); at the same place the longer keyword, then the category
+    order. Small tools only qualify below the small-equipment limit."""
     words = _normalise(name)
     compact = "".join(words)
+    starts, offset = {}, 0
+    for word in words:
+        starts.setdefault(word, offset)
+        offset += len(word)
     limit = (rates or BASE)["small_equipment_limit"]
-    for cat in DEPRECIATION_CATEGORIES:
+    best = None
+    for order, cat in enumerate(DEPRECIATION_CATEGORIES):
         if cat is SMALL_TOOLS and gross_value is not None and gross_value >= limit:
             continue
         for kw in cat.keywords:
-            if (kw in words) if len(kw) <= _SHORT_KEYWORD else (kw in compact):
-                return cat
+            pos = starts.get(kw, -1) if len(kw) <= _SHORT_KEYWORD else compact.find(kw)
+            if pos >= 0 and (best is None or (pos, -len(kw), order) < best[0]):
+                best = ((pos, -len(kw), order), cat)
+    if best:
+        return best[1]
     code = account_code or ""
     for length in range(len(code), 1, -1):
         if code[:length] in DEPRECIATION_PREFIXES:

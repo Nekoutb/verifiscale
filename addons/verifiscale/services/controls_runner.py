@@ -46,7 +46,65 @@ PAYROLL_FIELDS = [
     "cnps_employer",
     "cfc_employee",
     "rav",
+    "expatriate",
 ]
+SUBLEDGER_FIELDS = [
+    "side",
+    "line_type",
+    "partner_code",
+    "partner_name",
+    "account_code",
+    "date",
+    "journal",
+    "entry_ref",
+    "label",
+    "due_date",
+    "matching",
+    "debit",
+    "credit",
+]
+AGING_FIELDS = [
+    "side",
+    "partner_code",
+    "partner_name",
+    "account_code",
+    "document_ref",
+    "document_date",
+    "due_date",
+    "balance",
+    "not_due",
+    "due_1_30",
+    "due_31_60",
+    "due_61_90",
+    "due_over_90",
+    "due_older",
+]
+BANK_FIELDS = [
+    "account_code",
+    "line_type",
+    "date",
+    "value_date",
+    "entry_ref",
+    "label",
+    "debit",
+    "credit",
+    "balance",
+]
+INVENTORY_FIELDS = [
+    "item_code",
+    "item_name",
+    "account_code",
+    "category",
+    "location",
+    "unit",
+    "quantity",
+    "unit_cost",
+    "value",
+]
+# Accounting entries of a year come from ONE source, never merged (no double
+# loading): the general ledger when there is one, else the FEC, else the
+# journals (all the journal files of the year together).
+ENTRY_SOURCES = ("gl", "fec", "journal")
 LPF_FIELDS = [
     "date_notice",
     "date_fieldwork_start",
@@ -57,23 +115,31 @@ LPF_FIELDS = [
 ]
 
 
-def _lines(env, model, case, year, fields):
-    datasets = env["verifiscale.dataset"].search(
+def _datasets(env, case, year, kinds):
+    return env["verifiscale.dataset"].search(
         [
             ("case_id", "=", case.id),
             ("fiscal_year", "=", year),
             ("state", "=", "done"),
-            (
-                "kind",
-                "=",
-                {
-                    "verifiscale.tb.line": "tb",
-                    "verifiscale.gl.line": "gl",
-                    "verifiscale.fa.line": "fa",
-                    "verifiscale.payroll.line": "payroll",
-                }[model],
-            ),
+            ("kind", "in", kinds),
         ]
+    )
+
+
+def _lines(env, model, case, year, fields, kinds=None):
+    datasets = _datasets(
+        env,
+        case,
+        year,
+        kinds
+        or (
+            {
+                "verifiscale.tb.line": "tb",
+                "verifiscale.gl.line": "gl",
+                "verifiscale.fa.line": "fa",
+                "verifiscale.payroll.line": "payroll",
+            }[model],
+        ),
     )
     if not datasets:
         return []
@@ -81,7 +147,14 @@ def _lines(env, model, case, year, fields):
     for row in rows:
         row.pop("id", None)
         for key, value in row.items():
-            if value is False and key not in ("date", "acquisition_date", "month"):
+            if value is False and key not in (
+                "date",
+                "acquisition_date",
+                "month",
+                "due_date",
+                "document_date",
+                "value_date",
+            ):
                 row[key] = (
                     ""
                     if key
@@ -96,12 +169,49 @@ def _lines(env, model, case, year, fields):
                         "name",
                         "employee_id",
                         "employee_name",
+                        "side",
+                        "line_type",
+                        "partner_code",
+                        "partner_name",
+                        "matching",
+                        "document_ref",
+                        "item_code",
+                        "item_name",
+                        "category",
+                        "location",
+                        "unit",
                     )
                     else 0.0
                 )
             elif value is False:
                 row[key] = None
     return rows
+
+
+def _entries(env, case, year):
+    """Ledger lines of the year and the kind of file they come from."""
+    for kind in ENTRY_SOURCES:
+        rows = _lines(env, "verifiscale.gl.line", case, year, GL_FIELDS, kinds=(kind,))
+        if rows:
+            return rows, kind
+    return [], None
+
+
+def _other_entries(env, case, year, used):
+    """Movement per account of the entry sources the controls do not use, to
+    reconcile the sources between them (totals only, the lines stay in SQL)."""
+    totals = {}
+    for kind in ENTRY_SOURCES:
+        datasets = _datasets(env, case, year, (kind,)) if kind != used else None
+        if not datasets:
+            continue
+        groups = env["verifiscale.gl.line"]._read_group(
+            [("dataset_id", "in", datasets.ids)], ["account_code"], ["debit:sum", "credit:sum"]
+        )
+        totals[kind] = {
+            code or "": (debit or 0.0) - (credit or 0.0) for code, debit, credit in groups
+        }
+    return totals
 
 
 def build_case_data(case, add_backs=None):
@@ -114,7 +224,32 @@ def build_case_data(case, add_backs=None):
     data.case.update({"case_type": case.case_type, "state": case.state, "date_labels": labels})
     for year in years:
         data.tb[year] = _lines(env, "verifiscale.tb.line", case, year, TB_FIELDS)
-        data.gl[year] = _lines(env, "verifiscale.gl.line", case, year, GL_FIELDS)
+        data.gl[year], source = _entries(env, case, year)
+        if source:
+            data.entries_source[year] = source
+            data.entries_other[year] = _other_entries(env, case, year, source)
+        data.subledgers[year] = _lines(
+            env,
+            "verifiscale.subledger.line",
+            case,
+            year,
+            SUBLEDGER_FIELDS,
+            kinds=("sub_ledger_ap", "sub_ledger_ar"),
+        )
+        data.aging[year] = _lines(
+            env, "verifiscale.aging.line", case, year, AGING_FIELDS, kinds=("ap_aging", "ar_aging")
+        )
+        data.bank[year] = _lines(
+            env, "verifiscale.bank.line", case, year, BANK_FIELDS, kinds=("bank_statement",)
+        )
+        data.inventory[year] = _lines(
+            env,
+            "verifiscale.inventory.line",
+            case,
+            year,
+            INVENTORY_FIELDS,
+            kinds=("inventory_listing",),
+        )
         data.fa[year] = _lines(env, "verifiscale.fa.line", case, year, FA_FIELDS)
         data.payroll[year] = _lines(env, "verifiscale.payroll.line", case, year, PAYROLL_FIELDS)
     data.add_backs = add_backs if add_backs is not None else case._is_add_backs_by_year()
@@ -158,7 +293,11 @@ def build_case_data(case, add_backs=None):
         "sector": taxpayer.sector or "",
         "rccm": taxpayer.rccm or "",
         "capital": taxpayer.capital or 0.0,
+        # shareholders, landlords, patente rate and class (captured by hand)
+        **taxpayer._engine_vals(),
     }
+    # Sector benchmarks of G3 and G10: the figures matching the taxpayer's sector
+    data.rates.update(env["verifiscale.sector.benchmark"]._engine_rates(taxpayer))
     return data
 
 

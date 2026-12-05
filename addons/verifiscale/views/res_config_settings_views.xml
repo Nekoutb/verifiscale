@@ -21,6 +21,13 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Audit Procedure" name="verifiscale_procedure">
+                        <setting id="verifiscale_lpf_procedure"
+                                 help="Show the LPF procedure dates on cases and run the procedure controls (category H). Off for firms that audit for their clients rather than as the tax administration."
+                                 company_dependent="1">
+                            <field name="verifiscale_lpf_procedure"/>
+                        </setting>
+                    </block>
                     <block title="AI Reading (optional)" name="verifiscale_ai"
                            groups="base.group_system">
                         <setting id="verifiscale_ai_enabled"

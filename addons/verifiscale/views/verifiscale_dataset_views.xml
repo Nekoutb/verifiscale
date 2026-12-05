@@ -243,6 +243,8 @@
                                options="{'no_create': True}"/>
                         <field name="kind"/>
                         <field name="fiscal_year" options="{'enable_formatting': False}"/>
+                        <field name="account_code" placeholder="521100"
+                               invisible="kind != 'bank_statement'"/>
                     </group>
                     <group>
                         <field name="file" filename="filename"/>
@@ -276,7 +278,8 @@
                         </group>
                     </group>
                     <separator string="Column Mapping"/>
-                    <field name="column_ids" nolabel="1">
+                    <field name="mapping_spec" invisible="1"/>
+                    <field name="column_ids" nolabel="1" widget="verifiscale_mapping_grid">
                         <list editable="bottom" create="false" delete="false">
                             <field name="header"/>
                             <field name="sample"/>

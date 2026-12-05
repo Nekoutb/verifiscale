@@ -10,8 +10,9 @@ import re
 from collections import defaultdict
 
 from .. import rates as rates_mod
-from ..core import control, finding, fmt, top, turnover
+from ..core import control, finding, fmt, top
 from ..invoice_checks import invoice_total
+from .cat_a import is_rate
 
 # F11: words of a description that make it a running expense, not an asset,
 # even when an asset keyword appears ("fournitures de bureau", "abonnement
@@ -19,10 +20,17 @@ from ..invoice_checks import invoice_total
 EXPENSE_WORDS = re.compile(
     r"fourniture|abonnement|subscription|location|loyer|rent|entretien|maintenance|"
     r"r[ée]paration|repair|consommable|consumable|communication|prestation|service|"
-    r"frais|mensuel|monthly|carburant|fuel|recharge|forfait",
+    r"frais|mensuel|monthly|carburant|fuel|recharge|forfait|gardiennage|surveillance|"
+    r"nettoyage|cleaning|honoraire|fees|assurance|insurance|publicit|advertising|"
+    r"formation|training|commission|transit|manutention|livraison|delivery|redevance|"
+    r"h[ée]bergement|assistance",
     re.IGNORECASE,
 )
 INVOICE_ACCOUNT_CLASSES = ("2", "3", "6")
+# Purchases of goods for resale, raw materials and packaging: what a trader
+# buys to sell reads like an asset (a hardware dealer buys pumps, tiles and
+# paint), so the description says nothing about the booking.
+STOCK_PURCHASE_ACCOUNTS = ("601", "602", "608")
 
 
 def _entries(data):
@@ -42,13 +50,6 @@ def _label(inv):
     )
 
 
-def _is_rate(data, year):
-    sales = turnover(data.tb.get(year, []))
-    if sales and sales <= data.rates["is_reduced_turnover_limit"]:
-        return data.rates["is_rate_reduced"]
-    return data.rates["is_rate"]
-
-
 @control(
     "F11",
     "F",
@@ -62,8 +63,10 @@ def f11_account_nature(data, year):
     asset, stock or expense account; (2) an asset (by its description, CGI
     art. 7 categories) of the small-equipment limit or more is not expensed in
     class 6; (3) when the entry is found in the ledger, the account is one of
-    the entry's accounts. The description test is keyword-based and skips
-    descriptions of running expenses (supplies, rentals, maintenance...)."""
+    the entry's accounts. The description test is keyword-based; it skips
+    descriptions of running expenses (supplies, rentals, maintenance,
+    security, fees...) and purchases for resale or production (601, 602,
+    608), where the goods traded can be anything."""
     limit = data.rates["small_equipment_limit"]
     entries = _entries(data)
     results = []
@@ -76,7 +79,8 @@ def f11_account_nature(data, year):
         if not account.startswith(INVOICE_ACCOUNT_CLASSES):
             issues.append(f"booked to {account}, not an asset, stock or expense account")
         description = inv.get("description") or ""
-        if account.startswith("6") and untaxed >= limit and not EXPENSE_WORDS.search(description):
+        expensed = account.startswith("6") and not account.startswith(STOCK_PURCHASE_ACCOUNTS)
+        if expensed and untaxed >= limit and not EXPENSE_WORDS.search(description):
             cat = rates_mod.classify_asset(description, "", untaxed, data.rates)
             if cat not in (rates_mod.OTHER, rates_mod.SMALL_TOOLS):
                 issues.append(
@@ -169,7 +173,7 @@ def f13_cash_settlement(data, year):
     cash_lines = [
         r for lines in data.gl.values() for r in lines if r["account_code"].startswith("57")
     ]
-    rate = _is_rate(data, year)
+    rate = is_rate(data, year)
     results = []
     for inv in data.invoices[year]:
         total = invoice_total(inv)

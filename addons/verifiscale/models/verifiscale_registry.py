@@ -18,6 +18,7 @@ class VerifiscaleInsurer(models.Model):
     approval_ref = fields.Char("Approval Reference")
     niu = fields.Char("NIU")
     active = fields.Boolean(default=True)
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
 
     _name_uniq = models.Constraint("UNIQUE(name)", "This insurer is already registered.")
 
@@ -36,6 +37,7 @@ class VerifiscaleDonee(models.Model):
     )
     approval_ref = fields.Char("Approval Reference")
     active = fields.Boolean(default=True)
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
 
     _name_uniq = models.Constraint("UNIQUE(name)", "This donee is already registered.")
 

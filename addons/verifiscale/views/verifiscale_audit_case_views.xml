@@ -115,7 +115,8 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="LPF Procedure" name="lpf">
+                        <field name="lpf_procedure" invisible="1"/>
+                        <page string="LPF Procedure" name="lpf" invisible="not lpf_procedure">
                             <group>
                                 <group>
                                     <field name="date_notice"/>
@@ -349,7 +350,7 @@
                 <filter name="high_risk" string="High Risk" domain="[('risk_level', '=', 'high')]"/>
                 <group>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
-                    <filter name="group_brigade" string="Brigade" context="{'group_by': 'brigade_id'}"/>
+                    <filter name="group_brigade" string="Team" context="{'group_by': 'brigade_id'}"/>
                     <filter name="group_type" string="Case Type" context="{'group_by': 'case_type'}"/>
                     <filter name="group_taxpayer" string="Taxpayer" context="{'group_by': 'taxpayer_id'}"/>
                 </group>
@@ -388,7 +389,7 @@
             (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_verifiscale_audit_case_pivot')})]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_empty_folder">No cases yet</p>
-            <p>Cases by status, type and brigade.</p>
+            <p>Cases by status, type and team.</p>
         </field>
     </record>
 

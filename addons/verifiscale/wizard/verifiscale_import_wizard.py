@@ -47,6 +47,32 @@ TARGET_FIELDS = [
     ("cnps_employer", "CNPS employer"),
     ("cfc_employee", "CFC employee"),
     ("rav", "Audiovisual levy (RAV)"),
+    ("expatriate", "Expatriate (yes/no or nationality)"),
+    # FEC and journals, partner sub-ledgers, aged balances, bank statements, inventory
+    ("direction", "Direction of the amount (D/C)"),
+    ("journal_name", "Journal name"),
+    ("partner_code", "Partner code"),
+    ("partner_name", "Partner name"),
+    ("due_date", "Due date"),
+    ("matching", "Matching (lettrage)"),
+    ("balance", "Balance"),
+    ("document_ref", "Document reference"),
+    ("document_date", "Document date"),
+    ("not_due", "Not due"),
+    ("due_1_30", "Overdue 1-30 days"),
+    ("due_31_60", "Overdue 31-60 days"),
+    ("due_61_90", "Overdue 61-90 days"),
+    ("due_over_90", "Overdue over 90 days"),
+    ("due_older", "Overdue, older (last bucket)"),
+    ("value_date", "Value date"),
+    ("item_code", "Item code"),
+    ("item_name", "Item name"),
+    ("category", "Category"),
+    ("location", "Location"),
+    ("unit", "Unit"),
+    ("quantity", "Quantity"),
+    ("unit_cost", "Unit cost"),
+    ("value", "Value"),
 ]
 PREVIEW_ROWS = 10
 
@@ -61,6 +87,10 @@ class VerifiscaleImportWizard(models.TransientModel):
     fiscal_year = fields.Integer(required=True)
     file = fields.Binary(required=True)
     filename = fields.Char()
+    account_code = fields.Char(
+        "Ledger Account",
+        help="Bank statements: the bank account of the books (52x) the statement belongs to.",
+    )
     step = fields.Selection(
         [("upload", "Upload"), ("mapping", "Mapping")], default="upload", required=True
     )
@@ -77,6 +107,9 @@ class VerifiscaleImportWizard(models.TransientModel):
     )
     preview = fields.Html(readonly=True, sanitize=False)
     problems = fields.Text(readonly=True)
+    # For the mapping grid widget: the targets valid for the file kind and the
+    # required ones still missing, recomputed as the auditor edits the mapping.
+    mapping_spec = fields.Json(compute="_compute_mapping_spec")
 
     @api.model
     def default_get(self, fields_list):
@@ -92,6 +125,23 @@ class VerifiscaleImportWizard(models.TransientModel):
     def _compute_needs_mapping(self):
         for wiz in self:
             wiz.needs_mapping = wiz.kind in LINE_KINDS
+
+    @api.depends("kind", "column_ids.field")
+    def _compute_mapping_spec(self):
+        for wiz in self:
+            targets = import_readers.FIELDS.get(wiz.kind) or []
+            allowed = {key for key, _required, _type in targets}
+            mapping = {c.column_index: c.field for c in wiz.column_ids if c.field in allowed}
+            wiz.mapping_spec = {
+                "targets": [{"key": key, "required": req} for key, req, _type in targets],
+                "missing": import_readers.missing_required(mapping, wiz.kind) if targets else [],
+            }
+
+    @api.onchange("column_ids")
+    def _onchange_column_ids(self):
+        # The problems and the preview on screen belong to the previous mapping:
+        # drop them until the check runs again (Check Again, or on import).
+        self.problems = self.preview = False
 
     @api.onchange("case_id")
     def _onchange_case_id(self):
@@ -224,7 +274,9 @@ class VerifiscaleImportWizard(models.TransientModel):
                 "total_debit": totals["debit"],
                 "total_credit": totals["credit"],
                 "difference": (
-                    totals["debit"] - totals["credit"] if self.kind in ("tb", "gl") else 0.0
+                    totals["debit"] - totals["credit"]
+                    if self.kind in ("tb", *import_readers.ENTRY_KINDS)
+                    else 0.0
                 ),
                 "balanced": totals["balanced"],
                 "preview": self._render_preview(records[:PREVIEW_ROWS], mapping),
@@ -270,6 +322,7 @@ class VerifiscaleImportWizard(models.TransientModel):
             "fiscal_year": self.fiscal_year,
             "file": self.file,
             "filename": self.filename,
+            "account_code": self.kind == "bank_statement" and self.account_code,
         }
         if not self.needs_mapping:
             dataset = Dataset.create(vals)

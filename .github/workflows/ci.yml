@@ -28,7 +28,7 @@ jobs:
           sed -i "s/change-me/${POSTGRES_PASSWORD}/g" .env
       - name: Build image and start database
         run: |
-          docker compose build odoo
+          docker compose build --build-arg INSTALL_CHROME=1 odoo
           docker compose up -d db
       - name: Fresh install with tests
         run: |

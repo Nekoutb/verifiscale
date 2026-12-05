@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lines of the other tabular files (read-only, bulk-inserted): partner
+         sub-ledgers, aged balances, bank statements and inventory listings.
+         FEC and journals are ledger lines (views of verifiscale.gl.line). -->
+
+    <!-- Partner sub-ledgers -->
+    <record id="view_verifiscale_subledger_line_list" model="ir.ui.view">
+        <field name="name">verifiscale.subledger.line.list</field>
+        <field name="model">verifiscale.subledger.line</field>
+        <field name="arch" type="xml">
+            <list string="Partner Sub-ledger" create="false" edit="false" delete="false"
+                  decoration-muted="line_type == 'opening'">
+                <field name="side" optional="hide"/>
+                <field name="partner_code" optional="show"/>
+                <field name="partner_name"/>
+                <field name="account_code" optional="show"/>
+                <field name="date"/>
+                <field name="journal" optional="show"/>
+                <field name="entry_ref" optional="show"/>
+                <field name="label"/>
+                <field name="line_type" optional="hide"/>
+                <field name="due_date" optional="hide"/>
+                <field name="matching" optional="hide"/>
+                <field name="debit" sum="Total"/>
+                <field name="credit" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_subledger_line_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.subledger.line.pivot</field>
+        <field name="model">verifiscale.subledger.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Partner Sub-ledger">
+                <field name="partner_name" type="row"/>
+                <field name="debit" type="measure"/>
+                <field name="credit" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_verifiscale_subledger_line_search" model="ir.ui.view">
+        <field name="name">verifiscale.subledger.line.search</field>
+        <field name="model">verifiscale.subledger.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_name"/>
+                <field name="partner_code"/>
+                <field name="account_code" filter_domain="[('account_code', '=like', self + '%')]"/>
+                <field name="label"/>
+                <field name="entry_ref"/>
+                <filter name="suppliers" string="Suppliers" domain="[('side', '=', 'ap')]"/>
+                <filter name="customers" string="Customers" domain="[('side', '=', 'ar')]"/>
+                <separator/>
+                <filter name="unmatched" string="Not Matched" domain="[('matching', 'in', (False, ''))]"/>
+                <group>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'partner_name'}"/>
+                    <filter name="group_account" string="Account" context="{'group_by': 'account_code'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Aged balances -->
+    <record id="view_verifiscale_aging_line_list" model="ir.ui.view">
+        <field name="name">verifiscale.aging.line.list</field>
+        <field name="model">verifiscale.aging.line</field>
+        <field name="arch" type="xml">
+            <list string="Aged Balance" create="false" edit="false" delete="false"
+                  decoration-danger="balance &lt; 0">
+                <field name="side" optional="hide"/>
+                <field name="partner_code" optional="show"/>
+                <field name="partner_name"/>
+                <field name="account_code" optional="hide"/>
+                <field name="document_ref" optional="show"/>
+                <field name="document_date" optional="hide"/>
+                <field name="due_date" optional="show"/>
+                <field name="balance" sum="Total"/>
+                <field name="not_due" sum="Total" optional="show"/>
+                <field name="due_1_30" sum="Total" optional="show"/>
+                <field name="due_31_60" sum="Total" optional="show"/>
+                <field name="due_61_90" sum="Total" optional="show"/>
+                <field name="due_over_90" sum="Total" optional="show"/>
+                <field name="due_older" sum="Total" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_aging_line_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.aging.line.pivot</field>
+        <field name="model">verifiscale.aging.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Aged Balance">
+                <field name="partner_name" type="row"/>
+                <field name="balance" type="measure"/>
+                <field name="due_over_90" type="measure"/>
+                <field name="due_older" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_verifiscale_aging_line_search" model="ir.ui.view">
+        <field name="name">verifiscale.aging.line.search</field>
+        <field name="model">verifiscale.aging.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_name"/>
+                <field name="partner_code"/>
+                <field name="document_ref"/>
+                <filter name="suppliers" string="Suppliers" domain="[('side', '=', 'ap')]"/>
+                <filter name="customers" string="Customers" domain="[('side', '=', 'ar')]"/>
+                <separator/>
+                <filter name="old" string="Over 90 Days"
+                        domain="['|', ('due_over_90', '!=', 0), ('due_older', '!=', 0)]"/>
+                <filter name="wrong_side" string="Negative Balance" domain="[('balance', '&lt;', 0)]"/>
+                <group>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'partner_name'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Bank statements -->
+    <record id="view_verifiscale_bank_line_list" model="ir.ui.view">
+        <field name="name">verifiscale.bank.line.list</field>
+        <field name="model">verifiscale.bank.line</field>
+        <field name="arch" type="xml">
+            <list string="Bank Statement" create="false" edit="false" delete="false"
+                  decoration-bf="line_type != 'movement'">
+                <field name="account_code" optional="show"/>
+                <field name="date"/>
+                <field name="value_date" optional="hide"/>
+                <field name="entry_ref" optional="show"/>
+                <field name="label"/>
+                <field name="line_type" optional="show"/>
+                <field name="debit" sum="Total"/>
+                <field name="credit" sum="Total"/>
+                <field name="balance"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_bank_line_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.bank.line.pivot</field>
+        <field name="model">verifiscale.bank.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Bank Statement">
+                <field name="date" interval="month" type="row"/>
+                <field name="debit" type="measure"/>
+                <field name="credit" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_verifiscale_bank_line_search" model="ir.ui.view">
+        <field name="name">verifiscale.bank.line.search</field>
+        <field name="model">verifiscale.bank.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="label"/>
+                <field name="entry_ref"/>
+                <field name="account_code" filter_domain="[('account_code', '=like', self + '%')]"/>
+                <filter name="movements" string="Movements" domain="[('line_type', '=', 'movement')]"/>
+                <filter name="receipts" string="Receipts" domain="[('credit', '!=', 0)]"/>
+                <filter name="payments" string="Payments" domain="[('debit', '!=', 0)]"/>
+                <group>
+                    <filter name="group_account" string="Ledger Account" context="{'group_by': 'account_code'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Inventory listings -->
+    <record id="view_verifiscale_inventory_line_list" model="ir.ui.view">
+        <field name="name">verifiscale.inventory.line.list</field>
+        <field name="model">verifiscale.inventory.line</field>
+        <field name="arch" type="xml">
+            <list string="Inventory Listing" create="false" edit="false" delete="false">
+                <field name="item_code" optional="show"/>
+                <field name="item_name"/>
+                <field name="account_code" optional="show"/>
+                <field name="category" optional="show"/>
+                <field name="location" optional="hide"/>
+                <field name="quantity"/>
+                <field name="unit" optional="show"/>
+                <field name="unit_cost"/>
+                <field name="value" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_inventory_line_pivot" model="ir.ui.view">
+        <field name="name">verifiscale.inventory.line.pivot</field>
+        <field name="model">verifiscale.inventory.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Inventory Listing">
+                <field name="category" type="row"/>
+                <field name="value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_verifiscale_inventory_line_search" model="ir.ui.view">
+        <field name="name">verifiscale.inventory.line.search</field>
+        <field name="model">verifiscale.inventory.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="item_name"/>
+                <field name="item_code"/>
+                <field name="account_code" filter_domain="[('account_code', '=like', self + '%')]"/>
+                <field name="category"/>
+                <group>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category'}"/>
+                    <filter name="group_account" string="Stock Account" context="{'group_by': 'account_code'}"/>
+                    <filter name="group_location" string="Location" context="{'group_by': 'location'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Dataset form: the debit = credit check only applies to the trial
+         balance and to accounting entries; the other kinds show their totals. -->
+    <record id="view_verifiscale_dataset_form_files" model="ir.ui.view">
+        <field name="name">verifiscale.dataset.form.files</field>
+        <field name="model">verifiscale.dataset</field>
+        <field name="inherit_id" ref="view_verifiscale_dataset_form"/>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('alert-warning')]" position="attributes">
+                <attribute name="invisible">balanced or kind not in ('tb', 'gl', 'fec', 'journal')</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='total_debit'])[1]" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll', 'ap_aging', 'ar_aging', 'inventory_listing')</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='total_credit'])[1]" position="attributes">
+                <attribute name="invisible">kind in ('fa', 'payroll', 'ap_aging', 'ar_aging', 'inventory_listing')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='difference']" position="attributes">
+                <attribute name="invisible">kind not in ('tb', 'gl', 'fec', 'journal')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='balanced']" position="attributes">
+                <attribute name="invisible">kind not in ('tb', 'gl', 'fec', 'journal')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='balance_ack']" position="attributes">
+                <attribute name="invisible">kind not in ('tb', 'gl', 'fec', 'journal')</attribute>
+            </xpath>
+            <xpath expr="(//field[@name='total_credit'])[2]" position="after">
+                <field name="total_debit" string="Outstanding" invisible="kind not in ('ap_aging', 'ar_aging')"/>
+                <field name="total_credit" string="Overdue over 90 Days" invisible="kind not in ('ap_aging', 'ar_aging')"/>
+                <field name="total_debit" string="Stock Value" invisible="kind != 'inventory_listing'"/>
+            </xpath>
+            <xpath expr="//field[@name='source']" position="before">
+                <field name="account_code" invisible="kind != 'bank_statement'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

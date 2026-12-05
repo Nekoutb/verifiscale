@@ -2,7 +2,7 @@
 <odoo>
     <!-- Fictitious data for demos and manual testing. -->
     <record id="demo_brigade_1" model="verifiscale.brigade">
-        <field name="name">Brigade 1 - Douala</field>
+        <field name="name">Team 1 - Douala</field>
         <field name="code">B1-DLA</field>
         <field name="chief_id" ref="base.user_admin"/>
         <field name="member_ids" eval="[(4, ref('base.user_demo'))]"/>

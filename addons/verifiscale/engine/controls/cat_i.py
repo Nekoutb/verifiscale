@@ -73,9 +73,10 @@ def rav_due(data, gross):
     needs=(),
 )
 def i1_patente(data, year):
-    """A patente notice for every year, paid (linked proofs, or proofs of tax
+    """A patente notice for every year with returns entered (the comparative
+    year of a closing trial balance has none), paid (linked proofs, or proofs of tax
     type patente dated in the year)."""
-    if not data.returns:
+    if not returns_entered(data, year):
         return []
     rets = notices(data, year, "patente")
     if not rets:
@@ -112,14 +113,21 @@ def i1_patente(data, year):
 def i2_patente_amount(data, year):
     """The patente of year N is assessed on the turnover of N-1: the notice
     base is compared with the turnover (70) of the previous year's trial
-    balance; the shortfall is valued at the notice's own rate. The rate by
-    activity class is not in the data: when ``patente_rate`` is set in the
-    rates, the notice amount is also recomputed as base × rate."""
+    balance. When the rate of the taxpayer's activity class is recorded on the
+    taxpayer (``data.taxpayer["patente_rate"]``, else the ``patente_rate``
+    rate key), the notice amount is recomputed as base × rate and the
+    shortfall of base is valued at that rate; without it the shortfall is
+    valued at the notice's own rate and the amount is not recomputed. The
+    legal scale by class (floors and ceilings included) is not modelled: the
+    rate entered is the one that applies to this taxpayer."""
     rets = [r for r in notices(data, year, "patente") if (r["base"] or 0.0) > 0]
     if not rets:
         return []
     base = sum(r["base"] for r in rets)
     due = sum(r["tax_due"] or 0.0 for r in rets)
+    pct = data.taxpayer.get("patente_rate") or data.rates.get("patente_rate")
+    label_ = data.taxpayer.get("patente_class")
+    what = f"Patente {year} ({label_})" if label_ else f"Patente {year}"
     out = []
     previous = data.tb.get(year - 1)
     if previous:
@@ -127,19 +135,17 @@ def i2_patente_amount(data, year):
         if sales - base > tol(data, sales):
             out.append(
                 finding(
-                    f"Patente {year} assessed on a turnover of {fmt(base)}, turnover booked "
+                    f"{what} assessed on a turnover of {fmt(base)}, turnover booked "
                     f"in {year - 1}: {fmt(sales)}.",
-                    impact=(sales - base) * due / base,
+                    impact=(sales - base) * (pct or due / base),
                     base=sales - base,
                     account_code="70",
                 )
             )
-    pct = data.rates.get("patente_rate")
     if pct and base * pct - due > tol(data, base * pct):
         out.append(
             finding(
-                f"Patente {year}: {fmt(base)} × {pct:.3%} = {fmt(base * pct)}, assessed "
-                f"{fmt(due)}.",
+                f"{what}: {fmt(base)} × {pct:.3%} = {fmt(base * pct)}, assessed {fmt(due)}.",
                 impact=base * pct - due,
                 base=base,
                 account_code="6412",
@@ -159,7 +165,7 @@ def i2_patente_amount(data, year):
 def i3_foncier(data, year):
     """Land (22) or buildings (231-233) on the balance sheet need a property
     tax notice for the year, paid."""
-    if not data.returns:
+    if not returns_entered(data, year):
         return []
     gross = closing(data.tb[year], LAND_BUILDINGS)
     rets = notices(data, year, "foncier")

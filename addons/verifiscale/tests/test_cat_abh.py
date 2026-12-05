@@ -63,6 +63,78 @@ class TestCatABH(EngineCase):
         self.assertIn("1 without journal", found[0]["evidence"])
         self.assertIn("1 without label", found[0]["evidence"])
 
+    def test_a9_1_advances_are_on_their_side(self):
+        """409 (advances paid to suppliers) is a debit account and 419
+        (advances received from customers) a credit one."""
+        tb = [
+            tb_line("401100", cc=900_000),
+            tb_line("409100", cd=500_000),
+            tb_line("411100", cd=700_000),
+            tb_line("419100", cc=300_000),
+        ]
+        self.assertFalse(self.run_codes(self.data(tb=tb), "A9-1"))
+        wrong = [
+            tb_line("401100", cd=900_000),
+            tb_line("409100", cc=500_000),
+            tb_line("411100", cc=700_000),
+            tb_line("419100", cd=300_000),
+        ]
+        found = self.run_codes(self.data(tb=wrong), "A9-1")
+        self.assertEqual(len(found), 1)
+        for text in (
+            "401100 supplier debit",
+            "409100 supplier advances credit",
+            "411100 customer credit",
+            "419100 customer advances debit",
+        ):
+            self.assertIn(text, found[0]["evidence"])
+
+    def test_a_x2_suspense_accounts(self):
+        """Prepaid expenses (476) and deferred income (477) are balance sheet
+        items, not suspense balances; 471, 474 and 475 are."""
+        tb = [tb_line("476000", cd=2_000_000), tb_line("477000", cc=500_000)]
+        self.assertFalse(self.run_codes(self.data(tb=tb), "A-X2"))
+        tb += [tb_line("471100", cd=350_000), tb_line("475000", cc=50_000)]
+        found = self.run_codes(self.data(tb=tb), "A-X2")
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["base"], 400_000)
+        self.assertNotIn("476000", found[0]["evidence"])
+
+    def test_a13c_opening_entries(self):
+        """A ledger that starts with the opening entries (à-nouveaux) is
+        compared without them: the trial balance shows them as opening
+        balances, not as movements."""
+        tb = [
+            tb_line("521000", od=5_000_000, cd=5_400_000),
+            tb_line("101000", oc=5_000_000, cc=5_000_000),
+            tb_line("701000", cc=400_000),
+        ]
+        an = {"journal": "AN", "label": "À nouveaux au 01/01/2024"}
+        gl = [
+            {**gl_line("2024-01-01", "521000", debit=5_000_000, ref="AN1"), **an},
+            {**gl_line("2024-01-01", "101000", credit=5_000_000, ref="AN1"), **an},
+            *_entry("2024-03-01", "V1", "521000", "701000", 400_000),
+        ]
+        self.assertFalse(self.run_codes(self.data(tb=tb, gl=gl), "A13c"))
+        # Recognised by the label when the journal says nothing.
+        for line in gl[:2]:
+            line.update(journal="OD", label="Solde d'ouverture")
+        self.assertFalse(self.run_codes(self.data(tb=tb, gl=gl), "A13c"))
+        # A real difference is still found, opening entries or not.
+        gl += _entry("2024-04-01", "V2", "521000", "701000", 100_000)
+        found = self.run_codes(self.data(tb=tb, gl=gl), "A13c")
+        self.assertEqual(len(found), 1)
+        self.assertIn("2 account(s) differ", found[0]["evidence"])
+        self.assertIn("701000", found[0]["evidence"])
+        # A trial balance that counts the opening entries in its movements
+        # agrees with the whole ledger.
+        whole = [
+            tb_line("521000", cd=5_500_000),
+            tb_line("101000", cc=5_000_000),
+            tb_line("701000", cc=500_000),
+        ]
+        self.assertFalse(self.run_codes(self.data(tb=whole, gl=gl), "A13c"))
+
     def test_a8_opening_vs_prior_closing(self):
         prior = [
             tb_line("101000", cc=5_000_000, oc=5_000_000),
@@ -94,6 +166,13 @@ class TestCatABH(EngineCase):
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]["base"], 200_000)
         self.assertEqual(found[0]["impact"], round(200_000 * 0.33))
+        # With the turnover known and within the reduced-rate limit (CGI art.
+        # 17), the impact is at the taxpayer's rate, as in category C.
+        found = self.run_codes(self.data(tb=balanced_tb(), gl=gl), "A12")
+        self.assertEqual(found[0]["impact"], round(200_000 * 0.275))
+        large = [tb_line("701000", cc=4_000_000_000), tb_line("411000", cd=4_000_000_000)]
+        found = self.run_codes(self.data(tb=large, gl=gl), "A12")
+        self.assertEqual(found[0]["impact"], round(200_000 * 0.33))
 
     def test_a14_accounting_system(self):
         big = [
@@ -107,6 +186,42 @@ class TestCatABH(EngineCase):
         self.assertFalse(self.run_codes(self.data(tb=balanced_tb()), "A14"))
 
     # ------------------------------------------------------------------ B
+    def test_b4_2_depreciation_of_disposed_assets(self):
+        """The register at closing no longer lists the assets disposed of in
+        the year; their charge up to the disposal is in 681. It is accepted up
+        to the depreciation written off (debits of 28)."""
+        fa = [
+            {
+                "asset_code": "K1",
+                "name": "Camion",
+                "account_code": "245000",
+                "gross_value": 20_000_000,
+                "depreciation_year": 4_000_000,
+                "accumulated_depreciation": 8_000_000,
+            }
+        ]
+        kept = [tb_line("681300", cd=4_000_000), tb_line("284500", cc=8_000_000, oc=4_000_000)]
+        self.assertFalse(self.run_codes(self.data(tb=kept, fa=fa), "B4-2"))
+        # A pick-up sold in September: 1 500 000 charged for the year, its
+        # accumulated depreciation of 6 000 000 written off.
+        sold = [
+            tb_line("681300", cd=5_500_000),
+            tb_line("284500", oc=8_500_000, pd=6_000_000, pc=5_500_000, cc=8_000_000),
+        ]
+        self.assertFalse(self.run_codes(self.data(tb=sold, fa=fa), "B4-2"))
+        # Charge above what the disposal can explain: the rest is flagged.
+        sold[0] = tb_line("681300", cd=11_000_000)
+        found = self.run_codes(self.data(tb=sold, fa=fa), "B4-2")
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["base"], 1_000_000)
+        self.assertEqual(found[0]["impact"], round(1_000_000 * 0.33))
+        # No disposal: any excess is flagged, as is a charge below the register.
+        kept[0] = tb_line("681300", cd=4_300_000)
+        self.assertEqual(self.run_codes(self.data(tb=kept, fa=fa), "B4-2")[0]["base"], 300_000)
+        kept[0] = tb_line("681300", cd=3_000_000)
+        found = self.run_codes(self.data(tb=kept, fa=fa), "B4-2")
+        self.assertEqual((found[0]["base"], found[0]["impact"]), (1_000_000, 0))
+
     def test_b3_stock_variation(self):
         tb = balanced_tb() + [
             tb_line("311000", cd=300_000, od=500_000),
@@ -118,7 +233,8 @@ class TestCatABH(EngineCase):
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]["account_code"], "6031")
         self.assertEqual(found[0]["base"], 150_000)
-        self.assertEqual(found[0]["impact"], round(150_000 * 0.33))
+        # balanced_tb: turnover 10 M, taxed at the reduced rate (27.5 %).
+        self.assertEqual(found[0]["impact"], round(150_000 * 0.275))
 
     def test_b8_subsidy_release(self):
         tb = balanced_tb() + [
@@ -129,7 +245,7 @@ class TestCatABH(EngineCase):
         found = self.run_codes(self.data(tb=tb), "B8")
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]["base"], 200_000)  # 1 M × 20 %
-        self.assertEqual(found[0]["impact"], round(200_000 * 0.33))
+        self.assertEqual(found[0]["impact"], round(200_000 * 0.275))  # reduced rate
         tb.append(tb_line("799000", cc=200_000))
         self.assertFalse(self.run_codes(self.data(tb=tb), "B8"))
 

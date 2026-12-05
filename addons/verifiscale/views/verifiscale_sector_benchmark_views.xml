@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sector benchmarks of the plausibility controls G3 and G10. None is
+         published in the CGI and none ships with the module: the
+         administrator enters the figures the team relies on. -->
+    <record id="view_verifiscale_sector_benchmark_list" model="ir.ui.view">
+        <field name="name">verifiscale.sector.benchmark.list</field>
+        <field name="model">verifiscale.sector.benchmark</field>
+        <field name="arch" type="xml">
+            <list string="Sector Benchmarks" editable="bottom">
+                <field name="sector" placeholder="Commerce"/>
+                <field name="margin_min"/>
+                <field name="margin_max"/>
+                <field name="tax_effort_min"/>
+                <field name="source" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_verifiscale_sector_benchmark_search" model="ir.ui.view">
+        <field name="name">verifiscale.sector.benchmark.search</field>
+        <field name="model">verifiscale.sector.benchmark</field>
+        <field name="arch" type="xml">
+            <search string="Sector Benchmarks">
+                <field name="sector"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_verifiscale_sector_benchmark" model="ir.actions.act_window">
+        <field name="name">Sector Benchmarks</field>
+        <field name="res_model">verifiscale.sector.benchmark</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add a sector benchmark</p>
+            <p>A benchmark applies to the taxpayers whose sector contains its sector words.
+               The gross margin range is used by control G3 and the tax effort minimum by
+               control G10. No official figure exists: enter the ones your service relies on,
+               with their source.</p>
+        </field>
+    </record>
+</odoo>

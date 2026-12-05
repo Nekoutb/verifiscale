@@ -152,6 +152,51 @@ class TestCatF(EngineCase):
         self.assertEqual(len(texts), 3)
         complete = {**imported, "customs_ref": "DAU-1", "forwarder": "T", "customs_value": 1e6}
         self.assertEqual(self.codes_of(complete), set())
+        # An imported service passes no customs: nothing to mention.
+        service = inv(is_import=True, dgi_reference="", account_code="632400")
+        self.assertEqual(self.codes_of(service), set())
+
+    def test_foreign_supplier_mentions(self):
+        """A foreign supplier has no NIU and no RCCM number, prints no
+        customer NIU and no DGI reference, and its VAT is assessed by customs:
+        none of these is a missing mention on an import."""
+        foreign = inv(
+            is_import=True,
+            supplier_name="GUANGZHOU HARDWARE TRADING CO LTD",
+            supplier_niu="",
+            supplier_rccm="",
+            supplier_address="Guangzhou, China",
+            customer_niu="",
+            dgi_reference="",
+            supplier_regime="other",
+            supplier_fca_active="unknown",
+            amount_vat=0,
+            amount_total=1_000_000,
+            customs_ref="DAU-2024-1",
+            forwarder="TRANSIT SARL",
+            customs_value=1_100_000,
+        )
+        self.assertEqual(self.issues(foreign), [])
+        # VAT assessed on the customs value, not on the invoice amount.
+        self.assertEqual(self.issues({**foreign, "amount_vat": 250_000, "amount_total": 0}), [])
+        # The same invoice from a local supplier lacks all of them.
+        local = {**foreign, "is_import": False}
+        self.assertEqual(self.codes_of(local), {"F1", "F2", "F7"})
+        self.assertEqual(len([c for c, _t in self.issues(local) if c == "F1"]), 2)
+        # The mentions of any invoice stay required, and an import addressed
+        # to somebody else is still not the taxpayer's.
+        self.assertEqual(self.codes_of({**foreign, "supplier_address": ""}), {"F2"})
+        self.assertEqual(self.codes_of({**foreign, "customer_niu": "M099900011111Z"}), {"F3"})
+
+    def test_f_x1_duplicate_counts_one_vat(self):
+        """Two invoices with the same number: one is genuine, the VAT is lost
+        on the duplicate only."""
+        found = self.run_f([inv(), inv(id=2)])["F-X1"]
+        self.assertEqual([f["impact"] for f in found], [0, 192_500])
+        self.assertIn("First occurrence", found[0]["evidence"])
+        self.assertNotIn("First occurrence", found[1]["evidence"])
+        three = self.run_f([inv(), inv(id=2), inv(id=3)])["F-X1"]
+        self.assertEqual(sum(f["impact"] for f in three), 2 * 192_500)
 
     def test_vat_counted_once(self):
         found = self.run_f([inv(dgi_reference="", supplier_fca_active="no")])
@@ -178,6 +223,25 @@ class TestCatF(EngineCase):
         found = self.run_f([inv(entry_ref="E1")], gl=gl)
         self.assertIn("debits 605000, not 601100", found["F11"][0]["evidence"])
         self.assertNotIn("F11", self.run_f([inv(entry_ref="E1", account_code="605")], gl=gl))
+
+    def test_f11_goods_for_resale_and_services(self):
+        """What a trader buys to sell reads like an asset: purchases of goods
+        (601), raw materials (602) and packaging (608) are not tested on their
+        description. Services about a building or a machine are expenses."""
+        goods = [
+            inv(id=2, description="Pompes de surface et surpresseurs", account_code="601100"),
+            inv(id=3, invoice_number="F-3", description="Carrelage grès cérame 60x60"),
+            inv(id=4, invoice_number="F-4", description="Moteurs", account_code="602100"),
+        ]
+        self.assertNotIn("F11", self.run_f(goods))
+        services = [
+            inv(id=5, description="Gardiennage magasin et dépôt 09/2024", account_code="637100"),
+            inv(id=6, invoice_number="F-6", description="Nettoyage bureaux", account_code="624000"),
+        ]
+        self.assertNotIn("F11", self.run_f(services))
+        # The same pump expensed outside the purchases of goods is flagged.
+        pump = inv(id=7, description="Pompes de surface et surpresseurs", account_code="605600")
+        self.assertIn("capitalise", self.run_f([pump])["F11"][0]["evidence"])
 
     def test_f12_invoice_traced_to_ledger(self):
         gl = [
@@ -229,7 +293,10 @@ class TestCatG(EngineCase):
         low = monthly[:-1] + [ret("tva", 12, base=0)]
         found = cat_g.g1_turnover(self.make(returns=low), 2024)
         self.assertEqual(found[0]["base"], round(10_000_000 / 12))
-        self.assertEqual(found[0]["impact"], round(10_000_000 / 12 * 0.1925))
+        # No impact: the VAT not declared is measured on the VAT accounts and
+        # carried by D27 (it was counted twice when G1 also carried it).
+        self.assertEqual(found[0]["impact"], 0)
+        self.assertIn(f"{core.fmt(10_000_000 / 12 * 0.1925)}: see D27", found[0]["evidence"])
         annual = monthly + [ret("tva", 12, base=9_000_000, kind="annual")]
         found = cat_g.g1_turnover(self.make(returns=annual), 2024)
         self.assertIn(f"annual return {core.fmt(9_000_000)}", found[0]["evidence"])
@@ -275,6 +342,46 @@ class TestCatG(EngineCase):
         tb = balanced_tb() + [tb_line("585000", cd=40_000), tb_line("401000", cc=40_000)]
         found = cat_g.g6_treasury(self.make(tb=tb), 2024)
         self.assertIn("Internal transfers", found[0]["evidence"])
+        # The opening entry of the ledger is a balance, not a flow.
+        gl = [
+            gl_line("2024-01-01", "521000", debit=5_000_000, journal="AN", label="À nouveaux"),
+            gl_line("2024-02-01", "521000", debit=3_650_000),
+        ]
+        self.assertEqual(cat_g.g6_treasury(self.make(gl=gl), 2024), [])
+
+    def test_g8_g2_settled_vat_and_exports(self):
+        """VAT settled every month leaves 443 and 445 empty: G8 and G2 read
+        the VAT before its settlement. Sales outside the Region (7012) are
+        exports and bear no VAT."""
+        tb = [
+            tb_line("701100", cc=8_000_000),
+            tb_line("701200", cc=2_000_000),
+            tb_line("601000", cd=6_000_000),
+            tb_line("443100", pd=1_540_000, pc=1_540_000),
+            tb_line("445200", pd=1_155_000, pc=1_155_000),
+            tb_line("444100", cc=385_000),
+        ]
+        self.assertEqual(cat_g.g8_vat_collected(self.make(tb=tb), 2024), [])
+        self.assertEqual(cat_g.g2_vat_deductible(self.make(tb=tb), 2024), [])
+        # With the ledger, the settlement entries are read entry by entry.
+        gl = [
+            gl_line("2024-12-31", "443100", debit=1_540_000, ref="L1"),
+            gl_line("2024-12-31", "445200", credit=1_155_000, ref="L1"),
+            gl_line("2024-12-31", "444100", credit=385_000, ref="L1"),
+        ]
+        self.assertEqual(cat_g.g8_vat_collected(self.make(tb=tb, gl=gl), 2024), [])
+        # VAT collected on half of the local sales only.
+        tb[3] = tb_line("443100", pd=770_000, pc=770_000)
+        tb[5] = tb_line("444900", cd=385_000)
+        found = cat_g.g8_vat_collected(self.make(tb=tb), 2024)
+        self.assertEqual(found[0]["impact"], 770_000)
+        self.assertEqual(found[0]["base"], 4_000_000)
+        self.assertIn("less exports", found[0]["evidence"])
+        # Deductible VAT above the rate on purchases.
+        tb[4] = tb_line("445200", pd=1_500_000, pc=1_500_000)
+        tb[5] = tb_line("444900", cd=730_000)
+        found = cat_g.g2_vat_deductible(self.make(tb=tb), 2024)
+        self.assertEqual(found[0]["impact"], 1_500_000 - 1_155_000)
 
     def test_g7_payroll_returns(self):
         tb = balanced_tb() + [tb_line("661100", cd=12_000_000), tb_line("422000", cc=12e6)]
@@ -328,6 +435,36 @@ class TestCatG(EngineCase):
         self.assertEqual(cat_g.g11_is_instalments(data, 2024), [])
         self.assertEqual(cat_g.g11_is_instalments(self.make(), 2024), [])
 
+    def test_g11_does_not_count_twice(self):
+        """The detailed controls carry the amounts when they have their data:
+        C2-1 (ledger) the instalments declared below the rate, C20-1 (payment
+        proofs) the declared instalments left unpaid."""
+        due = 10_000_000 * 0.022
+        month = due / 12
+        declared = [ret("is_instalment", m, tax_due=month, tax_paid=month) for m in range(1, 13)]
+        declared[7]["tax_paid"] = 0  # August declared, never paid
+        proofs = [
+            {
+                "return_id": r["id"],
+                "tax_type": "is_instalment",
+                "date": D(2024, 2, 15),
+                "amount": month,
+                "reference": "",
+            }
+            for r in declared
+            if r["tax_paid"]
+        ]
+        found = cat_g.g11_is_instalments(self.make(returns=declared), 2024)
+        self.assertEqual(found[0]["impact"], round(month))  # no proofs: only G11 sees it
+        found = cat_g.g11_is_instalments(self.make(returns=declared, proofs=proofs), 2024)
+        self.assertEqual((found[0]["impact"], found[0]["base"]), (0, round(month)))
+        self.assertIn("C20-1", found[0]["evidence"])
+        # Six months declared and paid: the other six are C2-1's with the ledger.
+        gl = [gl_line("2024-09-10", "701000", credit=10_000_000)]
+        found = cat_g.g11_is_instalments(self.make(returns=declared[:6], gl=gl), 2024)
+        self.assertEqual((found[0]["impact"], found[0]["base"]), (0, round(due / 2)))
+        self.assertIn("C2-1", found[0]["evidence"])
+
     def test_g12_dividends(self):
         gl = [
             gl_line("2024-06-30", "465000", credit=1_000_000),
@@ -339,6 +476,16 @@ class TestCatG(EngineCase):
         declared = other + [ret("ircm", 7, tax_due=165_000)]
         self.assertEqual(cat_g.g12_dividends(self.make(gl=gl, returns=declared), 2024), [])
         self.assertEqual(cat_g.g12_dividends(self.make(gl=gl), 2024), [], "no returns captured")
+        # IRCM withheld at 10 % on the dividends; the IRCM declared on interest
+        # in December must not hide the shortfall.
+        low = other + [
+            ret("ircm", 7, base=1_000_000, tax_due=100_000),
+            ret("ircm", 12, base=300_000, tax_due=49_500),
+        ]
+        found = cat_g.g12_dividends(self.make(gl=gl, returns=low), 2024)
+        self.assertEqual(found[0]["impact"], 65_000)
+        self.assertIn("07/2024 base", found[0]["evidence"])
+        self.assertNotIn("12/2024 base", found[0]["evidence"])
 
     def test_g13_rents(self):
         tb = balanced_tb() + [tb_line("622200", cd=2_400_000), tb_line("401000", cc=2_400_000)]

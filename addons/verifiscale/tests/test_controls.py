@@ -101,6 +101,18 @@ class TestControlRun(VeriFiscaleCase):
         log = self.env["verifiscale.audit.log"].search([("event", "=", "run")])
         self.assertEqual(log.res_id, self.case.id)
 
+    def test_lpf_procedure_optional(self):
+        """A company that does not follow the LPF procedure runs no H control."""
+        self.assertTrue(self.case.lpf_procedure, "on by default")
+        self.company_a.verifiscale_lpf_procedure = False
+        self.assertFalse(self.case.lpf_procedure)
+        self._run()
+        run = self.case.control_run_ids
+        self.assertNotIn("H", run.categories.split(","))
+        self.assertFalse(run.finding_ids.filtered(lambda f: f.code.startswith("H")))
+        with self.assertRaises(UserError):
+            self._run(**{f"cat_{c}": c == "h" for c in "abcdefghi"})
+
     def test_rerun_keeps_history(self):
         self._run()
         self._run(

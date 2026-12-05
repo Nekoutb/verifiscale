@@ -9,6 +9,9 @@ class ResConfigSettings(models.TransientModel):
     verifiscale_gl_access = fields.Boolean(
         related="company_id.verifiscale_gl_access", readonly=False
     )
+    verifiscale_lpf_procedure = fields.Boolean(
+        related="company_id.verifiscale_lpf_procedure", readonly=False
+    )
     verifiscale_accounting_installed = fields.Boolean(
         compute="_compute_verifiscale_accounting_installed"
     )

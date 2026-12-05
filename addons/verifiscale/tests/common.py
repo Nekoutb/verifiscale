@@ -1,10 +1,11 @@
 from odoo.tests import TransactionCase, new_test_user
 
 
-class VeriFiscaleCase(TransactionCase):
+class VeriFiscaleSetup:
     """Two companies, a brigade in company A and one user per role.
 
     Tests act as these restricted users (``with_user``), never as admin.
+    Mixin: put it before the Odoo test class (``TransactionCase``, ``HttpCase``).
     """
 
     @classmethod
@@ -52,3 +53,7 @@ class VeriFiscaleCase(TransactionCase):
         return cls.env["verifiscale.audit.case"].create(
             {"taxpayer_id": taxpayer.id, "company_id": taxpayer.company_id.id, **vals}
         )
+
+
+class VeriFiscaleCase(VeriFiscaleSetup, TransactionCase):
+    """The shared records, for tests that run in one transaction."""

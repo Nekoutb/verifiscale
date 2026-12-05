@@ -7,6 +7,41 @@ from ..core import control, finding, fmt, gl_by_account, top, turnover
 
 SYSCOHADA = "AUDCIF / SYSCOHADA Révisé"
 
+# Opening entries (à-nouveaux): a ledger export often starts with the balances
+# carried forward, booked on the first day in a journal of their own. They are
+# not movements of the year: the trial balance shows them as opening balances.
+# Same journals and labels as the FEC and journal readers (import_readers).
+OPENING_JOURNALS = {"an", "ano", "anv", "anx", "ran", "rano", "anouv", "anouveau", "anouveaux"}
+OPENING_LABEL = re.compile(
+    r"\W*(?:[aà]\W*nouveaux?\b|solde\W+(?:initial|(?:d\W*)?ouverture)|"
+    r"(?:opening|initial)\W+balance)",
+    re.IGNORECASE,
+)
+_NOT_ALNUM = re.compile(r"[\W_]+")
+
+
+def is_opening(line):
+    """Ledger line of an opening (à-nouveau) entry, by its journal or label."""
+    journal = line.get("journal")
+    if journal and _NOT_ALNUM.sub("", journal).lower() in OPENING_JOURNALS:
+        return True
+    return bool(OPENING_LABEL.match(line.get("label") or ""))
+
+
+def movements(lines):
+    """Ledger lines of the year without the opening entries."""
+    return [r for r in lines if not is_opening(r)]
+
+
+def is_rate(data, year):
+    """Income tax rate of the taxpayer for the year: the reduced rate when
+    its turnover is within the limit (CGI art. 17), else the general rate,
+    also when the turnover is not known."""
+    sales = turnover(data.tb.get(year, []))
+    if sales and sales <= data.rates["is_reduced_turnover_limit"]:
+        return data.rates["is_rate_reduced"]
+    return data.rates["is_rate"]
+
 
 @control(
     "A13-1",
@@ -130,17 +165,30 @@ def a1_gl_entries_balanced(data, year):
     needs=("tb", "gl"),
 )
 def a13c_tb_vs_gl(data, year):
+    """Net movement of each account in the trial balance against the ledger.
+    A ledger that starts with opening entries (à-nouveaux) is compared without
+    them, the trial balance showing them as opening balances; when the trial
+    balance counts them in its movements, the whole ledger is compared."""
     tb = data.tb[year]
     if not any(r["period_debit"] or r["period_credit"] for r in tb):
         return []
-    gl = gl_by_account(data.gl[year])
     tb_mov = {r["account_code"]: (r["period_debit"], r["period_credit"]) for r in tb}
-    wrong = []
-    for code in sorted(set(tb_mov) | set(gl)):
-        td, tc = tb_mov.get(code, (0.0, 0.0))
-        gd, gc = gl.get(code, (0.0, 0.0))
-        if abs((td - tc) - (gd - gc)) > data.rates["tolerance"]:
-            wrong.append(f"{code}: TB {fmt(td - tc)} / GL {fmt(gd - gc)}")
+
+    def differences(lines):
+        gl = gl_by_account(lines)
+        wrong = []
+        for code in sorted(set(tb_mov) | set(gl)):
+            td, tc = tb_mov.get(code, (0.0, 0.0))
+            gd, gc = gl.get(code, (0.0, 0.0))
+            if abs((td - tc) - (gd - gc)) > data.rates["tolerance"]:
+                wrong.append(f"{code}: TB {fmt(td - tc)} / GL {fmt(gd - gc)}")
+        return wrong
+
+    lines = data.gl[year]
+    wrong = differences(lines)
+    without_opening = movements(lines)
+    if wrong and len(without_opening) < len(lines):
+        wrong = min(wrong, differences(without_opening), key=len)
     if wrong:
         return [finding(f"{len(wrong)} account(s) differ: {top(wrong)}")]
     return []
@@ -204,29 +252,48 @@ def a_x1_cash_credit(data, year):
 )
 def a9_1_third_party_side(data, year):
     """Debit supplier or credit customer balances are advances to show on the
-    other side of the balance sheet, not to offset (non-compensation)."""
+    other side of the balance sheet, not to offset (non-compensation). The
+    accounts opened for them are on their expected side the other way round:
+    409 (advances paid to suppliers) in debit, 419 (advances received from
+    customers) in credit."""
     odd = []
+    tol = data.rates["tolerance"]
     for r in data.tb[year]:
         balance = r["closing_debit"] - r["closing_credit"]
         code = r["account_code"]
-        if code.startswith("40") and balance > data.rates["tolerance"]:
+        if code.startswith("409"):
+            if balance < -tol:
+                odd.append(f"{code} supplier advances credit {fmt(-balance)}")
+        elif code.startswith("419"):
+            if balance > tol:
+                odd.append(f"{code} customer advances debit {fmt(balance)}")
+        elif code.startswith("40") and balance > tol:
             odd.append(f"{code} supplier debit {fmt(balance)}")
-        elif code.startswith("41") and balance < -data.rates["tolerance"]:
+        elif code.startswith("41") and balance < -tol:
             odd.append(f"{code} customer credit {fmt(-balance)}")
     if odd:
         return [finding(f"Balances on the unexpected side (advances or errors): {top(odd)}")]
     return []
 
 
+SUSPENSE_ACCOUNTS = ("471", "474", "475")
+
+
 @control(
     "A-X2", "A", "Suspense accounts are cleared at year end", f"{SYSCOHADA}, account 47", "medium"
 )
 def a_x2_suspense(data, year):
-    """Not in the 143-control catalogue (engine-only check)."""
+    """Suspense (471), periodic allocation (474) and transitional (475)
+    accounts carry no balance at closing. The other 47 accounts are balance
+    sheet items in their own right: unpaid calls on shares (472), operations
+    for third parties (473), prepaid expenses (476), deferred income (477),
+    translation differences (478, 479).
+
+    Not in the 143-control catalogue (engine-only check)."""
     open_items = [
         (r["account_code"], r["closing_debit"] - r["closing_credit"])
         for r in data.tb[year]
-        if r["account_code"].startswith(("471", "472", "473", "474", "475", "476", "477"))
+        if r["account_code"].startswith(SUSPENSE_ACCOUNTS)
         and abs(r["closing_debit"] - r["closing_credit"]) > data.rates["tolerance"]
     ]
     if open_items:
@@ -538,7 +605,7 @@ def a12_prior_year_corrections(data, year):
                 f"{len(suspects)} prior-year correction(s) booked in the result of the year "
                 f"instead of retained earnings (12): {top(suspects)}. Net expense "
                 f"{fmt(charge)} relates to earlier years and is not deductible.",
-                impact=charge * data.rates["is_rate"],
+                impact=charge * is_rate(data, year),
                 base=base,
             )
         ]

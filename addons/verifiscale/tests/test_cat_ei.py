@@ -352,6 +352,45 @@ class TestCatEIEngine(BaseCase):
         returns = [*clean_returns(), ret("rent_withholding", 1, 1_200_000)]
         self.assertNotIn("E16", self.found(self.data(gl_lines=lines, returns=returns)))
 
+    def test_e16_rate_by_landlord(self):
+        def landlord(name, status):
+            return {"name": name, "status": status, "niu": ""}
+
+        lines = [
+            *clean_gl(),
+            gl("2024-01-05", "622200", debit=12_000_000, label="Loyer", partner="SCI BONANJO"),
+        ]
+        returns = [*clean_returns(), ret("rent_withholding", 1, 600_000)]
+
+        def e16(landlords, lines=lines, returns=returns):
+            d = self.data(gl_lines=lines, returns=returns)
+            d.taxpayer = {"landlords": landlords}
+            return self.found(d).get("E16")
+
+        self.assertFalse(e16([]), "5 % declared: the minimum is covered")
+        self.assertFalse(e16([landlord("Sci Bonanjo", "individual")]))
+        (res,) = e16([landlord("Sci Bonanjo", "other")])
+        self.assertEqual(res["impact"], 600_000, "10 % due, 5 % declared")
+        self.assertIn("SCI BONANJO", res["evidence"].upper())
+        self.assertNotIn("at least", res["evidence"])
+        # Exempt landlord: nothing due, even with nothing declared
+        self.assertFalse(e16([landlord("SCI Bonanjo", "exempt")], returns=clean_returns()))
+        # A landlord that is not recorded keeps the minimum rate
+        more = [*lines, gl("2024-02-05", "622200", debit=2_000_000, label="Loyer dépôt")]
+        (res,) = e16([landlord("SCI Bonanjo", "other")], lines=more)
+        self.assertEqual(res["impact"], 1_200_000 + 100_000 - 600_000)
+        self.assertEqual(res["base"], 14_000_000)
+        self.assertIn("landlords not recorded", res["evidence"])
+        # The landlord is named in the label when the ledger has no partner
+        more[-1]["label"] = "Loyer dépôt M. Essomba Jean"
+        (res,) = e16(
+            [landlord("SCI Bonanjo", "exempt"), landlord("ESSOMBA Jean", "other")],
+            lines=more,
+            returns=clean_returns(),
+        )
+        self.assertEqual(res["impact"], 200_000)
+        self.assertEqual(res["base"], 2_000_000, "exempt rents left out of the base")
+
     def test_e17_e18_levies(self):
         returns = [r for r in clean_returns() if r["tax_type"] != "fne"]
         cfc = next(r for r in returns if r["tax_type"] == "cfc" and r["period"].month == 2)
@@ -380,6 +419,25 @@ class TestCatEIEngine(BaseCase):
         found = self.found(self.data(patente_rate=0.01))
         self.assertEqual(found["I2"][0]["impact"], 200_000)
         self.assertNotIn("I2", self.found(self.data()))
+
+    def test_i2_rate_of_the_taxpayer(self):
+        """The rate recorded on the taxpayer recomputes the notice."""
+        d = self.data()
+        d.taxpayer = {"patente_rate": 0.01, "patente_class": "Classe 3"}
+        (res,) = self.found(d)["I2"]
+        self.assertEqual(res["impact"], 200_000, "50,000,000 × 1 % = 500,000, assessed 300,000")
+        self.assertIn("Classe 3", res["evidence"])
+        d.taxpayer = {"patente_rate": 0.006, "patente_class": "Classe 3"}
+        self.assertNotIn("I2", self.found(d), "the notice is at the recorded rate")
+        # The shortfall of base is valued at the recorded rate too
+        d.taxpayer = {"patente_rate": 0.01, "patente_class": ""}
+        d.years = [YEAR - 1, YEAR]
+        d.tb[YEAR - 1] = [tb("701000", -80_000_000)]
+        impacts = sorted(f["impact"] for f in self.found(d)["I2"])
+        self.assertEqual(impacts, [200_000, 300_000])
+        # No rate recorded: the notice's own rate, as before
+        d.taxpayer = {"patente_rate": 0.0, "patente_class": ""}
+        self.assertEqual([f["impact"] for f in self.found(d)["I2"]], [180_000])
 
     def test_i3_i4_property_tax(self):
         returns = [r for r in clean_returns() if r["tax_type"] != "foncier"]

@@ -100,8 +100,9 @@ class VerifiscaleAuditCase(models.Model):
         "To Fiscal Year", required=True, default=lambda self: fields.Date.today().year - 1
     )
     fiscal_years = fields.Char(compute="_compute_fiscal_years")
+    lpf_procedure = fields.Boolean(related="company_id.verifiscale_lpf_procedure")
     brigade_id = fields.Many2one(
-        "verifiscale.brigade", tracking=True, check_company=True, index=True
+        "verifiscale.brigade", string="Team", tracking=True, check_company=True, index=True
     )
     auditor_ids = fields.Many2many(
         "res.users",
@@ -128,6 +129,7 @@ class VerifiscaleAuditCase(models.Model):
     can_assign = fields.Boolean(compute="_compute_can_assign")
     lpf_progress = fields.Integer("LPF Steps Done", compute="_compute_lpf_progress")
     notes = fields.Html()
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
     dataset_ids = fields.One2many("verifiscale.dataset", "case_id", string="Datasets")
     dataset_count = fields.Integer(compute="_compute_dataset_count")
     gl_available = fields.Boolean(compute="_compute_gl_available")
@@ -301,7 +303,7 @@ class VerifiscaleAuditCase(models.Model):
             and not self.env.su
             and not self.env.user.has_group("verifiscale.group_verifiscale_brigade_chief")
         ):
-            raise AccessError(self.env._("Only a brigade chief can assign or reassign a case."))
+            raise AccessError(self.env._("Only a team lead can assign or reassign a case."))
         return super().write(vals)
 
     def unlink(self):

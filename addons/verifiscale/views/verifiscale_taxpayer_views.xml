@@ -53,6 +53,47 @@
                             <field name="active" invisible="1"/>
                         </group>
                     </group>
+                    <notebook>
+                        <page string="Shareholders" name="shareholders">
+                            <field name="shareholder_ids">
+                                <list editable="bottom">
+                                    <field name="name" placeholder="As written in the ledger"/>
+                                    <field name="kind"/>
+                                    <field name="percentage" sum="Total"/>
+                                    <field name="niu" optional="show"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">
+                                Holdings are read by the controls on shareholder interest
+                                (shareholders holding 25 % or more) and on rent paid to
+                                shareholders (10 % or more). Ledger partners are matched to
+                                the names entered here.
+                            </div>
+                        </page>
+                        <page string="Landlords" name="landlords">
+                            <field name="landlord_ids">
+                                <list editable="bottom">
+                                    <field name="name" placeholder="As written in the ledger"/>
+                                    <field name="status"/>
+                                    <field name="withholding_rate" widget="percentage"/>
+                                    <field name="niu" optional="show"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">
+                                The rent withholding expected is computed landlord by landlord.
+                                Rents paid to a landlord that is not listed are checked at the
+                                lowest rate.
+                            </div>
+                        </page>
+                        <page string="Local Taxes" name="local_taxes">
+                            <group>
+                                <group string="Business Licence (Patente)">
+                                    <field name="patente_class"/>
+                                    <field name="patente_rate"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
                 </sheet>
                 <chatter/>
             </form>

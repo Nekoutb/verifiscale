@@ -12,6 +12,8 @@ from collections import defaultdict
 
 from ..core import closing, control, finding, fmt, movement, result_before_tax, top, turnover
 from ..is_analyses import normalise_name
+from .cat_a import movements
+from .cat_d import vat_books
 
 # Relative gap tolerated between two sources of one figure (rate key
 # "cross_check_ratio"): 1 % of the reference figure.
@@ -36,6 +38,9 @@ IRCM_RATE = 0.165
 TSR_RATE = 0.15
 
 TREASURY = ("50", "51", "52", "53", "54", "55", "56", "57")
+# G8: sales outside the Region in the SYSCOHADA chart (7012 and 7014 goods,
+# 7022 and 7024 finished products... 7062 and 7064 services): exports.
+EXPORT_SALES = re.compile(r"^70[1-6][24]")
 SALARIES = ("661", "662", "663")
 SERVICES = ("62", "63")
 FOREIGN = re.compile(
@@ -82,7 +87,10 @@ def g1_turnover(data, year):
     returns (sum of the bases), turnover in the books (class 70) and the
     turnover of the annual return (annual VAT return captured). Exempt and
     export sales, when declared outside the base, explain a gap. The monthly
-    detail is the VAT reconciliation and D16; missing months are D17."""
+    detail is the VAT reconciliation and D16; missing months are D17.
+
+    No impact: the turnover not declared is the base; the VAT not declared
+    over the year is measured on the VAT accounts by D27, which carries it."""
     books = turnover(data.tb[year])
     monthly = _returns(data, year, "tva")
     annual = _returns(data, year, "tva", kinds=("annual",))
@@ -104,10 +112,11 @@ def g1_turnover(data, year):
     if all(abs(g) <= tol for g in gaps) and len(parts) <= len(gaps) + 1:
         return []
     shortfall = max(gaps[0], 0.0)
+    vat = shortfall * data.rates["vat_rate"]
+    note = f" (VAT at the standard rate {fmt(vat)}: see D27)" if shortfall else ""
     return [
         finding(
-            "Turnover: " + "; ".join(parts) + f". Undeclared turnover {fmt(shortfall)}.",
-            impact=shortfall * data.rates["vat_rate"],
+            "Turnover: " + "; ".join(parts) + f". Undeclared turnover {fmt(shortfall)}{note}.",
             base=shortfall,
             account_code="70",
         )
@@ -248,8 +257,9 @@ def g5_stock_consistency(data, year):
 @control("G6", "G", "Change in cash matches the cash flows booked", "Cross-control", "medium")
 def g6_treasury(data, year):
     """The change in treasury (50-57, closing − opening) equals the net flows
-    booked in the ledger on the same accounts, and internal transfers (58) are
-    cleared at year end. The flows test needs the ledger."""
+    booked in the ledger on the same accounts (opening entries apart: they
+    are balances, not flows), and internal transfers (58) are cleared at year
+    end. The flows test needs the ledger."""
     tb = data.tb[year]
     tol = data.rates["tolerance"]
     results = []
@@ -259,7 +269,7 @@ def g6_treasury(data, year):
         if r["account_code"].startswith(TREASURY)
     )
     change = closing(tb, TREASURY) - opening
-    gl = [r for r in data.gl.get(year, []) if r["account_code"].startswith(TREASURY)]
+    gl = [r for r in movements(data.gl.get(year, [])) if r["account_code"].startswith(TREASURY)]
     if gl:
         flows = sum(r["debit"] - r["credit"] for r in gl)
         if abs(change - flows) > tol:
@@ -407,7 +417,13 @@ def g11_is_instalments(data, year):
     regime; the catalogue's "1/4 × IS N-1" predates that rule). Paid = proofs
     linked to the year's IS instalment returns, plus unlinked IS instalment
     proofs dated February of the year to January of the next. Runs only when
-    instalment returns or proofs were captured (their existence is I6)."""
+    instalment returns or proofs were captured (their existence is I6).
+
+    The yearly gap holds what two detailed controls already count: the
+    instalments declared below the rate, month by month (C2-1, which needs
+    the ledger) and the declared instalments left unpaid (C20-1, which needs
+    instalment payment proofs). The impact here is only what they cannot
+    count for lack of their data."""
     rates = data.rates["minimum_tax_rate"]
     rate = rates.get(data.regime, rates["default"])
     returns = _returns(data, year, "is_instalment", kinds=("monthly", "dmm", "annual"))
@@ -429,11 +445,21 @@ def g11_is_instalments(data, year):
     shortfall = due - paid
     if shortfall <= _ratio_tolerance(data, due):
         return []
+    counted, notes = 0.0, []
+    # C2-1 runs on the ledger once a return of the year is entered.
+    dated = any(r.get("period") and r["period"].year == year for r in data.returns)
+    if data.gl.get(year) and dated and due > declared:
+        counted += due - declared
+        notes.append(f"{fmt(due - declared)} declared below the rate (C2-1)")
+    if declared > paid and any(p["tax_type"] == "is_instalment" for p in data.proofs):
+        counted += declared - paid
+        notes.append(f"{fmt(declared - paid)} declared and not paid (C20-1)")
+    note = f" Counted by the detailed controls: {'; '.join(notes)}." if notes else ""
     return [
         finding(
             f"Instalments due {rate:.1%} × turnover {fmt(sales)} = {fmt(due)}; declared "
-            f"{fmt(declared)}, paid {fmt(paid)}: {fmt(shortfall)} unpaid.",
-            impact=shortfall,
+            f"{fmt(declared)}, paid {fmt(paid)}: {fmt(shortfall)} unpaid.{note}",
+            impact=max(shortfall - counted, 0.0),
             base=shortfall,
             account_code="449",
         )
@@ -452,9 +478,12 @@ def g11_is_instalments(data, year):
 def g12_dividends(data, year):
     """Dividends distributed in the year (credits on 465 Associés, dividendes
     à payer; debits on 6587 per the catalogue) bear IRCM at 16.5 %, declared
-    on the IRCM returns. IRCM declared on other income (interest) can only
-    raise the declared figure, so only a shortfall is flagged. Runs only when
-    returns were captured for the year."""
+    on the IRCM returns. IRCM declared on other income (interest) raises the
+    declared figure and can hide a shortfall on the dividends: each IRCM
+    return is therefore also checked on its own, tax declared against 16.5 %
+    of its base. The larger of the two shortfalls is the impact (a reduced
+    treaty rate, when it applies, explains it). Runs only when returns were
+    captured for the year."""
     if not _has_returns(data, year):
         return []
     gl = data.gl[year]
@@ -464,20 +493,36 @@ def g12_dividends(data, year):
     if dividends <= data.rates["tolerance"]:
         return []
     rate = data.rates.get("ircm_rate", IRCM_RATE)
+    tol = data.rates["tolerance"]
     due = dividends * rate
-    declared = sum(
-        r["tax_due"] or 0.0
+    returns = [
+        r
         for r in data.returns
         if r["tax_type"] == "ircm" and _year_of(r) == year and r["document_kind"] != "notice"
-    )
-    shortfall = due - declared
-    if shortfall <= data.rates["tolerance"]:
+    ]
+    declared = sum(r["tax_due"] or 0.0 for r in returns)
+    shortfall = max(due - declared, 0.0)
+    low = [
+        (r, (r["base"] or 0.0) * rate - (r["tax_due"] or 0.0))
+        for r in returns
+        if (r["base"] or 0.0) * rate - (r["tax_due"] or 0.0) > tol
+    ]
+    below_rate = sum(gap for _r, gap in low)
+    if max(shortfall, below_rate) <= tol:
         return []
+    text = (
+        f"Dividends {fmt(dividends)} × {rate:.1%} = IRCM {fmt(due)}; declared "
+        f"{fmt(declared)}: {fmt(shortfall)} not declared."
+    )
+    if low:
+        text += f" IRCM declared below {rate:.1%} of its base by {fmt(below_rate)}: " + top(
+            f"{r['period']:%m/%Y} base {fmt(r['base'])}, IRCM {fmt(r['tax_due'])}"
+            for r, _gap in low
+        )
     return [
         finding(
-            f"Dividends {fmt(dividends)} × {rate:.1%} = IRCM {fmt(due)}; declared "
-            f"{fmt(declared)}: {fmt(shortfall)} not declared.",
-            impact=shortfall,
+            text,
+            impact=max(shortfall, below_rate),
             base=dividends,
             account_code="465",
         )
@@ -578,22 +623,33 @@ def g14_foreign_services(data, year):
 # --------------------------------------------------------------------- G8, G2
 @control("G8", "G", "VAT collected matches taxable sales", "Analyse", "medium")
 def g8_vat_collected(data, year):
-    """Theoretical VAT on the period's sales (70) against the VAT collected (443):
-    the effective VAT rate on turnover. Exempt and export sales are not known
-    here and must be explained."""
+    """Theoretical VAT on the period's sales (70) against the VAT collected
+    (443, before its settlement into 444): the effective VAT rate on turnover.
+    Sales booked outside the Region (SYSCOHADA 7012, 7014, 7022... 7064) are
+    exports, taxed at the zero rate, and left out of the expected VAT. Other
+    exempt or export sales are not known here and must be explained."""
     tb = data.tb[year]
+    rate = data.rates["vat_rate"]
     sales = -movement(tb, ("70",)) or -closing(tb, ("70",))
-    collected = -movement(tb, ("443",)) or -closing(tb, ("443",))
-    expected = max(sales, 0.0) * data.rates["vat_rate"]
+    export_rows = [r for r in tb if EXPORT_SALES.match(r["account_code"])]
+    exports = -movement(export_rows, ("70",)) or -closing(export_rows, ("70",))
+    exports = min(max(exports, 0.0), max(sales, 0.0))
+    collected, _deducted = vat_books(data, year, closing_fallback=True)
+    expected = max(sales - exports, 0.0) * rate
     gap = expected - collected
     if gap > data.rates["tolerance"] and sales > 0:
+        local = (
+            f"Sales {fmt(sales)} less exports (70x2, 70x4) {fmt(exports)} = {fmt(sales - exports)}"
+            if exports
+            else f"Sales {fmt(sales)}"
+        )
         return [
             finding(
-                f"Sales {fmt(sales)} × {data.rates['vat_rate']:.2%} = {fmt(expected)} expected, "
+                f"{local} × {rate:.2%} = {fmt(expected)} expected, "
                 f"VAT collected (443) {fmt(collected)}; gap {fmt(gap)} (unless exempt or export "
                 "sales explain it).",
                 impact=gap,
-                base=sales - collected / data.rates["vat_rate"],
+                base=gap / rate,
                 account_code="443",
             )
         ]
@@ -608,11 +664,11 @@ def g8_vat_collected(data, year):
     "high",
 )
 def g2_vat_deductible(data, year):
-    """Deductible VAT (445) cannot exceed the VAT rate on purchases and
-    investments of the period."""
+    """Deductible VAT (445, before its settlement into 444) cannot exceed the
+    VAT rate on purchases and investments of the period."""
     tb = data.tb[year]
     purchases = movement(tb, ("60", "61", "62", "63", "21", "22", "23", "24"), exclude=("603",))
-    deducted = movement(tb, ("445",)) or closing(tb, ("445",))
+    _collected, deducted = vat_books(data, year, closing_fallback=True)
     ceiling = max(purchases, 0.0) * data.rates["vat_rate"]
     excess = deducted - ceiling
     if excess > data.rates["tolerance"]:

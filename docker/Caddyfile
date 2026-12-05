@@ -1,0 +1,44 @@
+# VeriFiscale reverse proxy: automatic HTTPS (Let's Encrypt) in front of Odoo.
+# DOMAIN and ACME_EMAIL come from .env through docker-compose.prod.yml.
+# Check this file after a change: see "Reverse proxy" in docs/DEPLOYMENT.md.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Uploads: ledgers of several hundred thousand lines, the legacy archive.
+	request_body {
+		max_size 1GB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# The database manager is disabled in Odoo (list_db = False). Refuse its
+	# pages here too.
+	@dbmanager path /web/database/*
+	handle @dbmanager {
+		respond 404
+	}
+
+	# Live notifications: the websocket (and the old long-polling path) are
+	# served by the gevent process on port 8072.
+	@realtime path /websocket /websocket/* /longpolling/*
+	handle @realtime {
+		reverse_proxy odoo:8072
+	}
+
+	handle {
+		reverse_proxy odoo:8069
+	}
+
+	log {
+		output stdout
+	}
+}

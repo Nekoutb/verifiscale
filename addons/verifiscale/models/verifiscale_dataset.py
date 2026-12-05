@@ -9,10 +9,29 @@ from ..services import import_readers
 
 _logger = logging.getLogger(__name__)
 
-# The 26 file kinds of the current VerifiScale app (its DatasetKind). TB, GL and
-# the fixed-asset and payroll registers go through the mapping pipeline and get line tables;
-# the others are stored as documents.
-LINE_KINDS = ("tb", "gl", "fa", "payroll")
+# The 26 file kinds of the current VerifiScale app (its DatasetKind). The
+# tabular ones go through the mapping pipeline and get line tables: TB, GL, FEC
+# and journals (ledger lines, as the GL), fixed-asset and payroll registers,
+# partner sub-ledgers, aged balances, bank statements and inventory listings.
+# The others are stored as documents.
+LINE_KINDS = (
+    "tb",
+    "gl",
+    "fa",
+    "payroll",
+    "fec",
+    "journal",
+    "sub_ledger_ap",
+    "sub_ledger_ar",
+    "ap_aging",
+    "ar_aging",
+    "bank_statement",
+    "inventory_listing",
+)
+# Kinds supplied in several files for one year (a file per journal, a statement
+# per month or per bank account): a re-import replaces the file of the same
+# name only. For the other kinds the latest file of the year replaces the others.
+MULTI_FILE_KINDS = ("journal", "bank_statement")
 DATASET_KINDS = [
     ("tb", "Trial balance"),
     ("gl", "General ledger"),
@@ -59,6 +78,14 @@ LINE_MODELS = {
     "gl": "verifiscale.gl.line",
     "fa": "verifiscale.fa.line",
     "payroll": "verifiscale.payroll.line",
+    "fec": "verifiscale.gl.line",
+    "journal": "verifiscale.gl.line",
+    "sub_ledger_ap": "verifiscale.subledger.line",
+    "sub_ledger_ar": "verifiscale.subledger.line",
+    "ap_aging": "verifiscale.aging.line",
+    "ar_aging": "verifiscale.aging.line",
+    "bank_statement": "verifiscale.bank.line",
+    "inventory_listing": "verifiscale.inventory.line",
 }
 
 # Files above this number of rows are imported in the background.
@@ -87,6 +114,10 @@ class VerifiscaleDataset(models.Model):
     )
     file = fields.Binary(attachment=True)
     filename = fields.Char()
+    account_code = fields.Char(
+        "Ledger Account",
+        help="Bank statements: the bank account of the books (52x) the statement belongs to.",
+    )
     mapping = fields.Text(help="Column index → field, as JSON.")
     state = fields.Selection(
         [
@@ -106,11 +137,16 @@ class VerifiscaleDataset(models.Model):
     balanced = fields.Boolean(readonly=True)
     balance_ack = fields.Boolean("Imbalance Acknowledged", readonly=True)
     error_message = fields.Text(readonly=True)
+    legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
     has_lines = fields.Boolean(compute="_compute_has_lines")
     tb_line_ids = fields.One2many("verifiscale.tb.line", "dataset_id")
     gl_line_ids = fields.One2many("verifiscale.gl.line", "dataset_id")
     fa_line_ids = fields.One2many("verifiscale.fa.line", "dataset_id")
     payroll_line_ids = fields.One2many("verifiscale.payroll.line", "dataset_id")
+    subledger_line_ids = fields.One2many("verifiscale.subledger.line", "dataset_id")
+    aging_line_ids = fields.One2many("verifiscale.aging.line", "dataset_id")
+    bank_line_ids = fields.One2many("verifiscale.bank.line", "dataset_id")
+    inventory_line_ids = fields.One2many("verifiscale.inventory.line", "dataset_id")
 
     @api.depends("kind", "fiscal_year", "filename", "case_id.name")
     def _compute_name(self):
@@ -146,6 +182,9 @@ class VerifiscaleDataset(models.Model):
         """Replace this dataset's lines with ``records`` and update totals."""
         self.ensure_one()
         totals = import_readers.compute_totals(records, self.kind)
+        if self.kind == "bank_statement":
+            for record in records:
+                record["account_code"] = self.account_code or ""
         self._delete_lines()
         self._insert_lines(records)
         self.write(
@@ -161,16 +200,18 @@ class VerifiscaleDataset(models.Model):
         self._replace_previous()
 
     def _replace_previous(self):
-        """A re-import of the same kind and year replaces the older datasets."""
-        older = self.search(
-            [
-                ("case_id", "=", self.case_id.id),
-                ("kind", "=", self.kind),
-                ("fiscal_year", "=", self.fiscal_year),
-                ("state", "=", "done"),
-                ("id", "!=", self.id),
-            ]
-        )
+        """A re-import of the same kind and year replaces the older datasets
+        (the one of the same file name for kinds supplied in several files)."""
+        domain = [
+            ("case_id", "=", self.case_id.id),
+            ("kind", "=", self.kind),
+            ("fiscal_year", "=", self.fiscal_year),
+            ("state", "=", "done"),
+            ("id", "!=", self.id),
+        ]
+        if self.kind in MULTI_FILE_KINDS:
+            domain.append(("filename", "=", self.filename))
+        older = self.search(domain)
         if older:
             older._delete_lines()
             older.write({"state": "replaced", "line_count": 0})

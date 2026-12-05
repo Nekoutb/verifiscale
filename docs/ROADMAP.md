@@ -39,7 +39,7 @@ VeriFiscale is a **fiscal-audit tool**. It manages **taxpayers** and **audit cas
 | **Supplier invoices** | Bulk reading (AI optional) plus content and form checks (**CGI art. 150, LPF L 8 bis**) |
 | **Reports** | Consolidated findings per case (PDF), donations CSV export |
 | **Reference data** | Insurer and donee registries, **daily BEAC rates** |
-| **Users & roles** | Auditeur ⊂ Superviseur ⊂ Chef de brigade ⊂ Administrateur VerifiScale; brigades; email invitations |
+| **Users & roles** | Auditor ⊂ Supervisor ⊂ Team Lead ⊂ VeriFiscale Administrator; audit teams; email invitations (audit and accounting firms, one Odoo company each, decided 2026-12-05) |
 | **Audit trail** | Change tracking on cases and verdicts, plus an **append-only audit log** |
 | **Same-instance ledger** *(project-owner decision)* | When VeriFiscale runs on the same Odoo as the taxpayer's accounting and this is **allowed**, it can read the General Ledger as an alternative to uploaded files |
 
@@ -140,8 +140,10 @@ VeriFiscale
 │   ├── Consolidated report (PDF)
 │   └── Donations export (CSV)
 └── Configuration                            (Administrateur VerifiScale)
-    ├── Settings                             (AI key & toggle, GL access)
-    ├── Brigades
+    ├── Settings                             (AI key & toggle, GL access, LPF procedure on/off)
+    ├── Teams
+    ├── Sector benchmarks
+    ├── Import from the old VerifiScale
     ├── Control catalogue
     ├── Insurers · Donees                    (shared registries)
     ├── BEAC rates
@@ -257,9 +259,9 @@ All business models have a `company_id` and a global multi-company rule. The sha
 ### Privilege & roles (Odoo 19 privilege pattern; each role includes the one below)
 | Role | Rights |
 |------|--------|
-| **Auditeur** | Cases assigned to them or in their brigade: upload data, run controls, set verdicts and overrides |
-| **Superviseur** | All cases of their brigade; **validate verdicts** ⏳ |
-| **Chef de brigade** | Also **assign cases** and move them to *Rapport / Notifié / Clos* ⏳ |
+| **Auditor** | Cases assigned to them or in their team: upload data, run controls, set verdicts and overrides |
+| **Supervisor** | All cases of their team; **validate verdicts** ⏳ |
+| **Team Lead** | Also **assign cases** and move them to *Rapport / Notifié / Clos* ⏳ |
 | **Administrateur VerifiScale** | All cases of the company, invitations, registries, settings, case deletion (not an Odoo system admin) |
 
 ☑ Separate rights for the four roles, and brigade scoping (spec A4, Q6, Q7), were approved as built on 2026-12-04. They stay **configurable** (separate groups and rules).
@@ -377,7 +379,7 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ Dataset, TB, GL and fixed-asset line models (lean, bulk SQL insert); CSV/XLSX readers; heuristic column mapping (French and English headers)
 - ☑ Mapping step with samples, preview and balance check; acknowledgement for unbalanced files; re-import replaces the previous dataset
 - ☑ Files over 50,000 rows are queued and processed by a cron with progress
-- Deviation: the mapping grid is a standard editable list, not a custom OWL widget.
+- ☑ Mapping grid: OWL widget `verifiscale_mapping_grid` (one card per column with samples, required badge, targets already used disabled), 2026-12-05
 
 ### Phase 2b — Same-instance General Ledger reading · S · ☑ done 2026-12-04
 - ☑ Company setting, guard (Accounting installed + allowed), pull wizard, snapshot into GL and TB datasets, audit-log entry; menu hidden when unavailable; CI job with `account`
@@ -411,7 +413,7 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ Supervisor validation; brigade chief transitions; assignment of auditors and brigade reserved to chiefs and admins
 - ☑ Cases Dashboard (graph, pivot); indexes on hot filters
 - ☑ End-to-end flow test as restricted users only (stories 14–16)
-- Deviation: no browser tour (no Chrome in the image); the flow test drives the same server actions.
+- ☑ Browser tour `verifiscale_audit_flow` as a restricted auditor (upload, mapping, run, findings); Chrome is optional in the image (`INSTALL_CHROME=1`, `docker-compose.browser.yml`) and CI builds with it, 2026-12-05
 - ☑ A4/Q6/Q7 approved as built on 2026-12-04; the rules are in one place (`TRANSITIONS`, `ASSIGNMENT_FIELDS`).
 
 ### Decided with the user (2026-12-04)
@@ -444,9 +446,23 @@ Everything is built in the **same module**. Each phase adds menus, tabs and mode
 - ☑ RAV scale, CFC employer 1.5 %, patente of N assessed on turnover of N-1
 - ☑ Accounts where the catalogue differs from SYSCOHADA Révisé: 4451 VAT on assets (catalogue 4456), 4449 VAT credit (4431), rents 6221/6222 (6232 is leasing), land 22 (21)
 
+### Decided with the user (2026-12-05)
+- ☑ Users (Q2): **audit and accounting firms**. Brigades are shown as **teams** (technical names unchanged); the LPF procedure tab and the H controls are **optional per company** (Settings → Audit Procedure, on by default)
+- ☑ One organisation = one Odoo company (Q5)
+- ☑ Licence stays **LGPL-3** (Q11)
+
+### Completed (2026-12-05, `verifiscale` 19.0.1.4.0)
+- ☑ Captured data: shareholders with holding % (C14-2/3 ≥ 25 %, C18 ≥ 10 %), landlords with status (E16 per landlord), expatriate flag on payroll lines (C13), patente rate and class on the taxpayer (I2), sector benchmarks table (G3, G10; ships empty)
+- ☑ The eight remaining tabular kinds read line by line: FEC and journals (into the ledger; one source of entries per year: GL, else FEC, else journals), supplier and customer sub-ledgers, aged balances, bank statements, inventory listing; reconciliations against the TB and engine-only checks A-X5, A-X6, G-X1 to G-X5
+- ☑ Realistic trial: a seeded trading company (5,955 ledger lines, 114 returns, 246 payroll lines) with 33 irregularities, all caught; false positives on clean books brought from 51 to the 5 expected informational findings; locked in by `tests/test_realistic.py`; demo loader `scripts/load_demo_case.py`
+- ☑ Migration from the old app: `scripts/legacy_export.py` (old database and files to one archive, no passwords) and the admin wizard *Import from the old VerifiScale* (organisation → company, users matched by email or invited, verdicts kept as overrides)
+- ☑ Production deployment: `docker-compose.prod.yml` (PostgreSQL, Odoo, Caddy HTTPS), backup and deploy scripts, [DEPLOYMENT.md](DEPLOYMENT.md)
+
 ### Still open
-- Not in the data: shareholders' holding % (C14, C18), expatriate status (C13), landlord status for the 5 %/10 % rent withholding (E16), patente activity class (I2), sector benchmarks (G3, G10: rate keys left empty)
-- VAT returns entered without their collected / deductible split are still estimated by D22–D24 (enter the split for exact checks)
+- Needs the user: production server, domain, SMTP account; access to the old server to run the export and the switchover date; AI reading checked with the user's own Anthropic key
+- To confirm: rent withholding rates of 5 % (individual landlord) / 10 % (other), taken from the old app's design notes (E16); the patente scale by class is not modelled (rate entered per taxpayer)
+- H8 stays manual (penalty rate depends on the auditor's good-faith assessment)
+- Known overlaps reported by the trial, kept for now: E13 and E14 on the same missing CNPS month; E10 (twice) and G7 on the same unpaid bonuses; the VAT reconciliation still reads VAT after settlement entries (D controls use `cat_d.vat_books`); a comparative N-1 trial balance adds its year to the case
 ---
 
 ## 11. Testing strategy & open technical questions
@@ -466,11 +482,11 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 ### Open technical questions (from the spec, limited to what affects the build)
 | # | Question | Affects |
 |---|----------|---------|
-| Q2 | Users: tax-administration auditors (brigades, LPF) or a firm auditing itself or its clients? | Roles, brigades, LPF tab |
-| Q5 | One organisation = one Odoo company? (proposed: yes) | Multi-company design |
+| Q2 | ☑ Decided 2026-12-05: audit and accounting firms; teams, LPF tab optional per company | Roles, teams, LPF tab |
+| Q5 | ☑ Decided 2026-12-05: one organisation = one Odoo company | Multi-company design |
 | Q6/Q7 | ☑ Decided 2026-12-04: keep brigades and separate Superviseur and Chef de brigade rights | Phase 8 |
 | Q9 | ☑ Decided 2026-12-04: Anthropic kept, opt-in per database with the client's own key | Phase 6 |
-| Q10/Q11 | Source language; licence | Manifest, i18n |
+| Q10/Q11 | Source English with French translation; ☑ licence LGPL-3 (2026-12-05) | Manifest, i18n |
 | — | Full list of the 26 file kinds, case statuses and IS analysis fields | Phases 1–4: read from the current VerifiScale code |
 | — | `queue_job` vs native cron for large imports | Phase 2 |
 
@@ -496,6 +512,7 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-04 | **Provisional items aligned with the current app:** 143-entry catalogue, CGI depreciation table, 26 dataset kinds, Contradictory phase, taxpayer-reply date, BEAC reader; `verifiscale` 19.0.1.1.0, 102 passing tests |
 | 2026-12-04 | **All automatable catalogue controls implemented** (all but H8), payroll register import, invoice mentions and new tax types; `verifiscale` 19.0.1.2.0, 215 passing tests |
 | 2026-12-04 | **VAT returns carry the collected / deductible split** (goods and services, fixed assets, credit brought forward): D22–D24, D26 and the VAT reconciliation compare it exactly; `verifiscale` 19.0.1.3.0, 219 passing tests |
+| 2026-12-05 | **Everything left that needs no outside input:** captured data (shareholders, landlords, expatriates, patente, sector benchmarks), the eight remaining file kinds read line by line, realistic trial with false positives fixed, migration export and import wizard, production deployment files, OWL mapping grid and browser tour, teams and optional LPF procedure for firms; `verifiscale` 19.0.1.4.0, 311 passing tests |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))

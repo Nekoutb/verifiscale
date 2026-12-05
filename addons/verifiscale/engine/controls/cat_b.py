@@ -4,6 +4,7 @@ import re
 
 from ..core import closing, control, finding, fmt, movement, top, turnover
 from ..rates import depreciation_check
+from .cat_a import is_rate
 
 SYSCOHADA = "AUDCIF / SYSCOHADA Révisé"
 
@@ -90,17 +91,31 @@ def b4_1_fa_depreciation(data, year):
 )
 def b4_2_depreciation_charge(data, year):
     """Depreciation must be booked even without profit: the charge of the year
-    (681) must match the register."""
+    (681) must match the register.
+
+    The register at closing no longer lists the assets disposed of during the
+    year, while 681 carries their charge up to the disposal. A charge above
+    the register is therefore accepted up to the depreciation written off in
+    the year (debits of 28): the charge of the year on a disposed asset cannot
+    exceed what was written off with it. Only the rest is flagged."""
+    tb = data.tb[year]
     register = sum(r["depreciation_year"] for r in data.fa[year])
-    ledger = closing(data.tb[year], ("681",))
-    if abs(register - ledger) > data.rates["tolerance"]:
-        excess = ledger - register
-        impact = max(excess, 0.0) * data.rates["is_rate"]
+    ledger = closing(tb, ("681",))
+    excess = ledger - register
+    written_off = sum(r["period_debit"] for r in tb if r["account_code"].startswith("28"))
+    disposals = min(max(excess, 0.0), written_off)
+    excess -= disposals
+    if abs(excess) > data.rates["tolerance"]:
+        note = (
+            f" (after {fmt(disposals)} accepted as the charge on assets disposed of in the year)"
+            if disposals
+            else ""
+        )
         return [
             finding(
-                f"Depreciation booked (681) {fmt(ledger)} ≠ register {fmt(register)}. "
+                f"Depreciation booked (681) {fmt(ledger)} ≠ register {fmt(register)}{note}. "
                 "Depreciation booked above the register is not deductible.",
-                impact=impact,
+                impact=max(excess, 0.0) * is_rate(data, year),
                 base=abs(excess),
                 account_code="681",
             )
@@ -133,7 +148,7 @@ def b_x3_over_depreciated(data, year):
                     f"> {fmt(r['gross_value'])}"
                     for r in over
                 ),
-                impact=excess * data.rates["is_rate"],
+                impact=excess * is_rate(data, year),
                 base=excess,
             )
         ]
@@ -179,7 +194,7 @@ def b_x4_depreciation_rates(data, year):
         results.append(
             finding(
                 text,
-                impact=excess * data.rates["is_rate"],
+                impact=excess * is_rate(data, year),
                 base=excess,
                 account_code=r["account_code"],
             )
@@ -265,7 +280,7 @@ def b3_stock_variation(data, year):
                 f"Account {var} shows {fmt(booked)}, the change in stocks {stock} "
                 f"(opening − closing for purchases, closing − opening for production) is "
                 f"{fmt(expected)}: difference {fmt(booked - expected)}.",
-                impact=max(understated, 0.0) * data.rates["is_rate"],
+                impact=max(understated, 0.0) * is_rate(data, year),
                 base=abs(booked - expected),
                 account_code=var,
             )
@@ -309,7 +324,7 @@ def b8_subsidy_release(data, year):
     return [
         finding(
             text,
-            impact=estimate * data.rates["is_rate"],
+            impact=estimate * is_rate(data, year),
             base=estimate or subsidy,
             account_code="799",
         )

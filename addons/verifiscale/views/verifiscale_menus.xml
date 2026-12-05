@@ -9,7 +9,7 @@
            Audit          Import a file · Datasets · Read Odoo ledger · Run controls · IS analyses
            Compliance     Monthly returns · Payment proofs · IS instalments · Reconciliations · Supplier invoices
            Reporting      Findings analysis · Consolidated report · Donations export
-           Configuration  Settings · Brigades · Control catalogue · Registries · BEAC rates · Users · Audit log
+           Configuration  Settings · Teams · Control catalogue · Registries · BEAC rates · Users · Audit log
     -->
     <menuitem id="menu_verifiscale_root"
               name="VeriFiscale"
@@ -93,7 +93,7 @@
               action="action_verifiscale_finding_analysis"/>
 
     <!-- Configuration -->
-    <menuitem id="menu_verifiscale_brigade" name="Brigades"
+    <menuitem id="menu_verifiscale_brigade" name="Teams"
               parent="menu_verifiscale_config" sequence="20"
               action="action_verifiscale_brigade"/>
     <menuitem id="menu_verifiscale_control" name="Control Catalogue"
@@ -108,9 +108,16 @@
     <menuitem id="menu_verifiscale_beac_rate" name="BEAC Rates"
               parent="menu_verifiscale_config" sequence="50"
               action="action_verifiscale_beac_rate"/>
+    <menuitem id="menu_verifiscale_sector_benchmark" name="Sector Benchmarks"
+              parent="menu_verifiscale_config" sequence="55"
+              action="action_verifiscale_sector_benchmark"/>
     <menuitem id="menu_verifiscale_invite" name="Invite a User"
               parent="menu_verifiscale_config" sequence="15"
               action="action_verifiscale_invite_wizard"
+              groups="verifiscale.group_verifiscale_admin"/>
+    <menuitem id="menu_verifiscale_legacy_import" name="Import Legacy Data"
+              parent="menu_verifiscale_config" sequence="80"
+              action="action_verifiscale_legacy_import_wizard"
               groups="verifiscale.group_verifiscale_admin"/>
     <menuitem id="menu_verifiscale_audit_log" name="Audit Log"
               parent="menu_verifiscale_config" sequence="90"

@@ -5,6 +5,7 @@ import datetime
 from odoo.tests import BaseCase, tagged
 
 from ..engine import core, rates
+from ..engine.controls import cat_d
 from .test_engine import balanced_tb, gl_line, tb_line
 
 D = datetime.date
@@ -87,6 +88,39 @@ def purchase(month, amount, vat, ref, account="601000", label=""):
         gl_line(date, "445200", debit=vat, ref=ref, label=label),
         gl_line(date, "401000", credit=amount + vat, ref=ref, label=label),
     ]
+
+
+def settlement(month, collected, deducted, ref, vat_account="445200"):
+    """Monthly VAT settlement (liquidation): 443 and 445 cleared into 4441
+    (VAT payable) or 4449 (VAT credit)."""
+    date = f"2024-{month:02d}-28"
+    net = collected - deducted
+    label = f"Liquidation TVA {month:02d}/2024"
+    return [
+        gl_line(date, "443100", debit=collected, ref=ref, label=label),
+        gl_line(date, vat_account, credit=deducted, ref=ref, label=label),
+        gl_line(
+            date,
+            "444100" if net >= 0 else "444900",
+            debit=max(-net, 0),
+            credit=max(net, 0),
+            ref=ref,
+            label=label,
+        ),
+    ]
+
+
+def opening(code, debit=0.0, credit=0.0):
+    """Line of the opening entry (à-nouveaux) a ledger export starts with."""
+    return gl_line(
+        "2024-01-01",
+        code,
+        debit=debit,
+        credit=credit,
+        ref="AN1",
+        journal="AN",
+        label="À nouveaux au 01/01/2024",
+    )
 
 
 @tagged("post_install", "-at_install", "verifiscale")
@@ -180,9 +214,25 @@ class TestCatD(BaseCase):
             ),
         ]
         found = self.assertFlags(self.data(invoices=invoices), "D4", 5)
-        self.assertEqual({f["impact"] for f in found}, {192_500})
+        # The VAT of an irregular invoice is counted once, by the first
+        # category F control it fails (invoice_checks): D4 lists the invoice
+        # without counting its VAT again. The test invoices carry no customer
+        # NIU: F1 comes first.
+        self.assertEqual({f["impact"] for f in found}, {0})
+        self.assertEqual({f["base"] for f in found}, {1_000_000})
         self.assertIn("FCA", found[0]["evidence"])
+        self.assertIn("VAT counted under F1", found[0]["evidence"])
         self.assertFlags(self.data(invoices=[invoice()]), "D4", 0)
+
+    def test_d4_dgi_reference_scope(self):
+        """Like F7: no DGI reference is expected on a foreign invoice, nor
+        before e-invoicing started."""
+        imported = invoice(is_import=True, dgi_reference="", customs_ref="DAU-1")
+        self.assertFlags(self.data(invoices=[imported]), "D4", 0)
+        early = self.data(invoices=[invoice(dgi_reference="")])
+        self.assertFlags(early, "D4")
+        early.rates = {**early.rates, "e_invoicing_start": D(2025, 1, 1)}
+        self.assertFlags(early, "D4", 0)
 
     # --------------------------------------------------------------- D5
     def test_d5_withheld(self):
@@ -268,9 +318,29 @@ class TestCatD(BaseCase):
         tb = [tb_line("444900", cd=100_000)]
         invoices = [invoice(payment_method="cash"), invoice(id=2, invoice_number="F2")]
         found = self.assertFlags(self.data(tb=tb, invoices=invoices), "D12")
-        self.assertEqual(found[0]["impact"], 100_000)
+        # The VAT of the cash invoice is already counted as not deductible by
+        # the invoice checks (category F): D12 reports it without impact.
+        self.assertEqual((found[0]["impact"], found[0]["base"]), (0, 192_500))
+        self.assertIn("counted by the invoice checks", found[0]["evidence"])
         self.assertFlags(self.data(tb=[], invoices=invoices), "D12", 0)
         self.assertFlags(self.data(tb=tb, invoices=invoices[1:]), "D12", 0)
+        # A regular invoice below the cash limit: its VAT stays deductible but
+        # cannot back the refund, up to the credit.
+        regular = {
+            "supplier_address": "BP 1 Douala",
+            "supplier_rccm": "RC/DLA/2015/B/1",
+            "customer_name": "ALPHA",
+            "customer_niu": "M051300067890B",
+        }
+        small = invoice(
+            payment_method="cash",
+            amount_untaxed=50_000,
+            amount_vat=9_625,
+            amount_total=59_625,
+            **regular,
+        )
+        found = self.assertFlags(self.data(tb=tb, invoices=[small]), "D12")
+        self.assertEqual(found[0]["impact"], 9_625)
 
     # -------------------------------------------------------------- D14
     def test_d14_nil_returns(self):
@@ -293,6 +363,65 @@ class TestCatD(BaseCase):
         self.assertEqual(found[0]["impact"], 0)
         ok = [vat_return(1, 1_000_000, 96_250)]
         self.assertFlags(self.data(gl=self.ledger(), returns=ok), "D15", 0)
+
+    def test_settlement_and_opening_entries_are_not_vat(self):
+        """Books that settle VAT every month (443 and 445 cleared into 444)
+        and a ledger that starts with the opening entries: the VAT of a month
+        is what was invoiced and deducted, not what the settlement cleared nor
+        the balances carried forward."""
+        gl = (
+            [opening("444100", credit=300_000), opening("521000", debit=300_000)]
+            + self.ledger()
+            + settlement(1, 192_500, 96_250, "L1")
+        )
+        tb = [tb_line("443100", pd=192_500, pc=192_500), tb_line("445200", pd=96_250, pc=96_250)]
+        tb.append(tb_line("444100", cc=96_250))
+        exact = [split_return(1, 1_000_000, collected=192_500, deductible=96_250)]
+        for code in ("D14", "D15", "D16", "D22", "D23", "D24", "D27"):
+            self.assertFlags(self.data(tb=tb, gl=gl, returns=exact), code, 0)
+        # Under-declared: the gaps are measured on the VAT invoiced.
+        under = [split_return(1, 1_000_000, collected=150_000, deductible=96_250)]
+        data = self.data(tb=tb, gl=gl, returns=under)
+        self.assertEqual(self.assertFlags(data, "D22")[0]["base"], 42_500)
+        self.assertEqual(self.assertFlags(data, "D15")[0]["base"], 42_500)
+        self.assertEqual(self.assertFlags(data, "D27")[0]["impact"], 42_500)
+        # Without the ledger, the trial balance gives the same yearly gap: the
+        # net VAT settled is what 444 received.
+        self.assertEqual(
+            self.assertFlags(self.data(tb=tb, returns=under), "D27")[0]["impact"], 42_500
+        )
+        self.assertFlags(self.data(tb=tb, returns=exact), "D27", 0)
+
+    def test_vat_books(self):
+        gl = self.ledger() + settlement(1, 192_500, 96_250, "L1")
+        self.assertEqual(list(cat_d._settlements(gl)), [("OD", "L1")])
+        # An entry that moves 444 with accounts outside 44 is not a settlement,
+        # nor is the payment of the VAT.
+        other = [
+            gl_line("2024-01-20", "443100", debit=192_500, ref="X1"),
+            gl_line("2024-01-20", "444100", credit=100_000, ref="X1"),
+            gl_line("2024-01-20", "758000", credit=92_500, ref="X1"),
+            gl_line("2024-02-15", "444100", debit=96_250, ref="B1"),
+            gl_line("2024-02-15", "521000", credit=96_250, ref="B1"),
+        ]
+        self.assertEqual(cat_d._settlements(other), {})
+        tb = [
+            tb_line("443100", pd=192_500, pc=192_500),
+            tb_line("445200", pd=96_250, pc=96_250),
+            tb_line("444100", cc=96_250),
+        ]
+        self.assertEqual(cat_d.vat_books(self.data(tb=tb, gl=gl), 2024), (192_500, 96_250))
+        self.assertEqual(cat_d.vat_books(self.data(tb=tb), 2024), (192_500, 96_250))
+        # A month in credit: the settlement debits the VAT credit (4449).
+        credit_tb = [
+            tb_line("443100", pd=100_000, pc=100_000),
+            tb_line("445200", pd=150_000, pc=150_000),
+            tb_line("444900", cd=50_000),
+        ]
+        self.assertEqual(cat_d.vat_books(self.data(tb=credit_tb), 2024), (100_000, 150_000))
+        # Books without settlement entries: the net movements.
+        plain = [tb_line("443100", cc=192_500), tb_line("445200", cd=96_250)]
+        self.assertEqual(cat_d.vat_books(self.data(tb=plain), 2024), (192_500, 96_250))
 
     def test_d22_collected(self):
         under = [vat_return(1, 600_000, 19_250)]
@@ -320,6 +449,43 @@ class TestCatD(BaseCase):
         full = [vat_return(m, 500_000, 96_250) for m in range(1, 13)]
         self.assertFlags(self.data(tb=tb, returns=full), "D27", 0)
         self.assertFlags(self.data(tb=tb), "D27", 0)
+        # Returns entered for another year only: nothing is known of 2024
+        # (the missing returns are D17's finding), no VAT is counted.
+        other_year = [vat_return(m, 500_000, 96_250, year=2023) for m in range(1, 13)]
+        self.assertFlags(self.data(tb=tb, returns=other_year), "D27", 0)
+        self.assertFlags(self.data(tb=tb, returns=other_year), "D17")
+        # Monthly returns of another tax entered for 2024, no VAT return: the
+        # VAT of the books was not declared.
+        payroll = [{**vat_return(1, 1_000_000, 100_000), "tax_type": "irpp"}]
+        found = self.assertFlags(self.data(tb=tb, returns=payroll), "D27")
+        self.assertEqual(found[0]["impact"], 1_155_000)
+
+    # --------------------------------------------------------------- D3
+    def test_d3_vat_unpaid(self):
+        """The VAT of December, payable by 15 January, is not unpaid VAT."""
+        tb = [tb_line("444100", cc=500_000, pd=3_000_000, pc=3_500_000)]
+        december = [vat_return(12, 2_000_000, 500_000)]
+        self.assertFlags(self.data(tb=tb, returns=december), "D3", 0)
+        found = self.assertFlags(
+            self.data(tb=tb, returns=[vat_return(12, 2_000_000, 380_000)]), "D3"
+        )
+        self.assertEqual(found[0]["base"], 120_000)
+        # No December return: the credits of 4441 booked in December.
+        gl = [
+            gl_line("2024-11-30", "444100", credit=400_000, ref="L11"),
+            gl_line("2024-12-15", "444100", debit=400_000, ref="B12"),
+            gl_line("2024-12-31", "444100", credit=350_000, ref="L12"),
+        ]
+        found = self.assertFlags(self.data(tb=tb, gl=gl), "D3")
+        self.assertEqual(found[0]["base"], 150_000)
+        # Trial balance alone: more than two average months of VAT payable.
+        self.assertFlags(self.data(tb=tb), "D3", 0)  # 500 000 < 3.5 M / 6
+        late = [tb_line("444100", cc=1_500_000, pd=2_000_000, pc=3_500_000)]
+        found = self.assertFlags(self.data(tb=late), "D3")
+        self.assertEqual(found[0]["base"], round(1_500_000 - 3_500_000 / 6))
+        # A trial balance without movements: the whole balance, as before.
+        bare = [tb_line("444100", cc=500_000, pd=0, pc=0)]
+        self.assertEqual(self.assertFlags(self.data(tb=bare), "D3")[0]["base"], 500_000)
 
     # -------------------------------------------------------------- D16
     def test_d16_turnover(self):
@@ -333,6 +499,29 @@ class TestCatD(BaseCase):
         self.assertFlags(self.data(tb=tb, returns=[annual]), "D16")
         annual["base"] = 12_000_000
         self.assertFlags(self.data(tb=tb, returns=[annual]), "D16", 0)
+        # The base of the annual income tax return is the taxable result
+        # (C22), not a turnover.
+        income_tax = {**annual, "tax_type": "is", "base": 1_500_000}
+        self.assertFlags(self.data(tb=tb, returns=[income_tax]), "D16", 0)
+
+    def test_d16_other_taxable_income(self):
+        """The VAT base also holds the proceeds of asset disposals (82) and
+        other operating income (75): declared above the sales up to them is
+        regular, beyond is turnover declared and not booked."""
+        gl = sale(1, 1_000_000, 192_500, "S1") + [
+            gl_line("2024-01-20", "485000", debit=596_250, ref="C1"),
+            gl_line("2024-01-20", "822000", credit=500_000, ref="C1"),
+            gl_line("2024-01-20", "443100", credit=96_250, ref="C1"),
+        ]
+        self.assertFlags(self.data(gl=gl, returns=[vat_return(1, 1_500_000)]), "D16", 0)
+        self.assertFlags(self.data(gl=gl, returns=[vat_return(1, 1_000_000)]), "D16", 0)
+        found = self.assertFlags(self.data(gl=gl, returns=[vat_return(1, 1_800_000)]), "D16")
+        self.assertEqual(found[0]["base"], 300_000)
+        self.assertIn("declared and not booked", found[0]["evidence"])
+        # Trial balance alone, the 12 months declared.
+        tb = [tb_line("701000", cc=12_000_000), tb_line("822000", cc=500_000)]
+        twelve = [vat_return(m, 1_000_000) for m in range(1, 12)] + [vat_return(12, 1_500_000)]
+        self.assertFlags(self.data(tb=tb, returns=twelve), "D16", 0)
 
     # -------------------------------------------------------------- D17
     def test_d17_missing(self):

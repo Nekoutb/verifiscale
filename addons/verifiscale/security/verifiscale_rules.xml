@@ -4,13 +4,28 @@
         <!-- Global multi-company rules (spec weakness 1): apply to every user,
              including administrators, and to reads by ID, writes and exports. -->
         <record id="rule_verifiscale_brigade_company" model="ir.rule">
-            <field name="name">VeriFiscale brigade: multi-company</field>
+            <field name="name">VeriFiscale team: multi-company</field>
             <field name="model_id" ref="model_verifiscale_brigade"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
         <record id="rule_verifiscale_taxpayer_company" model="ir.rule">
             <field name="name">VeriFiscale taxpayer: multi-company</field>
             <field name="model_id" ref="model_verifiscale_taxpayer"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_taxpayer_shareholder_company" model="ir.rule">
+            <field name="name">VeriFiscale taxpayer shareholder: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_taxpayer_shareholder"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_taxpayer_landlord_company" model="ir.rule">
+            <field name="name">VeriFiscale taxpayer landlord: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_taxpayer_landlord"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_verifiscale_sector_benchmark_company" model="ir.rule">
+            <field name="name">VeriFiscale sector benchmark: multi-company</field>
+            <field name="model_id" ref="model_verifiscale_sector_benchmark"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
         <record id="rule_verifiscale_audit_case_company" model="ir.rule">
@@ -24,11 +39,11 @@
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
 
-        <!-- Brigade scoping (spec Q6/Q7, confirmed 2026-12-04): auditors, supervisors and
-             brigade chiefs see the cases assigned to them, created by them, or
-             belonging to a brigade they are a member or chief of. -->
+        <!-- Team scoping (spec Q6/Q7, confirmed 2026-12-04): auditors, supervisors and
+             team leads see the cases assigned to them, created by them, or
+             belonging to a team they are a member or lead of. -->
         <record id="rule_verifiscale_audit_case_brigade" model="ir.rule">
-            <field name="name">VeriFiscale case: own and brigade cases</field>
+            <field name="name">VeriFiscale case: own and team cases</field>
             <field name="model_id" ref="model_verifiscale_audit_case"/>
             <field name="groups" eval="[(4, ref('group_verifiscale_auditor'))]"/>
             <field name="domain_force">['|', '|', '|',
