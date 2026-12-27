@@ -45,6 +45,7 @@ from collections import defaultdict
 
 from ..core import add_months, closing, control, finding, fmt, movement, starts, top, turnover
 from ..invoice_checks import invoice_issues
+from ..rates import get_rates
 from .cat_a import movements
 
 # ------------------------------------------------------------------ rates
@@ -71,7 +72,7 @@ OTHER_TAXABLE_INCOME = ("75", "82")
 # annual income tax return (is) is the taxable result (C22).
 TURNOVER_RETURNS = ("tva", "is_instalment", "other")
 FIXED_ASSETS = ("21", "23", "24")  # depreciable fixed assets (land 22 bears no VAT)
-NON_REAL_REGIMES = ("simplifie", "simplified", "liberatoire")
+NON_REAL_REGIMES = ("simplifie", "simplified", "liberatoire", "igs")
 MONTHLY_KINDS = ("monthly", "dmm")
 
 
@@ -362,10 +363,16 @@ def d1_vat_rate(data, year):
     """Entry by entry, VAT collected (443) over the sales credited (70) must
     equal the legal rate (17.5 % + 10 % CAC = 19.25 %) within ± 0.5 point.
     Entries without VAT (exempt or export sales) are not checked here (see
-    G8). An entry mixing taxed and exempt lines shows a lower rate."""
+    G8). An entry mixing taxed and exempt lines shows a lower rate.
+    From 2026 the reduced rate of 10 % (art. 142 (4), social housing only) is
+    not a rate error: those entries are listed apart, without impact, for
+    the auditor to check that they qualify (individual buyer, first home,
+    tax quitus)."""
     vat_rate = data.rates["vat_rate"]
+    reduced = get_rates(year)["vat_reduced_rates"]
     tol_rate = _rate(data, "vat_rate_tolerance", VAT_RATE_TOLERANCE)
     items, impact, base = [], 0.0, 0.0
+    reduced_items, reduced_base = [], 0.0
     for (_journal, ref), lines in sorted(_entries(data.gl[year]).items()):
         sales = _net(lines, ("70",), credit=True)
         vat = _net(lines, COLLECTED, credit=True)
@@ -374,20 +381,37 @@ def d1_vat_rate(data, year):
         rate = vat / sales
         if abs(rate - vat_rate) <= tol_rate:
             continue
+        if any(abs(rate - r) <= tol_rate for r in reduced):
+            reduced_base += sales
+            reduced_items.append(f"{ref}: VAT {fmt(vat)} on sales {fmt(sales)} = {rate:.2%}")
+            continue
         base += sales
         impact += max(vat_rate - rate, 0.0) * sales
         items.append(f"{ref}: VAT {fmt(vat)} on sales {fmt(sales)} = {rate:.2%}")
-    if not items:
-        return []
-    return [
-        finding(
-            f"{len(items)} sales entr(y/ies) with a VAT rate other than {vat_rate:.2%}: "
-            + top(items),
-            impact=impact,
-            base=base,
-            account_code="443",
+    results = []
+    if items:
+        results.append(
+            finding(
+                f"{len(items)} sales entr(y/ies) with a VAT rate other than {vat_rate:.2%}: "
+                + top(items),
+                impact=impact,
+                base=base,
+                account_code="443",
+            )
         )
-    ]
+    if reduced_items:
+        results.append(
+            finding(
+                f"{len(reduced_items)} sales entr(y/ies) at the reduced VAT rate: check each is "
+                "a social-housing operation that qualifies (art. 142 (4): sale or loan "
+                "interest for an individual's first home with the tax quitus, or rent by a "
+                "public or semi-public developer): " + top(reduced_items),
+                base=reduced_base,
+                account_code="443",
+                severity="medium",
+            )
+        )
+    return results
 
 
 @control("D2", "D", "VAT is charged under the real regime only", "CGI art. 132", "high")

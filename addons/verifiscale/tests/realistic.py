@@ -37,6 +37,8 @@ VAT = 0.1925
 IS_RATE = 0.275  # 25 % + 10 % CAC: turnover below 3 bn
 INSTALMENT_RATE = 0.022
 IRCM = 0.165
+# IRCM on dividends of a company with turnover within 3 bn: 10 % + CAC (CGI art. 70 (2))
+IRCM_DIVIDENDS = 0.11
 TSR = 0.15
 
 TAXPAYER = {
@@ -567,7 +569,7 @@ ANOMALIES = {
         "6 000 000 of technical assistance from a non-resident: no TSR, no VAT self-assessed",
         ("G14", "D25", "C11"),
     ),
-    "ircm_underdeclared": ("IRCM on dividends withheld at 10 % instead of 16.5 %", ("G12",)),
+    "ircm_underdeclared": ("IRCM on dividends withheld at 5 % instead of 11 %", ("G12",)),
     "lpf_dates": (
         "fieldwork 10 days after the notice, reassessment 75 days after fieldwork",
         ("H2", "H6"),
@@ -1494,7 +1496,7 @@ class _Sim:
                 ("121000", 0, result - reserve - dividends),
             ],
         )
-        ircm = round(dividends * (0.10 if "ircm_underdeclared" in self.an else IRCM))
+        ircm = round(dividends * (0.05 if "ircm_underdeclared" in self.an else IRCM_DIVIDENDS))
         self.pay(
             datetime.date(year, 7, 10),
             f"Paiement des dividendes {year - 1} aux associés",

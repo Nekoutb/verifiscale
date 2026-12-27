@@ -61,13 +61,15 @@
                                     <field name="kind"/>
                                     <field name="percentage" sum="Total"/>
                                     <field name="niu" optional="show"/>
+                                    <field name="tax_haven" optional="show"/>
                                 </list>
                             </field>
                             <div class="text-muted">
                                 Holdings are read by the controls on shareholder interest
-                                (shareholders holding 25 % or more) and on rent paid to
-                                shareholders (10 % or more). Ledger partners are matched to
-                                the names entered here.
+                                (shareholders holding 25 % or more), on rent paid to
+                                shareholders (10 % or more) and on IRCM on dividends
+                                (30 % on the share of tax-haven shareholders). Ledger
+                                partners are matched to the names entered here.
                             </div>
                         </page>
                         <page string="Landlords" name="landlords">

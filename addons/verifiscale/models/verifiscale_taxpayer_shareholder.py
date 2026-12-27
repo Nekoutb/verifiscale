@@ -6,8 +6,9 @@ class VerifiscaleTaxpayerShareholder(models.Model):
     """A shareholder of a taxpayer and its holding.
 
     Read by the controls on shareholder interest (CGI art. 7-B: holders of
-    25 % or more) and on rent paid to shareholders (CGI art. 7-A-2: holders of
-    10 % or more). Ledger partners are matched to ``name``.
+    25 % or more), on rent paid to shareholders (CGI art. 7-A-2: holders of
+    10 % or more) and on IRCM on dividends (CGI art. 70: tax-haven
+    shareholders). Ledger partners are matched to ``name``.
     """
 
     _name = "verifiscale.taxpayer.shareholder"
@@ -35,6 +36,11 @@ class VerifiscaleTaxpayerShareholder(models.Model):
         help="Share of the capital held, directly or indirectly.",
     )
     niu = fields.Char("NIU")
+    tax_haven = fields.Boolean(
+        "Tax Haven",
+        help="Domiciled or established in a tax haven (CGI art. 8 ter): dividends paid to "
+        "this shareholder bear IRCM at 30 % + CAC (CGI art. 70).",
+    )
 
     _percentage_range = models.Constraint(
         "CHECK(percentage > 0 AND percentage <= 100)",

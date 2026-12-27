@@ -1,6 +1,6 @@
 """Adapter: Odoo case records → engine.CaseData → engine.run."""
 
-from ..engine import core, rates
+from ..engine import core, is_analyses, rates
 
 TB_FIELDS = [
     "account_code",
@@ -219,6 +219,12 @@ def build_case_data(case, add_backs=None):
     years = list(range(case.year_from, case.year_to + 1))
     data = core.CaseData(years=years, rates=rates.get_rates(case.year_to))
     data.regime = case.taxpayer_id.regime or "reel"
+    data.sports_donees = {
+        is_analyses.normalise_name(d.name)
+        for d in env["verifiscale.donee"]
+        .sudo()
+        .search([("sports", "=", True), ("approved", "=", True)])
+    }
     labels = {f: case._fields[f].get_description(env)["string"] for f in LPF_FIELDS}
     data.case = {f: case[f] or None for f in LPF_FIELDS}
     data.case.update({"case_type": case.case_type, "state": case.state, "date_labels": labels})
@@ -313,11 +319,9 @@ def add_registries(env, data):
     data.insurers = {
         normalise_name(name) for name in env["verifiscale.insurer"].sudo().search([]).mapped("name")
     }
-    data.donees = {
-        normalise_name(d.name): d.approved
-        for d in env["verifiscale.donee"].sudo().with_context(active_test=False).search([])
-        if d.active or not d.approved
-    }
+    donees = env["verifiscale.donee"].sudo().with_context(active_test=False).search([])
+    data.donees = {normalise_name(d.name): d.approved for d in donees if d.active or not d.approved}
+    data.sports_donees = {normalise_name(d.name) for d in donees if d.active and d.sports}
     Rate = env["verifiscale.beac.rate"]
     for year in data.years:
         rate = Rate._rate_at(f"{year}-12-31")

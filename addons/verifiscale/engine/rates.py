@@ -1,7 +1,11 @@
 """All tax rates and thresholds in one place (yearly Loi de Finances update).
 
-Values are for CGI 2025, confirmed by the user on 2026-12-04. The depreciation
-table is the CGI art. 7 table used by the current VerifiScale app.
+Values are for CGI 2025, confirmed by the user on 2026-12-04, updated to the
+CGI 2026 text (docs/cgi-2026/) on 2026-12-27 at the user's request. Rules that
+the Finance Law 2026 introduced apply from fiscal year 2026 (``BY_YEAR``);
+2026 rules not listed in the LF 2026 circular predate it and apply to every
+year. The depreciation table is the CGI art. 7 table used by the current
+VerifiScale app.
 A yearly change is an edit here plus a module version bump.
 """
 
@@ -17,13 +21,27 @@ BASE = {
     "is_rate_reduced": 0.275,
     "is_reduced_turnover_limit": 3_000_000_000,
     # Minimum tax (minimum de perception) on turnover, CAC included
-    "minimum_tax_rate": {"reel": 0.022, "simplifie": 0.055, "default": 0.022},
+    # (art. 21-23; IGS taxpayers pay a 2 % + CAC instalment, art. 21 (1) d)
+    "minimum_tax_rate": {"reel": 0.022, "simplifie": 0.055, "igs": 0.022, "default": 0.022},
     # Cash payments: expenses paid in cash from this amount are not deductible
     "cash_payment_limit": 100_000,
     # Small equipment: items from this amount should be capitalised
     "small_equipment_limit": 500_000,
     # Donations: deductible up to this share of turnover, approved donees only
     "donation_turnover_ratio": 0.005,
+    # Donations to elite sports clubs and approved sports bodies: own, higher
+    # limit (CGI 2026 art. 7-A-5)
+    "donation_sports_turnover_ratio": 0.05,
+    # IRCM on dividends (art. 70): 15 % + CAC; 10 % + CAC when the paying
+    # company's turnover is at most 3 bn; 30 % + CAC to a shareholder in a tax
+    # haven (art. 8 ter)
+    "ircm_dividend_rate": 0.165,
+    "ircm_dividend_rate_reduced": 0.11,
+    "ircm_dividend_reduced_turnover_limit": 3_000_000_000,
+    "ircm_tax_haven_rate": 0.33,
+    # Reduced VAT rates accepted on sales entries (art. 142 (4)); none before
+    # the Finance Law 2026 (social housing was exempt until 2025-12-31)
+    "vat_reduced_rates": (),
     # Shareholder current-account interest: deductible up to BEAC rate + margin
     "shareholder_interest_margin": 0.02,
     "beac_rate_default": 0.035,
@@ -38,13 +56,22 @@ BASE = {
     "tolerance": 1.0,
 }
 
-# Year-specific overrides, e.g. {2026: {"vat_rate": 0.1925}}
-BY_YEAR = {}
+# Year-specific overrides: rules introduced by a Finance Law, from its year on.
+BY_YEAR = {
+    # LF 2026: reduced VAT rate of 10 % on social housing (art. 142 (4)). The
+    # code does not say whether the CAC is added to it: 10 % and 11 % are both
+    # accepted.
+    2026: {"vat_reduced_rates": (0.10, 0.11)},
+}
 
 
 def get_rates(year=None):
+    """Rates for ``year``: BASE plus every BY_YEAR override up to that year."""
     rates = dict(BASE)
-    rates.update(BY_YEAR.get(year, {}))
+    if year is not None:
+        for since in sorted(BY_YEAR):
+            if since <= year:
+                rates.update(BY_YEAR[since])
     return rates
 
 

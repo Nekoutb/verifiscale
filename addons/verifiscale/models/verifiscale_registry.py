@@ -36,6 +36,12 @@ class VerifiscaleDonee(models.Model):
         default=True, help="Donations to this donee are deductible (within the limit)."
     )
     approval_ref = fields.Char("Approval Reference")
+    sports = fields.Boolean(
+        "Elite Sports",
+        help="Club in the official national elite competitions, or approved body organising "
+        "official sports competitions: donations are deductible up to 5 % of turnover "
+        "instead of 0.5 % (CGI art. 7-A-5).",
+    )
     active = fields.Boolean(default=True)
     legacy_ref = fields.Char(index=True, copy=False, readonly=True)  # id in the legacy app
 

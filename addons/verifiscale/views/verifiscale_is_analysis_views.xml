@@ -141,6 +141,7 @@
                 <field name="niu"/>
                 <field name="approved"/>
                 <field name="approval_ref"/>
+                <field name="sports"/>
                 <field name="active" widget="boolean_toggle"/>
             </list>
         </field>
@@ -151,8 +152,9 @@
         <field name="view_mode">list</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Add a donee</p>
-            <p>Donations are deductible only to approved donees, within the limit. The registry is
-               shared by all companies.</p>
+            <p>Donations are deductible only to approved donees, within the limit: 0.5 % of
+               turnover, or 5 % for elite sports clubs and approved sports bodies. The registry
+               is shared by all companies.</p>
         </field>
     </record>
 

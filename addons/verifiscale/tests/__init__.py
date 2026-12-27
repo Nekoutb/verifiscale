@@ -8,6 +8,7 @@ from . import (
     test_cat_d,
     test_cat_ei,
     test_cat_fg,
+    test_cgi_2026,
     test_compliance,
     test_controls,
     test_engine,

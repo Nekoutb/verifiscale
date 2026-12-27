@@ -41,6 +41,7 @@ DEFAULTS = {
     "fne_rate": 0.01,
     # Withholding at source
     "public_withholding_rate": 0.055,  # art. 92: payments by the State, CTD, EPA
+    "public_withholding_rate_igs": 0.022,  # art. 92: 2 % + CAC for IGS taxpayers
     "public_withholding_limit": 5_000_000,
     "fees_withholding_rate": 0.05,  # art. 92 bis: fees of liberal professions
     "agents_withholding_rate": 0.10,  # art. 93 bis: agents and direct sellers
@@ -561,14 +562,16 @@ def entries(gl):
     needs=("gl",),
 )
 def e5_public_withholding(data, year):
-    """The State, CTD and EPA withhold 5.5 % on the invoices they pay. The
+    """The State, CTD and EPA withhold 5.5 % on the invoices they pay (2.2 %
+    when the taxpayer is under the IGS regime, CGI 2026 art. 92). The
     ledger has no flag for public customers, so the closest check is: customer
     settlements (credit 41) whose partner or label names a public body, under
     the 5 M limit, in an entry without any tax account (44) debited for the
     withholding: the receipt may be booked net and the tax credit lost or the
     turnover understated."""
     limit = rate(data, "public_withholding_limit")
-    pct = rate(data, "public_withholding_rate")
+    igs = (data.taxpayer or {}).get("regime") == "igs" or data.regime == "igs"
+    pct = rate(data, "public_withholding_rate_igs" if igs else "public_withholding_rate")
     flagged = []
     for _key, rows in entries(data.gl[year]).items():
         if any(r["account_code"].startswith("44") and r["debit"] > 0 for r in rows):

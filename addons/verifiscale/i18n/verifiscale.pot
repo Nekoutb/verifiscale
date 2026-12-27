@@ -1,6 +1,3 @@
-# Translation of Odoo Server.
-# This file contains the translation of the following modules:
-# 	* verifiscale
 #
 msgid ""
 msgstr ""
@@ -1166,6 +1163,14 @@ msgid "Closing debit"
 msgstr ""
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_donee__sports
+msgid ""
+"Club in the official national elite competitions, or approved body "
+"organising official sports competitions: donations are deductible up to 5 % "
+"of turnover instead of 0.5 % (CGI art. 7-A-5)."
+msgstr ""
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__code
@@ -1834,6 +1839,13 @@ msgid "Documents"
 msgstr ""
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer_shareholder__tax_haven
+msgid ""
+"Domiciled or established in a tax haven (CGI art. 8 ter): dividends paid to "
+"this shareholder bear IRCM at 30 % + CAC (CGI art. 70)."
+msgstr ""
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_is_analysis__kind__donations
 msgid "Donations"
 msgstr ""
@@ -1841,8 +1853,9 @@ msgstr ""
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_donee
 msgid ""
-"Donations are deductible only to approved donees, within the limit. The registry is\n"
-"               shared by all companies."
+"Donations are deductible only to approved donees, within the limit: 0.5 % of\n"
+"               turnover, or 5 % for elite sports clubs and approved sports bodies. The registry\n"
+"               is shared by all companies."
 msgstr ""
 
 #. module: verifiscale
@@ -1903,6 +1916,11 @@ msgstr ""
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_taxpayer
 msgid "Each taxpayer is identified by its NIU, unique within your company."
+msgstr ""
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_donee__sports
+msgid "Elite Sports"
 msgstr ""
 
 #. module: verifiscale
@@ -2301,6 +2319,11 @@ msgid "General ledger"
 msgstr ""
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer__regime__igs
+msgid "General synthetic tax (IGS)"
+msgstr ""
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/models/verifiscale_is_analysis.py:0
 msgid "Give a reason for each override."
@@ -2424,9 +2447,10 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
 msgid ""
 "Holdings are read by the controls on shareholder interest\n"
-"                                (shareholders holding 25 % or more) and on rent paid to\n"
-"                                shareholders (10 % or more). Ledger partners are matched to\n"
-"                                the names entered here."
+"                                (shareholders holding 25 % or more), on rent paid to\n"
+"                                shareholders (10 % or more) and on IRCM on dividends\n"
+"                                (30 % on the share of tax-haven shareholders). Ledger\n"
+"                                partners are matched to the names entered here."
 msgstr ""
 
 #. module: verifiscale
@@ -4778,6 +4802,11 @@ msgstr ""
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__tax_effort_min
 msgid "Tax Effort Min (%)"
+msgstr ""
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__tax_haven
+msgid "Tax Haven"
 msgstr ""
 
 #. module: verifiscale
