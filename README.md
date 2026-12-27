@@ -25,6 +25,6 @@ Open http://localhost:8069 and log in to `verifiscale_dev`. Run the tests:
 ```
 addons/verifiscale/   the Odoo module
 docker/               Dockerfile, odoo.conf, extra requirements
-docs/                 roadmap, conventions, specification
+docs/                 roadmap, conventions, specification, full legal texts (cgi-2026/, syscohada/)
 scripts/dev.ps1       developer helper
 ```
