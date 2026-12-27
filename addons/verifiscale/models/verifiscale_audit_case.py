@@ -94,10 +94,16 @@ class VerifiscaleAuditCase(models.Model):
         tracking=True,
     )
     year_from = fields.Integer(
-        "From Fiscal Year", required=True, default=lambda self: fields.Date.today().year - 1
+        "From Fiscal Year",
+        required=True,
+        default=lambda self: fields.Date.today().year - 1,
+        aggregator=False,
     )
     year_to = fields.Integer(
-        "To Fiscal Year", required=True, default=lambda self: fields.Date.today().year - 1
+        "To Fiscal Year",
+        required=True,
+        default=lambda self: fields.Date.today().year - 1,
+        aggregator=False,
     )
     fiscal_years = fields.Char(compute="_compute_fiscal_years")
     lpf_procedure = fields.Boolean(related="company_id.verifiscale_lpf_procedure")

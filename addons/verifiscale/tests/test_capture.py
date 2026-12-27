@@ -65,8 +65,15 @@ class TestCapture(VeriFiscaleCase):
                     "percentage": 60,
                     "kind": "individual",
                     "niu": "P012345678901Q",
+                    "tax_haven": False,
                 },
-                {"name": "FOTSO SARL", "percentage": 15.5, "kind": "company", "niu": ""},
+                {
+                    "name": "FOTSO SARL",
+                    "percentage": 15.5,
+                    "kind": "company",
+                    "niu": "",
+                    "tax_haven": False,
+                },
             ],
         )
         self.assertEqual(

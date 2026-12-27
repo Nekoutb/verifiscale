@@ -28,6 +28,7 @@ class VerifiscaleTaxpayer(models.Model):
             ("reel", "Actual regime (Réel)"),
             ("simplifie", "Simplified regime"),
             ("liberatoire", "Discharge tax (Impôt libératoire)"),
+            ("igs", "General synthetic tax (IGS)"),
             ("other", "Other"),
         ],
         string="Tax Regime",
@@ -133,12 +134,18 @@ class VerifiscaleTaxpayer(models.Model):
 
     def _engine_vals(self):
         """Facts captured on the taxpayer that the controls read, added to
-        ``CaseData.taxpayer``: shareholders (C14, C18), landlords (E16) and
+        ``CaseData.taxpayer``: shareholders (C14, C18, G12), landlords (E16) and
         the patente rate as a fraction (I2)."""
         self.ensure_one()
         return {
             "shareholders": [
-                {"name": s.name, "percentage": s.percentage, "kind": s.kind, "niu": s.niu or ""}
+                {
+                    "name": s.name,
+                    "percentage": s.percentage,
+                    "kind": s.kind,
+                    "niu": s.niu or "",
+                    "tax_haven": s.tax_haven,
+                }
                 for s in self.shareholder_ids
             ],
             "landlords": [

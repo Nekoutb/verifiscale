@@ -77,7 +77,7 @@ AMOUNTS = {
     "invoice_duplicate": {"F-X1": [(0, 3_853_000), (741_702, 3_853_000)]},
     "salaries_off_payroll": {"G7": [(0, 6_500_000)]},
     "foreign_service": {"G14": [(900_000, 10_000_000)], "D25": [(1_155_000, 6_000_000)]},
-    "ircm_underdeclared": {"G12": [(1_950_000, 30_000_000)]},
+    "ircm_underdeclared": {"G12": [(1_800_000, 30_000_000)]},
     "sale_purchase_cycle": {"G9": [(0, 5_962_500)]},
     "vat_on_hotel": {"D6": [(154_000, 800_000)]},
     "wrong_vat_rate": {"D1": [(70_000, 4_000_000)]},

@@ -514,6 +514,7 @@ All tests are tagged `verifiscale`, `post_install`, `-at_install` and run as res
 | 2026-12-04 | **All automatable catalogue controls implemented** (all but H8), payroll register import, invoice mentions and new tax types; `verifiscale` 19.0.1.2.0, 215 passing tests |
 | 2026-12-04 | **VAT returns carry the collected / deductible split** (goods and services, fixed assets, credit brought forward): D22–D24, D26 and the VAT reconciliation compare it exactly; `verifiscale` 19.0.1.3.0, 219 passing tests |
 | 2026-12-05 | **Everything left that needs no outside input:** captured data (shareholders, landlords, expatriates, patente, sector benchmarks), the eight remaining file kinds read line by line, realistic trial with false positives fixed, migration export and import wizard, production deployment files, OWL mapping grid and browser tour, teams and optional LPF procedure for firms; `verifiscale` 19.0.1.4.0, 311 passing tests |
+| 2026-12-27 | **CGI 2026 update** (`verifiscale` 19.0.1.5.0): reduced VAT rate of 10 % from 2026 (D1), dividend IRCM at 11 % for turnover ≤ 3 bn and 33 % for tax-haven shareholders (G12), separate 5 % limit for elite sports donations (C9 and the donations analysis), IGS regime (2.2 % public withholding in E5, no VAT in D2); full CGI 2026 and SYSCOHADA texts under `docs/`, project instructions in `CLAUDE.md` |
 
 ### References
 - *VerifiScale on Odoo 19 — Specification & Migration Plan* ([PDF](VerifiScale%20on%20Odoo%2019%20%E2%80%94%20Specification%20%26%20Migration%20Plan.pdf))

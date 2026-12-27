@@ -471,21 +471,51 @@ class TestCatG(EngineCase):
             gl_line("2024-06-30", "121000", debit=1_000_000),
         ]
         other = [ret("tva", 1, tax_due=1)]
-        found = cat_g.g12_dividends(self.make(gl=gl, returns=other), 2024)
+
+        def general(**kw):
+            """Turnover above the reduced-rate limit: 16.5 %."""
+            d = self.make(gl=gl, **kw)
+            d.rates["ircm_dividend_reduced_turnover_limit"] = 1_000_000
+            return d
+
+        found = cat_g.g12_dividends(general(returns=other), 2024)
         self.assertEqual(found[0]["impact"], 165_000)
         declared = other + [ret("ircm", 7, tax_due=165_000)]
-        self.assertEqual(cat_g.g12_dividends(self.make(gl=gl, returns=declared), 2024), [])
-        self.assertEqual(cat_g.g12_dividends(self.make(gl=gl), 2024), [], "no returns captured")
+        self.assertEqual(cat_g.g12_dividends(general(returns=declared), 2024), [])
+        self.assertEqual(cat_g.g12_dividends(general(), 2024), [], "no returns captured")
         # IRCM withheld at 10 % on the dividends; the IRCM declared on interest
         # in December must not hide the shortfall.
         low = other + [
             ret("ircm", 7, base=1_000_000, tax_due=100_000),
             ret("ircm", 12, base=300_000, tax_due=49_500),
         ]
-        found = cat_g.g12_dividends(self.make(gl=gl, returns=low), 2024)
+        found = cat_g.g12_dividends(general(returns=low), 2024)
         self.assertEqual(found[0]["impact"], 65_000)
         self.assertIn("07/2024 base", found[0]["evidence"])
         self.assertNotIn("12/2024 base", found[0]["evidence"])
+
+    def test_g12_dividends_reduced_and_tax_haven_rates(self):
+        """CGI 2026 art. 70: 10 % + CAC when turnover is at most 3 bn (here
+        10 M); 30 % + CAC on the share held from a tax haven."""
+        gl = [
+            gl_line("2024-06-30", "465000", credit=1_000_000),
+            gl_line("2024-06-30", "121000", debit=1_000_000),
+        ]
+        other = [ret("tva", 1, tax_due=1)]
+        found = cat_g.g12_dividends(self.make(gl=gl, returns=other), 2024)
+        self.assertEqual(found[0]["impact"], 110_000)
+        self.assertIn("within", found[0]["evidence"])
+        declared = other + [ret("ircm", 7, base=1_000_000, tax_due=110_000)]
+        self.assertEqual(cat_g.g12_dividends(self.make(gl=gl, returns=declared), 2024), [])
+        # 40 % held from a tax haven: 0.4 × 33 % + 0.6 × 11 % = 19.8 %
+        haven = self.make(gl=gl, returns=declared)
+        haven.taxpayer["shareholders"] = [
+            {"name": "OFFSHORE HOLDING LTD", "percentage": 40.0, "tax_haven": True},
+            {"name": "M. NJOYA", "percentage": 60.0, "tax_haven": False},
+        ]
+        found = cat_g.g12_dividends(haven, 2024)
+        self.assertEqual(found[0]["impact"], 198_000 - 110_000)
+        self.assertIn("tax havens", found[0]["evidence"])
 
     def test_g13_rents(self):
         tb = balanced_tb() + [tb_line("622200", cd=2_400_000), tb_line("401000", cc=2_400_000)]

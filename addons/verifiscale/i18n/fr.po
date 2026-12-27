@@ -1190,6 +1190,18 @@ msgid "Closing debit"
 msgstr "Débit de clôture"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_donee__sports
+msgid ""
+"Club in the official national elite competitions, or approved body "
+"organising official sports competitions: donations are deductible up to 5 % "
+"of turnover instead of 0.5 % (CGI art. 7-A-5)."
+msgstr ""
+"Club participant aux compétitions nationales officielles d'élite, ou "
+"organisme agréé chargé de l'organisation des compétitions sportives "
+"officielles : les dons sont déductibles dans la limite de 5 % du chiffre "
+"d'affaires au lieu de 0,5 % (CGI art. 7-A-5)."
+
+#. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_brigade__code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control__code
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_control_finding__code
@@ -1860,6 +1872,15 @@ msgid "Documents"
 msgstr "Documents"
 
 #. module: verifiscale
+#: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer_shareholder__tax_haven
+msgid ""
+"Domiciled or established in a tax haven (CGI art. 8 ter): dividends paid to "
+"this shareholder bear IRCM at 30 % + CAC (CGI art. 70)."
+msgstr ""
+"Domicilié ou établi dans un paradis fiscal (CGI art. 8 ter) : les dividendes"
+" versés à cet associé supportent l'IRCM au taux de 30 % + CAC (CGI art. 70)."
+
+#. module: verifiscale
 #: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_is_analysis__kind__donations
 msgid "Donations"
 msgstr "Dons"
@@ -1867,11 +1888,14 @@ msgstr "Dons"
 #. module: verifiscale
 #: model_terms:ir.actions.act_window,help:verifiscale.action_verifiscale_donee
 msgid ""
-"Donations are deductible only to approved donees, within the limit. The registry is\n"
-"               shared by all companies."
+"Donations are deductible only to approved donees, within the limit: 0.5 % of\n"
+"               turnover, or 5 % for elite sports clubs and approved sports bodies. The registry\n"
+"               is shared by all companies."
 msgstr ""
 "Les dons ne sont déductibles qu'au profit de donataires agréés, dans la "
-"limite. Le registre est partagé par toutes les sociétés."
+"limite de 0,5 % du chiffre d'affaires, ou de 5 % pour les clubs sportifs "
+"d'élite et les organismes sportifs agréés. Le registre est partagé par "
+"toutes les sociétés."
 
 #. module: verifiscale
 #: model:ir.model.fields,help:verifiscale.field_verifiscale_donee__approved
@@ -1938,6 +1962,11 @@ msgstr ""
 msgid "Each taxpayer is identified by its NIU, unique within your company."
 msgstr ""
 "Chaque contribuable est identifié par son NIU, unique dans votre société."
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_donee__sports
+msgid "Elite Sports"
+msgstr "Sport d'élite"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_invite_wizard__email
@@ -2340,6 +2369,11 @@ msgid "General ledger"
 msgstr "Grand livre"
 
 #. module: verifiscale
+#: model:ir.model.fields.selection,name:verifiscale.selection__verifiscale_taxpayer__regime__igs
+msgid "General synthetic tax (IGS)"
+msgstr "Impôt général synthétique (IGS)"
+
+#. module: verifiscale
 #. odoo-python
 #: code:addons/verifiscale/models/verifiscale_is_analysis.py:0
 msgid "Give a reason for each override."
@@ -2465,14 +2499,16 @@ msgstr "Participation (%)"
 #: model_terms:ir.ui.view,arch_db:verifiscale.view_verifiscale_taxpayer_form
 msgid ""
 "Holdings are read by the controls on shareholder interest\n"
-"                                (shareholders holding 25 % or more) and on rent paid to\n"
-"                                shareholders (10 % or more). Ledger partners are matched to\n"
-"                                the names entered here."
+"                                (shareholders holding 25 % or more), on rent paid to\n"
+"                                shareholders (10 % or more) and on IRCM on dividends\n"
+"                                (30 % on the share of tax-haven shareholders). Ledger\n"
+"                                partners are matched to the names entered here."
 msgstr ""
 "Les participations sont lues par les contrôles sur les intérêts des comptes "
-"d'associés (associés détenant 25 % ou plus) et sur les loyers versés aux "
-"associés (10 % ou plus). Les tiers du grand livre sont rapprochés des noms "
-"saisis ici."
+"d'associés (associés détenant 25 % ou plus), sur les loyers versés aux "
+"associés (10 % ou plus) et sur l'IRCM sur dividendes (30 % sur la part des "
+"associés établis dans un paradis fiscal). Les tiers du grand livre sont "
+"rapprochés des noms saisis ici."
 
 #. module: verifiscale
 #: model:ir.model.fields,help:verifiscale.field_verifiscale_taxpayer__shareholder_ids
@@ -4892,6 +4928,11 @@ msgstr "Impôt"
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_sector_benchmark__tax_effort_min
 msgid "Tax Effort Min (%)"
 msgstr "Effort fiscal min. (%)"
+
+#. module: verifiscale
+#: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer_shareholder__tax_haven
+msgid "Tax Haven"
+msgstr "Paradis fiscal"
 
 #. module: verifiscale
 #: model:ir.model.fields,field_description:verifiscale.field_verifiscale_taxpayer__regime

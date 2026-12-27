@@ -244,17 +244,30 @@ def c4_cash_payments(data, year):
     "medium",
 )
 def c9_donations(data, year):
+    """Donations (6582, 6583) above 0.5 % of turnover. Donations to elite
+    sports clubs and approved sports bodies (donee registry, read from the
+    ledger) have their own limit of 5 % (CGI art. 7-A-5)."""
     tb = data.tb[year]
-    sales = turnover(tb)
+    sales = max(turnover(tb), 0.0)
     donations = closing(tb, ("6582", "6583"))
-    limit = max(sales, 0.0) * data.rates["donation_turnover_ratio"]
-    excess = donations - limit
+    sports = min(max(is_analyses.sports_donations(data, year), 0.0), max(donations, 0.0))
+    general_limit = sales * data.rates["donation_turnover_ratio"]
+    sports_limit = sales * data.rates.get("donation_sports_turnover_ratio", 0.05)
+    excess = max(donations - sports - general_limit, 0.0) + max(sports - sports_limit, 0.0)
+    limit = general_limit + min(sports, sports_limit)
     if excess > data.rates["tolerance"]:
         counted = _counted_in_c1(data, year, "donations")
+        detail = (
+            f" Of which {fmt(sports)} to elite sports donees, limit {fmt(sports_limit)} "
+            f"({data.rates.get('donation_sports_turnover_ratio', 0.05):.0%} of turnover)."
+            if sports
+            else ""
+        )
         return [
             finding(
                 f"Donations {fmt(donations)} above the limit {fmt(limit)} "
                 f"({data.rates['donation_turnover_ratio']:.1%} of turnover {fmt(sales)})."
+                + detail
                 + (COUNTED_IN_C1 if counted else ""),
                 impact=0.0 if counted else excess * is_rate(data, sales),
                 base=excess,

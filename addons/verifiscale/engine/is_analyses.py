@@ -150,29 +150,52 @@ def shareholder_interest(data, year):
     ]
 
 
+def is_sports_donation(data, r):
+    """A donation line to an elite sports club or approved sports body
+    (CGI art. 7-A-5), from the donee registry."""
+    return normalise_name(r.get("partner") or r.get("label")) in data.sports_donees
+
+
+def sports_donations(data, year):
+    """Total donations of ``year`` to elite sports donees, from the ledger."""
+    return sum(
+        r["debit"] - r["credit"]
+        for r in _expense_lines(data.gl.get(year, []), ACCOUNTS["donations"])
+        if is_sports_donation(data, r)
+    )
+
+
 def donations(data, year):
-    """Only donations to approved donees, within a share of turnover, are deductible."""
+    """Only donations to approved donees, within a share of turnover, are
+    deductible: 0.5 % of turnover, and a separate 5 % for elite sports clubs
+    and approved sports bodies (CGI art. 7-A-5)."""
     lines = []
-    approved = []
+    approved = {"general": [], "sports": []}
     for r in _expense_lines(data.gl.get(year, []), ACCOUNTS["donations"]):
         name = normalise_name(r.get("partner") or r.get("label"))
         status = data.donees.get(name)
         if status:
-            line = _line(r, "ok", 0, "Approved donee")
-            approved.append(line)
+            sports = is_sports_donation(data, r)
+            line = _line(r, "ok", 0, "Approved sports donee" if sports else "Approved donee")
+            approved["sports" if sports else "general"].append(line)
         else:
             reason = "Donee not approved" if status is False else "Donee not in the registry"
             line = _line(r, "add_back", r["debit"] - r["credit"], reason)
         lines.append(line)
-    sales = turnover(data.tb.get(year, []))
-    limit = max(sales, 0.0) * data.rates["donation_turnover_ratio"]
-    total = sum(line["amount"] for line in approved)
-    if total > limit and total:
-        excess = total - limit
-        for line in approved:
-            line["verdict"] = "add_back"
-            line["add_back"] = round(excess * line["amount"] / total)
-            line["note"] = f"Approved donee; total above the limit {fmt(limit)}"
+    sales = max(turnover(data.tb.get(year, [])), 0.0)
+    ratios = {
+        "general": data.rates["donation_turnover_ratio"],
+        "sports": data.rates.get("donation_sports_turnover_ratio", 0.05),
+    }
+    for kind, group in approved.items():
+        limit = sales * ratios[kind]
+        total = sum(line["amount"] for line in group)
+        if total > limit and total:
+            excess = total - limit
+            for line in group:
+                line["verdict"] = "add_back"
+                line["add_back"] = round(excess * line["amount"] / total)
+                line["note"] = f"{line['note']}; total above the limit {fmt(limit)}"
     return lines
 
 

@@ -32,7 +32,8 @@ SECTOR_TAX_EFFORT_BENCHMARKS = {}
 # many days is a cycle; amounts below the minimum are ignored.
 CYCLE_WINDOW_DAYS = 31
 CYCLE_MIN_AMOUNT = 100_000
-# G12: IRCM on dividends, 15 % + 10 % CAC (CGI art. 70).
+# G12: IRCM on dividends, 15 % + 10 % CAC (CGI art. 70); the 10 % and 30 %
+# cases are rate keys (rates.py).
 IRCM_RATE = 0.165
 # G14: TSR general rate (CGI art. 225); reduced rates 10 % and 3 % exist.
 TSR_RATE = 0.15
@@ -466,6 +467,43 @@ def g11_is_instalments(data, year):
     ]
 
 
+def _ircm_dividend_rates(data, year):
+    """(rate for resident shareholders, weighted rate due, explanation) for
+    the dividends of ``year`` (CGI art. 70). ``ircm_rate``, when set, forces
+    the resident rate."""
+    rates = data.rates
+    if "ircm_rate" in rates:
+        base_rate, basis = rates["ircm_rate"], "rate set for the case"
+    else:
+        tb = data.tb.get(year) or []
+        if tb:
+            sales = turnover(tb)
+        else:
+            sales = sum(
+                r["credit"] - r["debit"]
+                for r in data.gl.get(year, [])
+                if r["account_code"].startswith("70")
+            )
+        limit = rates.get("ircm_dividend_reduced_turnover_limit", 3_000_000_000)
+        if 0 < sales <= limit:
+            base_rate = rates.get("ircm_dividend_rate_reduced", 0.11)
+            basis = f"turnover {fmt(sales)} within {fmt(limit)}"
+        else:
+            base_rate = rates.get("ircm_dividend_rate", IRCM_RATE)
+            basis = "general rate"
+    haven = sum(
+        s.get("percentage") or 0.0
+        for s in (data.taxpayer or {}).get("shareholders", [])
+        if s.get("tax_haven")
+    )
+    haven = min(max(haven, 0.0), 100.0) / 100
+    if not haven:
+        return base_rate, base_rate, basis
+    haven_rate = rates.get("ircm_tax_haven_rate", 0.33)
+    rate = haven * haven_rate + (1 - haven) * base_rate
+    return base_rate, rate, f"{basis}; {haven:.0%} held from tax havens at {haven_rate:.0%}"
+
+
 # --------------------------------------------------------------------- G12
 @control(
     "G12",
@@ -477,11 +515,15 @@ def g11_is_instalments(data, year):
 )
 def g12_dividends(data, year):
     """Dividends distributed in the year (credits on 465 Associés, dividendes
-    à payer; debits on 6587 per the catalogue) bear IRCM at 16.5 %, declared
-    on the IRCM returns. IRCM declared on other income (interest) raises the
-    declared figure and can hide a shortfall on the dividends: each IRCM
-    return is therefore also checked on its own, tax declared against 16.5 %
-    of its base. The larger of the two shortfalls is the impact (a reduced
+    à payer; debits on 6587 per the catalogue) bear IRCM, declared on the
+    IRCM returns (CGI art. 70): 16.5 % (15 % + CAC), 11 % (10 % + CAC) when
+    the company's turnover of the year is at most 3 bn, 33 % (30 % + CAC) on
+    the share of shareholders flagged as resident in a tax haven (art. 8
+    ter). The due rate weights those rates by the shareholders' holdings.
+    IRCM declared on other income (interest) raises the declared figure and
+    can hide a shortfall on the dividends: each IRCM return is therefore also
+    checked on its own, tax declared against the lowest applicable rate of
+    its base. The larger of the two shortfalls is the impact (a reduced
     treaty rate, when it applies, explains it). Runs only when returns were
     captured for the year."""
     if not _has_returns(data, year):
@@ -492,7 +534,7 @@ def g12_dividends(data, year):
     )
     if dividends <= data.rates["tolerance"]:
         return []
-    rate = data.rates.get("ircm_rate", IRCM_RATE)
+    base_rate, rate, basis = _ircm_dividend_rates(data, year)
     tol = data.rates["tolerance"]
     due = dividends * rate
     returns = [
@@ -503,19 +545,19 @@ def g12_dividends(data, year):
     declared = sum(r["tax_due"] or 0.0 for r in returns)
     shortfall = max(due - declared, 0.0)
     low = [
-        (r, (r["base"] or 0.0) * rate - (r["tax_due"] or 0.0))
+        (r, (r["base"] or 0.0) * base_rate - (r["tax_due"] or 0.0))
         for r in returns
-        if (r["base"] or 0.0) * rate - (r["tax_due"] or 0.0) > tol
+        if (r["base"] or 0.0) * base_rate - (r["tax_due"] or 0.0) > tol
     ]
     below_rate = sum(gap for _r, gap in low)
     if max(shortfall, below_rate) <= tol:
         return []
     text = (
-        f"Dividends {fmt(dividends)} × {rate:.1%} = IRCM {fmt(due)}; declared "
+        f"Dividends {fmt(dividends)} × {rate:.2%} ({basis}) = IRCM {fmt(due)}; declared "
         f"{fmt(declared)}: {fmt(shortfall)} not declared."
     )
     if low:
-        text += f" IRCM declared below {rate:.1%} of its base by {fmt(below_rate)}: " + top(
+        text += f" IRCM declared below {base_rate:.1%} of its base by {fmt(below_rate)}: " + top(
             f"{r['period']:%m/%Y} base {fmt(r['base'])}, IRCM {fmt(r['tax_due'])}"
             for r, _gap in low
         )
